@@ -393,5 +393,6 @@ test('P9 recovery: the recovery module ships in the package', () => {
   assert.ok(exists('jobRecovery.js'));
   assert.match(readLF('index.js'), /require\('\.\/jobRecovery'\)/);
   const pkg = JSON.parse(readLF('package.json'));
-  assert.ok(pkg.build.files.includes('**/*'), 'jobRecovery.js relies on the "**/*" files glob to be bundled');
+  // 2.1.0 (E3): build.files is a whitelist - jobRecovery.js must be named in it
+  assert.ok(pkg.build.files.includes('jobRecovery.js'), 'jobRecovery.js is in the build.files whitelist');
 });

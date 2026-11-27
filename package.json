@@ -50,6 +50,7 @@
   "build": {
     "publish": null,
     "afterSign": "./notarize.js",
+    "afterPack": "./checkPackagedFiles.js",
     "mac": {
       "icon": "build/icon.icns",
       "category": "public.app-category.graphics-design",
@@ -120,13 +121,21 @@
       }
     ],
     "files": [
-      "**/*",
-      "ssl/**/*",
-      "firmware/**/*",
-      ""
-    ],
-    "extraFiles": [
-      "ssl"
+      "package.json",
+      "index.js",
+      "jobRecovery.js",
+      "userDataLocation.js",
+      "grblStrings.js",
+      "LICENSE",
+      "dev-selfsigned-key.pem",
+      "dev-selfsigned-cert.pem",
+      "*.bin",
+      "*.hex",
+      "esptool.exe",
+      "esptool-mac",
+      "esptool-linux",
+      "app/**/*",
+      "!**/*.log"
     ],
     "asarUnpack": [
       "esptool.exe",
