@@ -269,3 +269,22 @@ test('wiring: index.html has the row under ATC/TLS/TCZ and the $309 note; websoc
   assert.match(read('app/js/websocket.js'), /applyPinIndicators\(status\)/);
   assert.match(read('app/css/main.css'), /\.pin-ind\.pin-on\s*\{/);
 });
+
+// C11 review: readable from 1-2 m - chips ~1.5x (28 px high, 13-14 px
+// letters) and the row as wide as the ATC/TLS/TCZ row (its column).
+test('C11 size: the row fills the column (flex), chips 28 px high with 13-14 px bold letters', () => {
+  const css = read('app/css/main.css');
+  const block = (sel) => {
+    const m = css.match(new RegExp(sel.replace(/[.#]/g, '\\$&') + '\\s*\\{([^}]*)\\}'));
+    assert.ok(m, sel);
+    return m[1];
+  };
+  const row = block('#pinIndicators');
+  assert.match(row, /display:\s*flex;/);
+  assert.match(row, /width:\s*100%;/);
+  const chip = block('.pin-ind');
+  assert.match(chip, /flex:\s*1 1 auto;/);
+  assert.match(chip, /height:\s*28px;/);
+  const font = chip.match(/font:\s*bold (\d+)px/);
+  assert.ok(font && +font[1] >= 13 && +font[1] <= 14, 'font 13-14 px');
+});

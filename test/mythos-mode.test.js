@@ -202,7 +202,8 @@ test('C7: index.html - the new rows, the A label, and the A controls carry .a-ax
   assert.match(html, /<tr id="inputRowDoor">[\s\S]*?doorpin/);
   assert.match(html, /id="inputYLabel">Y-Limit</);
   assert.match(html, /id="aY2Label"[^>]*>A = Y2 \(auto-square\)</);
-  for (const id of ['aP', 'aM', 'aSetZeroBtn', 'aGotoMenuBtn']) {
+  // distAAxis: the "A: 10°" step selector (C11 review: dimmed with the rest)
+  for (const id of ['aP', 'aM', 'aSetZeroBtn', 'aGotoMenuBtn', 'distAAxis']) {
     assert.match(html, new RegExp('<button [^>]*class="[^"]*a-axis-ctl[^"]*"[^>]*id="' + id + '"|<button [^>]*id="' + id + '"[^>]*class="[^"]*a-axis-ctl'), id);
   }
   const scripts = [...html.matchAll(/src="js\/([a-z-]+)\.js"/g)].map((m) => m[1]);

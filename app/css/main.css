@@ -710,22 +710,27 @@ select {
 /* C11 (2.1.0): input indicators under ATC/TLS/TCZ - app/js/pin-indicators.js.
    Grey off, red active (limit / E-stop), yellow probe touched, red outline +
    lock: Mythos E-stop released but not yet unlocked ($X / $H). */
+/* Readable from 1-2 m: as wide as the ATC/TLS/TCZ row (the same column),
+   chips 28 px high with 14 px letters. */
 #pinIndicators {
+  display: flex;
+  width: 100%;
+  gap: 4px;
   white-space: nowrap;
-  line-height: 20px;
 }
 #pinIndicators.pin-ind-offline {
   opacity: 0.45;
 }
 .pin-ind {
-  display: inline-block;
-  min-width: 24px;
-  padding: 0 5px;
-  margin: 0 1px;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 6px;
   border: 1px solid transparent;
-  border-radius: 3px;
-  font: bold 11px Arial, sans-serif;
-  line-height: 18px;
+  border-radius: 4px;
+  font: bold 14px Arial, sans-serif;
+  line-height: 26px;
   text-align: center;
   cursor: default;
 }
