@@ -27,6 +27,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { i18nT } = require('./helpers/i18n-t'); // C9: the window's t()
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'websocket.js'), 'utf8').replace(/\r\n/g, '\n');
 
@@ -69,6 +70,7 @@ function makeHandler(opts) {
     object: undefined,
     lastJobStartTime: 12345,
     console: { log() {} },
+    t: i18nT(opts.lang),
   };
   if (!opts.noStoreJob) ctx.storeJob = (job) => { calls.storeJob.push(job); };
   vm.createContext(ctx);
@@ -86,8 +88,12 @@ test('a genuine completion prints "JOB COMPLETE" once and is stored in the job h
   handler({ completed: true, failed: false, jobCompletedMsg: '', jobStartTime: T0, jobEndTime: T0 + 90_000 });
 
   assert.equal(jobLogs(calls).length, 1);
-  assert.match(jobLogs(calls)[0].string, /^Job completed in 00h01m$/);
+  assert.match(jobLogs(calls)[0].string, /^Job selesai dalam 00h01m$/); // C9: ui:log.jobDone
   assert.equal(calls.storeJob.length, 1);
+  // in English
+  const en = makeHandler({ lang: 'en' });
+  en.handler({ completed: true, failed: false, jobCompletedMsg: '', jobStartTime: T0, jobEndTime: T0 + 90_000 });
+  assert.match(jobLogs(en.calls)[0].string, /^Job completed in 00h01m$/);
   assert.equal(calls.storeJob[0].completed, true);
   assert.equal(calls.storeJob[0].filename, 'part.nc');
   assert.equal(calls.storeJob[0].startdate, T0);

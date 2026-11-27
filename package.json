@@ -118,6 +118,7 @@
       "jobRecovery.js",
       "userDataLocation.js",
       "supportBundle.js",
+      "serverText.js",
       "grblStrings.js",
       "LICENSE",
       "app/**/*",

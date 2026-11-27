@@ -1,0 +1,76 @@
+{
+  "_meta": {
+    "language": "en",
+    "note": "Server log messages (index.js). server.id.json is the source; a text missing here is shown in Indonesian."
+  },
+  "export": {
+    "saved": "Saved: {path} ({files})",
+    "failed": "Could not save: {msg}"
+  },
+  "port": {
+    "error": "PORT ERROR: {msg}",
+    "closed": "PORT INFO: Port closed",
+    "open": "PORT INFO: Port is now open: {port} - detecting the controller...",
+    "lost": "Connection to the controller lost ({reason}) - port closed. Plug the USB back in, then click Connect."
+  },
+  "detect": {
+    "try1": "Detecting the controller (1): (autoreset)",
+    "try2": "Detecting the controller (2): (Ctrl+X)",
+    "try3": "Detecting the controller (3): (others)",
+    "try4": "Detecting the controller (4): (DTR enable)",
+    "noResponse": "ERROR!: no response from the controller. Check that it is powered on, the USB cable is connected, and the correct port is selected. Closing port {port}",
+    "grbl": "Detecting firmware: Grbl detected",
+    "firmware": "Firmware detected: {platform} version {version} dated {date} on {where}",
+    "oldGrbl": "Unsupported version: Grbl {version}. It is too old - upgrade to Grbl 1.1 or newer to use this software. See http://github.com/gnea/grbl",
+    "smoothie": "Unsupported version: Smoothieware {version}. This software no longer supports Smoothieware.\nThere is an alternative firmware you can install on the controller to use it: Grbl-LPC at https://github.com/cprezzi/grbl-LPC - a Grbl port for controllers with NXP LPC176x chips, for example Smoothieboards"
+  },
+  "probe": {
+    "done": "Probe completed.",
+    "noContact": "Probe move ERROR - the probe did not make contact within the specified distance"
+  },
+  "alarm": {
+    "cleared": "Unlock clicked: lockout cleared",
+    "clearedQueue": "Unlock clicked: lockout cleared and queue emptied",
+    "answersTimeout": "{n} answers cancelled (timeout after ALARM): {list}"
+  },
+  "upload": {
+    "failed": "ERROR: file upload failed"
+  },
+  "queue": {
+    "dropped": "{n} unsent lines cancelled because of {why} ({shown})",
+    "unanswered": "{n} sent commands without an answer cancelled because of {why} ({shown})",
+    "behind": "Queued: sent after the {n} lines already waiting"
+  },
+  "why": {
+    "restart": "Restart",
+    "stopped": "Stop Job",
+    "firmwareReset": "controller reset",
+    "alarmReset": "Unlock",
+    "interrupted": "port lost/closed",
+    "error": "error",
+    "alarm": "ALARM"
+  },
+  "reject": {
+    "line": "Rejected, not sent: {reason}",
+    "notConnected": "port lost / not connected - Connect first",
+    "handshake": "not ready: handshake (controller not detected yet)",
+    "resetPending": "not ready: handshake/reset not finished - wait a moment, or send $I",
+    "paused": "the job is paused — Resume Job or Stop Job first",
+    "alarmAnswers": "waiting for the answers to lines sent before the ALARM (max {s} s) - try again shortly",
+    "alarm": "Machine in ALARM — send $X/$H first"
+  },
+  "pins": {
+    "hold": "Urban Creator CONTROL received a FEEDHOLD notification from Grbl: someone may have pressed the HOLD button (if connected)",
+    "reset": "Urban Creator CONTROL received a RESET/ABORT notification from Grbl: someone may have pressed the RESET/ABORT button or the E-stop (if connected)",
+    "start": "Urban Creator CONTROL received a CYCLESTART/RESUME notification from Grbl: someone may have pressed the CYCLESTART/RESUME button (if connected)"
+  },
+  "shortcut": {
+    "reset": "Shortcut \"Abort / Emergency\" ({key}) pressed: soft reset sent to the controller. The key can be changed in Customize Keyboard Shortcuts."
+  },
+  "scan": {
+    "start": "Starting network scan for: {target}",
+    "error": "Network scan error: {err}",
+    "doneAdded": "Network scan completed. Found {n} devices. Their addresses were added to the port list.",
+    "done": "Network scan completed. Found {n} devices"
+  }
+}

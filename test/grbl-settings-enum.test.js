@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { i18nT } = require('./helpers/i18n-t'); // C9: the window's t()
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8').replace(/\r\n/g, '\n');
 const ENUM = read('app/js/grbl-settings-enum.js');
@@ -54,6 +55,7 @@ function boot(opts = {}) {
   const env = { sent: [], logs: [], settingsFed: [], populated: 0, timers: [] };
   const ctx = {
     console,
+    t: i18nT(opts.lang),
     isJogWidget: !!opts.jog,
     sendGcode: (g) => env.sent.push(g),
     printLogModern: (icon, source, string) => env.logs.push({ source, string }),
@@ -215,7 +217,7 @@ test('unknown tag lines in the middle of the $ES answer are consumed silently - 
   e.line('$ES', 'ok');
   assert.deepEqual(Object.keys(JSON.parse(e.enumerated())).sort(), ['160', '161']);
   assert.equal(e.logs.length, 1, 'only the one summary line reached the console: ' + JSON.stringify(e.logs.map((l) => l.string)));
-  assert.match(e.logs[0].string, /Read 2 setting definitions/);
+  assert.match(e.logs[0].string, /^2 definisi setting dibaca dari controller$/); // C9: ui:log.enumRead
 });
 
 test('"ok" and errors are still handled as before; a line that is not a tag is still left to the normal path', () => {
@@ -393,7 +395,7 @@ test('the answer fills the map, the raw [SETTING:...] lines are NOT printed, and
   assert.equal(m['539'].name, 'Spindle off delay');
   assert.equal(e.logs.filter((l) => /SETTING/.test(l.string)).length, 0, 'no raw protocol line in the console');
   assert.equal(e.logs.length, 1);
-  assert.match(e.logs[0].string, /Read 7 setting definitions from the controller/);
+  assert.match(e.logs[0].string, /^7 definisi setting dibaca dari controller$/); // C9: ui:log.enumRead (English: "Read 7 setting definitions from the controller")
   assert.equal(e.run('grblEnum.done'), true);
   assert.equal(e.run('grblEnum.collecting'), false);
 });

@@ -53,12 +53,15 @@ function makeDom() {
 function loadUi() {
   const dom = makeDom();
   // the page's own placeholder (app/index.html)
-  dom.el('#command').attrs.placeholder = 'Enter GCODE/Serial commands here to send it to your machine';
+  dom.el('#command').attrs.placeholder = 'Ketik perintah GCODE/serial di sini untuk dikirim ke mesin';
   const ctx = {
     $: dom.$, jQuery: dom.$, editor: { resize() {}, session: { getLength: () => 0 } },
     toolchanges: [], webgl: true, grblParams: { $22: 0 }, ace: {}, console, setTimeout, clearTimeout,
   };
   vm.createContext(ctx);
+  // C9: the real i18n (Indonesian, the default), texts from app/i18n/ui.id.json
+  vm.runInContext(read('app/js/i18n.js'), ctx);
+  ctx.i18nDict.id.ui = JSON.parse(read('app/i18n/ui.id.json'));
   vm.runInContext(read('app/js/ui.js'), ctx);
   return { ctx, dom };
 }
@@ -69,7 +72,7 @@ test('job running (3): console input disabled, greyed, placeholder says why; Sen
   const cmd = dom.el('#command');
   assert.equal(cmd.attrs.disabled, true);
   assert.equal(dom.el('#sendCommand').props.disabled, true);
-  assert.equal(cmd.attrs.placeholder, 'Konsol nonaktif selama job berjalan — tunggu selesai atau Stop dulu');
+  assert.equal(cmd.attrs.placeholder, 'Konsol nonaktif selama job berjalan — tunggu selesai atau Hentikan Job dulu');
   assert.ok(cmd.classes.has('console-job-locked'));
   assert.ok(dom.el('.input').classes.has('console-job-locked'), 'the Metro wrapper (with the prompt icon) greys out too');
 });
@@ -79,7 +82,7 @@ test('job paused (4): same, with the pause wording - and Send is disabled now (i
   ctx.setConsole(4, {});
   assert.equal(dom.el('#command').attrs.disabled, true);
   assert.equal(dom.el('#sendCommand').props.disabled, true);
-  assert.equal(dom.el('#command').attrs.placeholder, 'Konsol nonaktif selama job di-pause — Resume atau Stop dulu');
+  assert.equal(dom.el('#command').attrs.placeholder, 'Konsol nonaktif selama job dijeda — Lanjutkan Job atau Hentikan Job dulu');
   assert.ok(dom.el('#command').classes.has('console-job-locked'));
 });
 
@@ -92,7 +95,7 @@ test('job over (2) or alarm (5): enabled again, original placeholder back, no gr
     const cmd = dom.el('#command');
     assert.equal(cmd.attrs.disabled, false, String(after));
     assert.equal(dom.el('#sendCommand').props.disabled, false);
-    assert.equal(cmd.attrs.placeholder, 'Enter GCODE/Serial commands here to send it to your machine');
+    assert.equal(cmd.attrs.placeholder, 'Ketik perintah GCODE/serial di sini untuk dikirim ke mesin');
     assert.ok(!cmd.classes.has('console-job-locked'));
     assert.ok(!dom.el('.input').classes.has('console-job-locked'));
   }
@@ -101,7 +104,7 @@ test('job over (2) or alarm (5): enabled again, original placeholder back, no gr
 test('not connected (0) keeps the page\'s own placeholder (no job wording)', () => {
   const { ctx, dom } = loadUi();
   ctx.setConsole(0, {});
-  assert.equal(dom.el('#command').attrs.placeholder, 'Enter GCODE/Serial commands here to send it to your machine');
+  assert.equal(dom.el('#command').attrs.placeholder, 'Ketik perintah GCODE/serial di sini untuk dikirim ke mesin');
   assert.ok(!dom.el('#command').classes.has('console-job-locked'));
 });
 

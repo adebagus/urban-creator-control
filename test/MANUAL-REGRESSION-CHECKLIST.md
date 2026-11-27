@@ -291,7 +291,7 @@ yang dikirim klien (`$$`) tidak pernah sampai ke controller, dan log palsu
 - [ ] **Alarm di tengah job → Clear Alarm/Reset (metode yang mengosongkan
       antrean) → kirim perintah**: TIDAK ada `[ JOB COMPLETE ]` palsu.
 - [ ] **Job selesai normal TETAP dicatat**: jalankan job pendek sampai selesai.
-      **Harapan**: `[ JOB COMPLETE ] Job completed in ...` muncul SEKALI dan
+      **Harapan**: `[ JOB COMPLETE ] Job selesai dalam ...` (English: "Job completed in ...") muncul SEKALI dan
       entri "complete" masuk riwayat job (fix tidak boleh mematikan ini).
 
 ### P9 — Notifikasi recovery (hanya informasi) dan dialog "Lanjutkan dari Baris"
@@ -452,8 +452,8 @@ struktur-P6 dan fokus waktu manual ke 5 area di atas.
 Tes dengan controller grblHAL yang benar-benar melaporkan `ENUMS` di `[NEWOPT:...]` (jawaban `$I`) dan, kalau
 ada, dengan controller Grbl/FluidNC biasa. (Token `ES` di NEWOPT = E-stop, BUKAN enumerasi setting.)
 
-- [ ] **grblHAL + ENUMS**: sambungkan. Di console muncul SATU baris "Read N setting definitions from the
-      controller" dan TIDAK ada baris mentah `[SETTING:...]`. Setting yang dulu ";unknown" ($160-$162, $485,
+- [ ] **grblHAL + ENUMS**: sambungkan. Di console muncul SATU baris "N definisi setting dibaca dari
+      controller" (English: "Read N setting definitions from the controller") dan TIDAK ada baris mentah `[SETTING:...]`. Setting yang dulu ";unknown" ($160-$162, $485,
       $539, $676, $680, ...) sekarang punya nama di log `$$`, di file backup, dan di dialog progres simpan.
 - [ ] **Tab Advanced Settings**: baris untuk setting di luar template statis menampilkan nama, satuan (mm, ms, ...),
       dan petunjuk (rentang / label bit); tooltip baris berisi keterangan yang sama; "restart the controller after

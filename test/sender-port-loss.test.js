@@ -169,7 +169,7 @@ test('bench: a console command typed while a job is PAUSED (Hold) is refused wit
   sim.type('$I');
   assert.equal(sim.wire.length, before, 'nothing written');
   assert.ok(!sim.state().gcodeQueue.includes('$I'), 'and not silently parked behind the held job either');
-  assert.deepEqual(sim.log.filter((l) => l.command === '$I').map((l) => l.response), ['Ditolak, tidak dikirim: job sedang pause — Resume atau Stop dulu']);
+  assert.deepEqual(sim.log.filter((l) => l.command === '$I').map((l) => l.response), ['Ditolak, tidak dikirim: job sedang jeda — Lanjutkan Job atau Hentikan Job dulu']);
 });
 
 test('while PAUSED: realtime bytes still go out (? status, ~ resume, ! hold, 0x85)', () => {
@@ -185,7 +185,7 @@ test('while PAUSED: a jog is refused with a log line too (it used to queue silen
   const sim = pausedJob();
   sim.handlers.jog('X,10,1000');
   assert.ok(!sim.wire.some((w) => w.startsWith('$J=')));
-  assert.ok(sim.log.some((l) => /^\$J=/.test(l.command) && /job sedang pause/.test(l.response)), JSON.stringify(sim.log));
+  assert.ok(sim.log.some((l) => /^\$J=/.test(l.command) && /job sedang jeda/.test(l.response)), JSON.stringify(sim.log));
 });
 
 test('after Resume, console commands are accepted again', () => {

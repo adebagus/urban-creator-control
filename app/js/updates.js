@@ -17,7 +17,7 @@ function checkUpdate() {
 
     setTimeout(function() {
       // console.log('checking for update')
-      printLog("<span class='fg-darkRed'>[ update ] </span><span class='fg-darkGray'>Checking for Updates</span>")
+      printLog("<span class='fg-darkRed'>[ update ] </span><span class='fg-darkGray'>" + t('ui:log.updChecking') + "</span>")
       $.getJSON("https://api.github.com/repos/adebagus/urban-creator-control/releases/latest", {
         crossDomain: true
       }).done(function(release) {
@@ -32,14 +32,14 @@ function checkUpdate() {
         if (versionCompare(availVersion, currentVersion) == 1) {
           console.log('outdated')
           time = 10
-          printLog("<span class='fg-darkRed'>[ Update Available! ] </span><span class='fg-green'>Urban Creator CONTROL <code>" + availVersion + "</code>. is available now.</span>")
-          printLog("<span class='fg-darkRed'>[ Update Available! ] </span><span class='fg-darkGray'>Download will start in <span class='tally' id='countdown'>10</span> seconds (<a href='#' onclick='cancelTimer();'>cancel</a>) </span>")
-          printLog("<span class='fg-darkRed'>[ Update Available! ] </span><span class='fg-darkGray'>You will be prompted when its ready to be installed </span>")
+          printLog("<span class='fg-darkRed'>[ " + t('ui:log.updAvailableTag') + " ] </span><span class='fg-green'>" + t('ui:log.updAvailable', { version: '<code>' + availVersion + '</code>' }) + "</span>")
+          printLog("<span class='fg-darkRed'>[ " + t('ui:log.updAvailableTag') + " ] </span><span class='fg-darkGray'>" + t('ui:log.updCountdown', { s: "<span class='tally' id='countdown'>10</span>", cancel: "<a href='#' onclick='cancelTimer();'>" + t('ui:log.updCancel') + "</a>" }) + " </span>")
+          printLog("<span class='fg-darkRed'>[ " + t('ui:log.updAvailableTag') + " ] </span><span class='fg-darkGray'>" + t('ui:log.updPrompt') + " </span>")
           setTimeout(function() {
             updateTime();
           }, 1000);
         } else {
-          printLog("<span class='fg-darkRed'>[ update ] </span><span class='fg-green'>You are already running Urban Creator CONTROL " + currentVersion + "</span>")
+          printLog("<span class='fg-darkRed'>[ update ] </span><span class='fg-green'>" + t('ui:log.updCurrent', { version: currentVersion }) + "</span>")
           // setTimeout(function() {
           //   checkUpdate()
           // }, 60 * 60 * 1000) // 60 mins
@@ -66,6 +66,6 @@ function updateTime() {
 
 function cancelTimer() {
   time = -1
-  $('#countdown').html('cancelled')
-  printLog("<span class='fg-darkRed'>[ Update Deferred! ] </span><span class='fg-darkGray'>No problem, we will ask you again next time</span>")
+  $('#countdown').html(t('ui:log.updCancelled'))
+  printLog("<span class='fg-darkRed'>[ " + t('ui:log.updDeferredTag') + " ] </span><span class='fg-darkGray'>" + t('ui:log.updDeferred') + "</span>")
 }

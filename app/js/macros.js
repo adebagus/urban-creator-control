@@ -58,7 +58,7 @@ function populateMacroButtons(firstRun) {
       if (firstRun) {
         var icon = ""
         var source = "macros"
-        var string = "Macro: <b>" + buttonsarray[i].title + "</b> executed on startup!"
+        var string = t('ui:log.macroAutorun', { title: buttonsarray[i].title })
         var printLogCls = "fg-blue"
         printLogModern(icon, source, string, printLogCls)
         executeJS(buttonsarray[i].javascript)

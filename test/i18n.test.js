@@ -171,9 +171,11 @@ test('main window: every ui: key used exists in Indonesian and English; English 
   for (const k of enKeys) assert.ok(idKeys.has(k), 'en-only ' + k);
   const used = new Set();
   for (const m of read('app/index.html').matchAll(/data-i18n(?:-html|-title|-placeholder|-prepend)?="ui:([^"]+)"/g)) used.add(m[1]);
-  for (const f of ['app/js/ui.js', 'app/js/websocket.js', 'app/js/theme.js']) {
-    for (const m of read(f).matchAll(/t\('ui:([^']+)'/g)) used.add(m[1]);
+  // every window script (C9: the console/log messages too)
+  for (const f of fs.readdirSync(path.join(__dirname, '..', 'app', 'js')).filter((n) => n.endsWith('.js'))) {
+    for (const m of read('app/js/' + f).matchAll(/t\('ui:([^']+)'/g)) used.add(m[1]);
   }
+  assert.ok([...used].filter((k) => k.startsWith('log.')).length >= 30, 'the log messages are among them');
   for (const k of used) {
     assert.ok(idKeys.has(k), 'missing in ui.id.json: ' + k);
     assert.ok(enKeys.has(k), 'missing in ui.en.json: ' + k);

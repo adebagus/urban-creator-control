@@ -183,7 +183,9 @@
     "placeholder": "Ketik perintah GCODE/serial di sini untuk dikirim ke mesin",
     "sendTip": "Kirim perintah",
     "send": "Kirim",
-    "clearTip": "Bersihkan layar log"
+    "clearTip": "Bersihkan layar log",
+    "lockRunning": "Konsol nonaktif selama job berjalan — tunggu selesai atau Hentikan Job dulu",
+    "lockPaused": "Konsol nonaktif selama job dijeda — Lanjutkan Job atau Hentikan Job dulu"
   },
   "editor": {
     "updateTip": "Perbarui Tampilan 3D dengan GCODE yang diedit",
@@ -299,5 +301,38 @@
     "off": "OFF",
     "triggered": "AKTIF",
     "doorOpen": "PINTU TERBUKA"
+  },
+  "log": {
+    "wsStarted": "Antarmuka websocket aktif",
+    "wsLost": "Terputus. Urban Creator CONTROL mungkin tertutup atau crash",
+    "apiGcode": "G-code baru diterima dari API",
+    "apiFocus": "API memanggil jendela ke depan",
+    "integration": "Integrasi dipanggil dari {from}",
+    "jobDone": "Job selesai dalam {time}",
+    "done": "SELESAI: {time}",
+    "jogSoftLimit": "Tidak bisa jog ke arah {axis}: akan melewati soft limit",
+    "jogNotIdle": "Tunggu mesin Idle dulu sebelum jog",
+    "jogNotIdleToast": "Tunggu mesin Idle dulu sebelum jog. Coba lagi setelah Idle",
+    "macroNotFound": "Macro tidak ditemukan untuk {key}",
+    "macroAutorun": "Macro: <b>{title}</b> dijalankan saat aplikasi dibuka",
+    "macroAutorunButton": "Macro: <b>{title}</b> adalah macro autorun - berjalan saat CONTROL dibuka, tidak bisa dijalankan lewat tombol. Ubah atau hapus lewat {icon} Edit Macro",
+    "gcodeFromMemory": "File G-code (dari memori) dikirim ke backend",
+    "gcodeFromEditor": "File G-code (dari editor G-code) dikirim ke backend",
+    "gcodeLoadedRender": "File G-code dimuat, tunggu sebentar - preview sedang dibuat...",
+    "gcodeLoaded": "File G-code dimuat",
+    "updChecking": "Memeriksa update",
+    "updAvailableTag": "Update tersedia!",
+    "updAvailable": "Urban Creator CONTROL {version} sudah tersedia.",
+    "updCountdown": "Unduhan dimulai dalam {s} detik ({cancel})",
+    "updCancel": "batal",
+    "updCancelled": "dibatalkan",
+    "updPrompt": "Anda akan diberi tahu saat update siap dipasang",
+    "updCurrent": "Anda sudah memakai Urban Creator CONTROL {version}",
+    "updDeferredTag": "Update ditunda",
+    "updDeferred": "Tidak masalah, kami akan menawarkan lagi lain kali",
+    "webglOk": "Dukungan WebGL ditemukan: aplikasi ini akan berjalan optimal di perangkat ini",
+    "webglNone": "Komputer ini tidak mendukung WebGL - 3D Viewer dimatikan",
+    "enumRead": "{n} definisi setting dibaca dari controller",
+    "checkSizeNoHoming": "Cek Ukuran: tinggi aman G53 butuh homing ($22=1) - memakai Z kerja {z} mm"
   }
 }

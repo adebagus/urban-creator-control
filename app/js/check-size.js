@@ -84,7 +84,7 @@ function runCheckSize() {
     feedXY: Math.min(parseFloat(jogRateX), parseFloat(jogRateY)), feedZ: jogRateZ
   });
   if (wanted === 'g53' && plan.mode !== 'g53' && typeof printLog === 'function') {
-    printLog('Check Size: tinggi aman G53 butuh homing ($22=1) - memakai Z kerja ' + CHECK_SIZE_SAFE_Z_WORK + ' mm');
+    printLog(t('ui:log.checkSizeNoHoming', { z: CHECK_SIZE_SAFE_Z_WORK }));
   }
   socket.emit('runCommand', plan.lines.join('\n'));
 }

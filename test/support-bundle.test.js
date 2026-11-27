@@ -140,6 +140,7 @@ function runHandler(opts) {
     jogWindow: {},
     dialog: { showSaveDialog: (w, o) => { env.dialogs.push(o); return Promise.resolve(opts.answer(dir, o)); } },
     dialogStartDir: () => dir,
+    serverText: require('../serverText'),
     rememberDialogDir: (k, d) => env.remembered.push([k, d]),
     serialLog: (l, m) => env.logs.push(l + ': ' + m),
     io: { sockets: { emit: (e, d) => env.emitted.push([e, d]) } },

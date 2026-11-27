@@ -163,10 +163,10 @@ function bindKeys() {
               executeJS(macro.javascript)
             } else {
               var toast = Metro.toast.create;
-              toast("Macro: <b>" + macro.title + "</b> is an autorun macro, it runs when CONTROL starts. You cannot run it using the button. You can edit or delete it using the <i class='fas fa-cogs'></i> Edit Macro tool", null, 3000, "bg-darkRed fg-white")
+              toast(t('ui:log.macroAutorunButton', { title: macro.title, icon: "<i class='fas fa-cogs'></i>" }), null, 3000, "bg-darkRed fg-white")
             }
           } else {
-            printLog("<span class='fg-red'>[ ERROR ]</span>  <span class='fg-red'>Macro not found for " + newVal + "</span>")
+            printLog("<span class='fg-red'>[ ERROR ]</span>  <span class='fg-red'>" + t('ui:log.macroNotFound', { key: newVal }) + "</span>")
           }
         });
       }

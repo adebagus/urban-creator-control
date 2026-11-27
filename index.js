@@ -774,6 +774,7 @@ var status = {
 // The callbacks read live sender state lazily, so it doesn't matter that
 // gcodeQueue/queuePointer/sentBuffer are declared above/below this line.
 const supportBundle = require('./supportBundle'); // D3
+const serverText = require('./serverText'); // C9: log messages in the app language
 
 const jobRecovery = require('./jobRecovery').createJobRecovery({
   getDir: getUserDataDir,
@@ -1114,10 +1115,10 @@ io.on("connection", function(socket) {
       fs.writeFileSync(result.filePath, bundle.buffer);
       rememberDialogDir('support', path.dirname(result.filePath));
       serialLog('info', 'Support bundle written: ' + result.filePath + ' (' + bundle.buffer.length + ' bytes)');
-      io.sockets.emit('data', { 'command': 'Ekspor log', 'response': 'Tersimpan: ' + result.filePath + ' (' + bundle.files.join(', ') + ')', 'type': 'success' });
+      io.sockets.emit('data', Object.assign({ 'command': 'Ekspor log', 'type': 'success' }, serverText.msg('export.saved', { path: result.filePath, files: bundle.files.join(', ') })));
     }).catch(err => {
       serialLog('error', 'Support bundle failed: ' + err.message);
-      io.sockets.emit('data', { 'command': 'Ekspor log', 'response': 'Gagal menyimpan: ' + err.message, 'type': 'error' });
+      io.sockets.emit('data', Object.assign({ 'command': 'Ekspor log', 'type': 'error' }, serverText.msg('export.failed', { msg: err.message })));
     })
   });
 
@@ -1296,7 +1297,7 @@ io.on("connection", function(socket) {
           serialLog('error', 'Port error on ' + (data.port || data.ip) + ': ' + err.message);
           var output = {
             'command': '',
-            'response': "PORT ERROR: " + err.message,
+            ...serverText.msg('port.error', { msg: err.message }),
             'type': 'error'
           }
           io.sockets.emit('data', output);
@@ -1332,7 +1333,7 @@ io.on("connection", function(socket) {
         serialLog('info', 'Port ' + (data.port || data.ip) + ' closed (native "close" event)');
         var output = {
           'command': 'disconnect',
-          'response': "PORT INFO: Port closed",
+          ...serverText.msg('port.closed'),
           'type': 'info'
         }
         io.sockets.emit('data', output);
@@ -1488,14 +1489,14 @@ io.on("connection", function(socket) {
             if (success > 0) {
               var output = {
                 'command': '[ PROBE ]',
-                'response': "Probe Completed.",
+                ...serverText.msg('probe.done'),
                 'type': 'success'
               }
               io.sockets.emit('data', output);
             } else {
               var output = {
                 'command': '[ PROBE ]',
-                'response': "Probe move ERROR - probe did not make contact within specified distance",
+                ...serverText.msg('probe.noContact'),
                 'type': 'error'
               }
               io.sockets.emit('data', output);
@@ -1552,7 +1553,7 @@ io.on("connection", function(socket) {
                 }
                 var output = {
                   'command': command,
-                  'response': "Detected an unsupported version: Grbl " + status.machine.firmware.version + ". This is sadly outdated. Please upgrade to Grbl 1.1 or newer to use this software.  Go to http://github.com/gnea/grbl",
+                  ...serverText.msg('detect.oldGrbl', { version: status.machine.firmware.version }),
                   'type': 'error'
                 }
                 io.sockets.emit('data', output);
@@ -1586,7 +1587,7 @@ io.on("connection", function(socket) {
             // }, 200);
             var output = {
               'command': "FIRMWARE ERROR",
-              'response': "Detected an unsupported version: Smoothieware " + status.machine.firmware.version + ". This software no longer support Smoothieware. \nLuckilly there is an alternative firmware you can install on your controller to make it work with this software. Check out Grbl-LPC at https://github.com/cprezzi/grbl-LPC - Grbl-LPC is a Grbl port for controllers using the NXP LPC176x chips, for example Smoothieboards",
+              ...serverText.msg('detect.smoothie', { version: status.machine.firmware.version }),
               'type': 'error'
             }
             io.sockets.emit('data', output);
@@ -1692,7 +1693,7 @@ io.on("connection", function(socket) {
             // first, while the rejected line still heads sentBuffer, so the
             // record points at it.
             jobRecovery.finish('stopped');
-            reportDroppedLines(dropUnsentLines('error'), 'error');
+            reportDroppedLines(dropUnsentLines('error'), serverText.text('why.error'));
             sentBuffer.shift();
             sentBufferInternal.shift();
             noteAnswerAfterAlarm();
@@ -1765,7 +1766,7 @@ io.on("connection", function(socket) {
         debug_log("PORT INFO: Connected to " + port.path + " at " + port.baudRate);
         var output = {
           'command': 'connect',
-          'response': "PORT INFO: Port is now open: " + port.path + " - Attempting to detect Controller...",
+          ...serverText.msg('port.open', { port: port.path }),
           'type': 'info'
         }
         console.log(port, friendlyPort(port));
@@ -1776,7 +1777,7 @@ io.on("connection", function(socket) {
         // log attempt 2
         var output = {
           'command': 'connect',
-          'response': "Attempting to detect Controller (1): (Autoreset)",
+          ...serverText.msg('detect.try1'),
           'type': 'info'
         }
         io.sockets.emit('data', output);
@@ -1787,7 +1788,7 @@ io.on("connection", function(socket) {
             debug_log("Didnt detect firmware after AutoReset. Lets see if we have Grbl instance with a board that doesnt have AutoReset");
             var output = {
               'command': 'connect',
-              'response': "Attempting to detect Controller (2): (Ctrl+X)",
+              ...serverText.msg('detect.try2'),
               'type': 'info'
             }
             io.sockets.emit('data', output);
@@ -1802,7 +1803,7 @@ io.on("connection", function(socket) {
             debug_log("No firmware yet, probably not Grbl then. lets see if we have Smoothie?");
             var output = {
               'command': 'connect',
-              'response': "Attempting to detect Controller (3): (others)",
+              ...serverText.msg('detect.try3'),
               'type': 'info'
             }
             io.sockets.emit('data', output);
@@ -1818,7 +1819,7 @@ io.on("connection", function(socket) {
             debug_log("Didnt detect firmware after AutoReset or Ctrl+X. Lets try toggling DTR");
             var output = {
               'command': 'connect',
-              'response': "Attempting to detect Controller (4): (DTR Enable)",
+              ...serverText.msg('detect.try4'),
               'type': 'info'
             }
             io.sockets.emit('data', output);
@@ -1856,7 +1857,7 @@ io.on("connection", function(socket) {
             debug_log("No supported firmware detected. Closing port " + port.path);
             var output = {
               'command': 'connect',
-              'response': `ERROR!:  No Response from Controller. Check that it is powered on, the USB cable is connected, and the correct port is selected. Closing port ` + port.path,
+              ...serverText.msg('detect.noResponse', { port: port.path }),
               'type': 'error'
             }
             io.sockets.emit('data', output);
@@ -1867,7 +1868,7 @@ io.on("connection", function(socket) {
               debug_log("GRBL detected");
               var output = {
                 'command': 'connect',
-                'response': "Detecting Firmware: Detected Grbl Succesfully",
+                ...serverText.msg('detect.grbl'),
                 'type': 'info'
               }
 
@@ -1886,13 +1887,13 @@ io.on("connection", function(socket) {
             if (data.type == "usb") {
               var output = {
                 'command': 'connect',
-                'response': "Firmware Detected:  " + status.machine.firmware.platform + " version " + status.machine.firmware.version + " dated " + status.machine.firmware.date + " on " + port.path,
+                ...serverText.msg('detect.firmware', { platform: status.machine.firmware.platform, version: status.machine.firmware.version, date: status.machine.firmware.date, where: port.path }),
                 'type': 'success'
               }
             } else if (data.type = "telnet") {
               var output = {
                 'command': 'connect',
-                'response': "Firmware Detected:  " + status.machine.firmware.platform + " version " + status.machine.firmware.version + " dated " + status.machine.firmware.date + " on " + data.ip,
+                ...serverText.msg('detect.firmware', { platform: status.machine.firmware.platform, version: status.machine.firmware.version, date: status.machine.firmware.date, where: data.ip }),
                 'type': 'success'
               }
             }
@@ -1962,7 +1963,7 @@ io.on("connection", function(socket) {
         var tosend = line[0].trim();
         if (tosend.length > 0) {
           if (!connected) {
-            rejectCommand(isRealtimeCommand(tosend) ? realtimeLabel(tosend) : tosend, 'port terputus / tidak terhubung - Connect dulu');
+            rejectCommand(isRealtimeCommand(tosend) ? realtimeLabel(tosend) : tosend, serverText.text('reject.notConnected'));
           } else if (isRealtimeCommand(tosend)) {
             if (tosend === String.fromCharCode(0x18)) {
               resetController('stopped', 'restart'); // Restart / Restart Grbl buttons send this
@@ -2024,7 +2025,7 @@ io.on("connection", function(socket) {
         debug_log('ERROR: Invalid params!');
       }
     } else {
-      rejectCommand('Jog ' + data, 'port terputus / tidak terhubung - Connect dulu');
+      rejectCommand('Jog ' + data, serverText.text('reject.notConnected'));
     }
   });
 
@@ -2059,7 +2060,7 @@ io.on("connection", function(socket) {
         debug_log('ERROR: Invalid params!');
       }
     } else {
-      rejectCommand('Jog XY', 'port terputus / tidak terhubung - Connect dulu');
+      rejectCommand('Jog XY', serverText.text('reject.notConnected'));
     }
   });
 
@@ -2376,7 +2377,7 @@ io.on("connection", function(socket) {
           debug_log('Resuming Queue Lockout');
           var output = {
             'command': '[clear alarm]',
-            'response': "Operator clicked Clear Alarm: Cleared Lockout",
+            ...serverText.msg('alarm.cleared'),
             'type': 'info'
           }
           io.sockets.emit('data', output);
@@ -2403,7 +2404,7 @@ io.on("connection", function(socket) {
           }
           var output = {
             'command': '[clear alarm]',
-            'response': "Operator clicked Clear Alarm: Cleared Lockout and Emptied Queue",
+            ...serverText.msg('alarm.clearedQueue'),
             'type': 'info'
           }
           io.sockets.emit('data', output);
@@ -2457,7 +2458,7 @@ function readFile(filePath) {
             debug_log(err);
             var output = {
               'command': '',
-              'response': "ERROR: File Upload Failed"
+              ...serverText.msg('upload.failed')
             }
             uploadedgcode = "";
           }
@@ -2534,7 +2535,7 @@ function onPortLost(reason) {
   serialLog('error', 'Port lost (' + reason + ')');
   io.sockets.emit('data', {
     'command': 'disconnect',
-    'response': 'Koneksi ke controller terputus (' + reason + ') - port ditutup. Pasang USB lagi, lalu klik Connect.',
+    ...serverText.msg('port.lost', { reason: reason }),
     'type': 'error'
   });
   status.comms.connectionStatus = 0;
@@ -2747,11 +2748,11 @@ function resetSenderState(reason) {
 // The reason, as the log line says it.
 function resetWhy(reason) {
   switch (reason) {
-    case 'restart': return 'Restart';
-    case 'stopped': return 'Stop';
-    case 'firmware-reset': return 'controller reset';
-    case 'alarm-reset': return 'Clear Alarm';
-    case 'interrupted': return 'port terputus/ditutup';
+    case 'restart': return serverText.text('why.restart');
+    case 'stopped': return serverText.text('why.stopped');
+    case 'firmware-reset': return serverText.text('why.firmwareReset');
+    case 'alarm-reset': return serverText.text('why.alarmReset');
+    case 'interrupted': return serverText.text('why.interrupted');
   }
   return reason;
 }
@@ -2798,7 +2799,7 @@ function reportDroppedLines(dropped, why) {
   var shown = dropped.slice(0, 3).join(', ') + (dropped.length > 3 ? ', ...' : '');
   io.sockets.emit('data', {
     'command': '',
-    'response': dropped.length + ' baris belum terkirim dibatalkan karena ' + why + ' (' + shown + ')',
+    ...serverText.msg('queue.dropped', { n: dropped.length, why: serverText.ref(why), shown: shown }),
     'type': 'error'
   });
 }
@@ -2809,7 +2810,7 @@ function reportUnansweredLines(lines, why) {
   var shown = lines.slice(0, 3).join(', ') + (lines.length > 3 ? ', ...' : '');
   io.sockets.emit('data', {
     'command': '',
-    'response': lines.length + ' perintah terkirim tanpa jawaban dibatalkan karena ' + why + ' (' + shown + ')',
+    ...serverText.msg('queue.unanswered', { n: lines.length, why: serverText.ref(why), shown: shown }),
     'type': 'error'
   });
 }
@@ -2857,28 +2858,28 @@ function onFirmwareBanner() {
 function commandRejection(line) {
   var up = String(line).toUpperCase();
   if (!(status.comms.connectionStatus > 0) || !portIsOpen()) {
-    return 'port terputus / tidak terhubung - Connect dulu';
+    return serverText.text('reject.notConnected');
   }
   if (!status.machine.firmware.type) {
     // send1Q() sends nothing until the firmware is identified - the line
     // would just sit in the queue (bench: $I typed during the handshake)
-    return 'belum siap: handshake (controller belum terdeteksi)';
+    return serverText.text('reject.handshake');
   }
   if (!controllerReady && up !== '$I') {
     // $I stays allowed: its [VER:] reply is itself what marks the board ready
-    return 'belum siap: handshake/reset belum selesai - tunggu sebentar, atau kirim $I';
+    return serverText.text('reject.resetPending');
   }
   if (status.comms.paused) {
     // send1Q() sends nothing while paused - the line would just sit behind the
     // held job (bench: $I typed during a Feed Hold vanished without a word)
-    return 'job sedang pause — Resume atau Stop dulu';
+    return serverText.text('reject.paused');
   }
   if (alarmPendingAnswers > 0) {
     // a new line now would take the "ok" of a line written before the alarm
-    return 'menunggu jawaban baris yang terkirim sebelum ALARM (maks ' + (ALARM_ANSWER_TIMEOUT_MS / 1000) + ' detik) - coba lagi sebentar';
+    return serverText.text('reject.alarmAnswers', { s: ALARM_ANSWER_TIMEOUT_MS / 1000 });
   }
   if (alarmActive && (up.charAt(0) !== '$' || up.indexOf('$J=') === 0)) {
-    return 'Mesin ALARM — kirim $X/$H dulu';
+    return serverText.text('reject.alarm');
   }
   return null;
 }
@@ -2890,7 +2891,7 @@ function commandRejection(line) {
 function onAlarmReported() {
   alarmActive = true;
   jobRecovery.finish('interrupted');
-  reportDroppedLines(dropUnsentLines('alarm'), 'ALARM');
+  reportDroppedLines(dropUnsentLines('alarm'), serverText.text('why.alarm'));
   clearTimeout(alarmAnswerTimer);
   alarmAnswerTimer = null;
   alarmPendingAnswers = sentBuffer.length;
@@ -2908,7 +2909,7 @@ function onAlarmReported() {
         if (mine.length > 0) { // the sender's own "$G" is not news to the operator
           io.sockets.emit('data', {
             'command': '',
-            'response': mine.length + ' jawaban dibatalkan (timeout setelah ALARM): ' + mine.slice(0, 3).join(', ') + (mine.length > 3 ? ', ...' : ''),
+            ...serverText.msg('alarm.answersTimeout', { n: mine.length, list: mine.slice(0, 3).join(', ') + (mine.length > 3 ? ', ...' : '') }),
             'type': 'error'
           });
         }
@@ -2932,7 +2933,7 @@ function noteAnswerAfterAlarm() {
 function rejectCommand(line, reason) {
   io.sockets.emit('data', {
     'command': line,
-    'response': 'Ditolak, tidak dikirim: ' + reason,
+    ...serverText.msg('reject.line', { reason: serverText.ref(reason) }),
     'type': 'error'
   });
 }
@@ -3025,7 +3026,7 @@ function unsentOperatorLineCount() {
 // looks lost. (While PAUSED it is refused outright - see commandRejection.)
 function noteIfQueuedBehind(line, ahead) {
   if (ahead > 0) {
-    io.sockets.emit('data', { 'command': line, 'response': 'Ditunda: dikirim setelah ' + ahead + ' baris yang sudah antre', 'type': 'info' });
+    io.sockets.emit('data', Object.assign({ 'command': line, 'type': 'info' }, serverText.msg('queue.behind', { n: ahead })));
   }
 }
 
@@ -3549,7 +3550,7 @@ function parseFeedback(data) {
         pause();
         var output = {
           'command': '[external from hardware]',
-          'response': "Urban Creator CONTROL received a FEEDHOLD notification from Grbl: This could be due to someone pressing the HOLD button (if connected)",
+          ...serverText.msg('pins.hold'),
           'type': 'info'
         }
         io.sockets.emit('data', output);
@@ -3565,7 +3566,7 @@ function parseFeedback(data) {
         stop(true);
         var output = {
           'command': '[external from hardware]',
-          'response': "Urban Creator CONTROL received a RESET/ABORT notification from Grbl: This could be due to someone pressing the RESET/ABORT button (if connected)",
+          ...serverText.msg('pins.reset'),
           'type': 'info'
         }
         io.sockets.emit('data', output);
@@ -3576,7 +3577,7 @@ function parseFeedback(data) {
         unpause();
         var output = {
           'command': '[external from hardware]',
-          'response': "Urban Creator CONTROL received a CYCLESTART/RESUME notification from Grbl: This could be due to someone pressing the CYCLESTART/RESUME button (if connected)",
+          ...serverText.msg('pins.start'),
           'type': 'info'
         }
         io.sockets.emit('data', output);
@@ -4308,7 +4309,7 @@ function stop(data) {
       var keyName = /^[a-z0-9+\-*\/.]{1,12}$/i.test(data.key) ? data.key.charAt(0).toUpperCase() + data.key.slice(1) : 'keyboard';
       io.sockets.emit('data', {
         'command': 'Reset (' + keyName + ')',
-        'response': 'Shortcut "Abort / Emergency" (' + keyName + ') ditekan: soft reset dikirim ke controller. Tombol bisa diubah di Keyboard Shortcuts.',
+        ...serverText.msg('shortcut.reset', { key: keyName }),
         'type': 'info'
       });
     }
@@ -4470,7 +4471,7 @@ function scanForTelnetDevices(range) {
 
   var output = {
     'command': 'network',
-    'response': "Starting network scan for: " + telnetScanOptions.target,
+    ...serverText.msg('scan.start', { target: telnetScanOptions.target }),
     'type': 'success'
   }
   io.sockets.emit('data', output);
@@ -4480,7 +4481,7 @@ function scanForTelnetDevices(range) {
     if (err) {
       var output = {
         'command': 'network',
-        'response': "Network Scan error: " + err,
+        ...serverText.msg('scan.error', { err: String(err) }),
         'type': 'success'
       }
       io.sockets.emit('data', output);
@@ -4531,13 +4532,13 @@ function scanForTelnetDevices(range) {
       if (status.comms.interfaces.networkDevices.length > 0) {
         var output = {
           'command': 'network',
-          'response': "Network Scan completed. Found " + status.comms.interfaces.networkDevices.length + " devices.  Network addresses added to the Port selection dropdown.",
+          ...serverText.msg('scan.doneAdded', { n: status.comms.interfaces.networkDevices.length }),
           'type': 'success'
         }
       } else {
         var output = {
           'command': 'network',
-          'response': "Network Scan completed. Found " + status.comms.interfaces.networkDevices.length + " devices",
+          ...serverText.msg('scan.done', { n: status.comms.interfaces.networkDevices.length }),
           'type': 'error'
         }
       }

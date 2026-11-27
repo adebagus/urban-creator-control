@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { i18nT } = require('./i18n-t'); // C9: the window's t()
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', '..', rel), 'utf8').replace(/\r\n/g, '\n');
 const RESUME = read('app/wizards/resume/resume.js');
@@ -73,6 +74,7 @@ function makeEnv(opts = {}) {
     ack: opts.ack, storage: opts.storage || {},
   };
   const ctx = {
+    t: i18nT(),
     console: { log() {} },
     editor: {
       session: {

@@ -14,7 +14,7 @@
 
 var I18N_DEFAULT = 'id';
 var I18N_LANGS = { id: 'Bahasa Indonesia', en: 'English' };
-var I18N_NAMESPACES = ['ui', 'wizards'];
+var I18N_NAMESPACES = ['ui', 'wizards', 'server'];
 var i18nDict = { id: {}, en: {} };
 
 function i18nGetLang() {
@@ -54,7 +54,10 @@ function t(key, vars) {
   if (s === undefined) s = key;
   if (vars) {
     s = s.replace(/\{(\w+)\}/g, function(m, k) {
-      return Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m;
+      if (!Object.prototype.hasOwnProperty.call(vars, k)) return m;
+      var v = vars[k];
+      // a nested message (the server's { key, vars }): translated too
+      return v && typeof v === 'object' && v.key ? t(v.key, v.vars) : String(v);
     });
   }
   return s;

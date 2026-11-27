@@ -140,7 +140,7 @@ function initSocket() {
   }); // socket.io init
   var icon = ''
   var source = "websocket"
-  var string = "Bidirectional Websocket Interface Started Succesfully"
+  var string = t('ui:log.wsStarted')
   var printLogCls = "fg-darkGreen"
   printLogModern(icon, source, string, printLogCls)
   setTimeout(function() {
@@ -151,7 +151,7 @@ function initSocket() {
     console.log("WEBSOCKET DISCONNECTED")
     var icon = ''
     var source = "websocket"
-    var string = "Disconnected.  Urban Creator CONTROL probably quit or crashed"
+    var string = t('ui:log.wsLost')
     var printLogCls = "fg-darkRed"
     printLogModern(icon, source, string, printLogCls)
     $("#websocketstatus").html(t('ui:comms.disconnected'))
@@ -164,7 +164,7 @@ function initSocket() {
   socket.on('gcodeupload', function(data) {
     var icon = ''
     var source = "api"
-    var string = "Received new GCODE from API"
+    var string = t('ui:log.apiGcode')
     var printLogCls = "fg-darkGreen"
     printLogModern(icon, source, string, printLogCls)
 
@@ -192,7 +192,7 @@ function initSocket() {
   socket.on('gcodeupload', function(data) {
     var icon = ''
     var source = "api"
-    var string = "API called window into focus"
+    var string = t('ui:log.apiFocus')
     var printLogCls = "fg-darkGreen"
     printLogModern(icon, source, string, printLogCls)
   });
@@ -200,7 +200,7 @@ function initSocket() {
   socket.on('integrationpopup', function(data) {
     var icon = ''
     var source = "api"
-    var string = "Integration called from " + data
+    var string = t('ui:log.integration', { from: data })
     var printLogCls = "fg-darkGreen"
     printLogModern(icon, source, string, printLogCls)
     $('#controlTab').click()
@@ -257,7 +257,8 @@ function initSocket() {
     // console.log(data)
     // the answer to our own $ES request (raw [SETTING:...] protocol lines) is kept, not printed
     if (grblEnumHandleData(data)) return;
-    var toPrint = escapeHTML(data.response);
+    // C9: a server message carries its key - shown in the app language (the response is its Indonesian text)
+    var toPrint = escapeHTML(data.i18n && data.i18n.key ? t(data.i18n.key, data.i18n.vars) : data.response);
 
     var lineColor = "fg-dark"
     if (data.type == "error") {
@@ -328,7 +329,7 @@ function initSocket() {
     if (isRealCompletion && data.jobStartTime && data.jobEndTime) {
       console.log("jobComplete", data)
       var runTime = data.jobEndTime - data.jobStartTime; // in Milliseconds
-      $('#timeRemaining').html("DONE: " + msToTime(runTime));
+      $('#timeRemaining').html(t('ui:log.done', { time: msToTime(runTime) }));
       if (object && object.userData != undefined) {
         var estimateTime = object.userData.totalTime; // in Minutes
       } else {
@@ -359,30 +360,30 @@ function initSocket() {
     if (data.jobCompletedMsg && data.jobCompletedMsg.length > 0) {
       if (data.jobStartTime && data.jobEndTime) {
         var runTime = data.jobEndTime - data.jobStartTime;
-        $("#completeMsgDiv").html("Job completed in " + msToTime(runTime) + "<hr>" + data.jobCompletedMsg);
-        $('#timeRemaining').html("DONE: " + msToTime(runTime));
+        $("#completeMsgDiv").html(t('ui:log.jobDone', { time: msToTime(runTime) }) + "<hr>" + data.jobCompletedMsg);
+        $('#timeRemaining').html(t('ui:log.done', { time: msToTime(runTime) }));
       } else {
         $("#completeMsgDiv").html(data.jobCompletedMsg);
-        $('#timeRemaining').html("DONE: " + msToTime(runTime));
+        $('#timeRemaining').html(t('ui:log.done', { time: msToTime(runTime) }));
       }
       Metro.dialog.open("#completeMsgModal");
       if (isRealCompletion) {
         var icon = ''
         var source = "JOB COMPLETE"
-        var string = "Job completed in " + msToTime(runTime) + " / " + data.jobCompletedMsg
+        var string = t('ui:log.jobDone', { time: msToTime(runTime) }) + " / " + data.jobCompletedMsg
         var printLogCls = "fg-darkGreen"
         printLogModern(icon, source, string, printLogCls)
       }
-      $('#timeRemaining').html("DONE: " + msToTime(runTime));
+      $('#timeRemaining').html(t('ui:log.done', { time: msToTime(runTime) }));
     } else if (isRealCompletion && data.jobStartTime && data.jobEndTime) {
       // Without jobCompletedMsg Message (Normal Job)
       var runTime = data.jobEndTime - data.jobStartTime;
       var icon = ''
       var source = "JOB COMPLETE"
-      var string = "Job completed in " + msToTime(runTime)
+      var string = t('ui:log.jobDone', { time: msToTime(runTime) })
       var printLogCls = "fg-darkGreen"
       printLogModern(icon, source, string, printLogCls)
-      $('#timeRemaining').html("DONE: " + msToTime(runTime));
+      $('#timeRemaining').html(t('ui:log.done', { time: msToTime(runTime) }));
     }
 
     // Focus Button

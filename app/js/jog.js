@@ -1021,13 +1021,13 @@ function home() {
 }
 
 function toastJogWillHit(axis) {
-  printLog("<span class='fg-red'>[ jog ] </span><span class='fg-red'>Unable to jog toward " + axis + ", will hit soft-limit</span>")
+  printLog("<span class='fg-red'>[ jog ] </span><span class='fg-red'>" + t('ui:log.jogSoftLimit', { axis: axis }) + "</span>")
   var toast = Metro.toast.create;
-  toast("Unable to jog toward " + axis + ", will hit soft-limit", null, 1000, "bg-darkRed fg-white")
+  toast(t('ui:log.jogSoftLimit', { axis: axis }), null, 1000, "bg-darkRed fg-white")
 }
 
 function toastJogNotIdle(axis) {
-  printLog("<span class='fg-red'>[ jog ] </span><span class='fg-red'>Please wait for machine to be Idle, before jogging</span>")
+  printLog("<span class='fg-red'>[ jog ] </span><span class='fg-red'>" + t('ui:log.jogNotIdle') + "</span>")
   var toast = Metro.toast.create;
-  toast("Please wait for machine to be Idle, before jogging. Try again once it is Idle", null, 1000, "bg-darkRed fg-white")
+  toast(t('ui:log.jogNotIdleToast'), null, 1000, "bg-darkRed fg-white")
 }

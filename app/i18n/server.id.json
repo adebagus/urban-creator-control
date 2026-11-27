@@ -1,0 +1,76 @@
+{
+  "_meta": {
+    "bahasa": "id",
+    "catatan": "Pesan log dari server (index.js). Server menulis teks Indonesia ini (juga ke serial.log); jendela app menampilkan versi bahasa aktif dari server.<lang>.json lewat kunci yang ikut terkirim. {nama} diisi server. Nama tombol mengikuti UI (Hubungkan, Buka Kunci, Lanjutkan/Hentikan Job)."
+  },
+  "export": {
+    "saved": "Tersimpan: {path} ({files})",
+    "failed": "Gagal menyimpan: {msg}"
+  },
+  "port": {
+    "error": "ERROR PORT: {msg}",
+    "closed": "INFO PORT: port ditutup",
+    "open": "INFO PORT: port terbuka: {port} - mendeteksi controller...",
+    "lost": "Koneksi ke controller terputus ({reason}) - port ditutup. Pasang USB lagi, lalu klik Hubungkan."
+  },
+  "detect": {
+    "try1": "Mendeteksi controller (1): (autoreset)",
+    "try2": "Mendeteksi controller (2): (Ctrl+X)",
+    "try3": "Mendeteksi controller (3): (lainnya)",
+    "try4": "Mendeteksi controller (4): (DTR aktif)",
+    "noResponse": "ERROR!: tidak ada jawaban dari controller. Pastikan controller menyala, kabel USB terpasang, dan port yang dipilih benar. Port {port} ditutup",
+    "grbl": "Deteksi firmware: Grbl terdeteksi",
+    "firmware": "Firmware terdeteksi: {platform} versi {version} tanggal {date} di {where}",
+    "oldGrbl": "Versi tidak didukung: Grbl {version}. Versi ini sudah terlalu lama - perbarui ke Grbl 1.1 atau lebih baru untuk memakai aplikasi ini. Lihat http://github.com/gnea/grbl",
+    "smoothie": "Versi tidak didukung: Smoothieware {version}. Aplikasi ini tidak lagi mendukung Smoothieware.\nAda firmware alternatif yang bisa dipasang di controller agar bisa dipakai: Grbl-LPC di https://github.com/cprezzi/grbl-LPC - port Grbl untuk controller dengan chip NXP LPC176x, misalnya Smoothieboard"
+  },
+  "probe": {
+    "done": "Probe selesai.",
+    "noContact": "Probe GAGAL - probe tidak menyentuh dalam jarak yang ditentukan"
+  },
+  "alarm": {
+    "cleared": "Buka Kunci diklik: kunci alarm dilepas",
+    "clearedQueue": "Buka Kunci diklik: kunci alarm dilepas dan antrean dikosongkan",
+    "answersTimeout": "{n} jawaban dibatalkan (timeout setelah ALARM): {list}"
+  },
+  "upload": {
+    "failed": "ERROR: unggah file gagal"
+  },
+  "queue": {
+    "dropped": "{n} baris belum terkirim dibatalkan karena {why} ({shown})",
+    "unanswered": "{n} perintah terkirim tanpa jawaban dibatalkan karena {why} ({shown})",
+    "behind": "Ditunda: dikirim setelah {n} baris yang sudah antre"
+  },
+  "why": {
+    "restart": "Restart",
+    "stopped": "Hentikan Job",
+    "firmwareReset": "reset controller",
+    "alarmReset": "Buka Kunci",
+    "interrupted": "port terputus/ditutup",
+    "error": "error",
+    "alarm": "ALARM"
+  },
+  "reject": {
+    "line": "Ditolak, tidak dikirim: {reason}",
+    "notConnected": "port terputus / tidak terhubung - Hubungkan dulu",
+    "handshake": "belum siap: handshake (controller belum terdeteksi)",
+    "resetPending": "belum siap: handshake/reset belum selesai - tunggu sebentar, atau kirim $I",
+    "paused": "job sedang jeda — Lanjutkan Job atau Hentikan Job dulu",
+    "alarmAnswers": "menunggu jawaban baris yang terkirim sebelum ALARM (maks {s} detik) - coba lagi sebentar",
+    "alarm": "Mesin ALARM — kirim $X/$H dulu"
+  },
+  "pins": {
+    "hold": "Urban Creator CONTROL menerima notifikasi FEEDHOLD dari Grbl: mungkin tombol HOLD ditekan (bila terpasang)",
+    "reset": "Urban Creator CONTROL menerima notifikasi RESET/ABORT dari Grbl: mungkin tombol RESET/ABORT atau E-stop ditekan (bila terpasang)",
+    "start": "Urban Creator CONTROL menerima notifikasi CYCLESTART/RESUME dari Grbl: mungkin tombol CYCLESTART/RESUME ditekan (bila terpasang)"
+  },
+  "shortcut": {
+    "reset": "Shortcut \"Abort / Emergency\" ({key}) ditekan: soft reset dikirim ke controller. Tombolnya bisa diubah di Atur Shortcut Keyboard."
+  },
+  "scan": {
+    "start": "Memulai pindai jaringan: {target}",
+    "error": "Pindai jaringan gagal: {err}",
+    "doneAdded": "Pindai jaringan selesai. Ditemukan {n} perangkat. Alamatnya ditambahkan ke daftar port.",
+    "done": "Pindai jaringan selesai. Ditemukan {n} perangkat"
+  }
+}

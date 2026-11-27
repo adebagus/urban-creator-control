@@ -271,7 +271,7 @@ function runJobFile() {
     // Add any event handlers here...
     xhr.open('POST', '/runjob', true);
     xhr.send(formData);
-    printLog(`<span class="fg-red">[ GCODE Parser ]</span><span class='fg-darkGray'> GCODE File (from memory) sent to backend </span>`);
+    printLog(`<span class="fg-red">[ GCODE Parser ]</span><span class='fg-darkGray'> ${t('ui:log.gcodeFromMemory')} </span>`);
 
   } else {
     // v1.0.329 Removed as a test for random issue with Websocket Disconnects on some files, using http post for both
@@ -297,7 +297,7 @@ function runJobFile() {
     // Add any event handlers here...
     xhr.open('POST', '/runjob', true);
     xhr.send(formData);
-    printLog(`<span class="fg-red">[ GCODE Parser ]</span><span class='fg-darkGray'> GCODE File (from gcode editor) sent to backend </span>`);
+    printLog(`<span class="fg-red">[ GCODE Parser ]</span><span class='fg-darkGray'> ${t('ui:log.gcodeFromEditor')} </span>`);
 
   }
 
@@ -339,9 +339,9 @@ function loadFile(f) {
       loadedFileName = f.name;
       setWindowTitle()
       if (webgl) {
-        printLog(`<span class="fg-red">[ GCODE Parser ]</span><span class='fg-darkGray'> GCODE File Loaded, please wait while we render a preview... </span>`);
+        printLog(`<span class="fg-red">[ GCODE Parser ]</span><span class='fg-darkGray'> ${t('ui:log.gcodeLoadedRender')} </span>`);
       } else {
-        printLog(`<span class="fg-red">[ GCODE Parser ]</span><span class='fg-darkGray'> GCODE File Loaded </span>`);
+        printLog(`<span class="fg-red">[ GCODE Parser ]</span><span class='fg-darkGray'> ${t('ui:log.gcodeLoaded')} </span>`);
       }
       parseGcodeInWebWorker(this.result)
       jobNeedsHoming();

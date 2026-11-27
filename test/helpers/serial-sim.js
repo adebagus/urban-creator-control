@@ -235,6 +235,7 @@ function createSim(opts = {}) {
     debug_log() {}, serialLog() {}, console: { log() {} },
     _: { isEqual: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
     gotModals() {},
+    serverText: require('../../serverText'), // C9
     setTimeout(fn, ms) { const id = nextTimerId++; timers.push({ id, at: now + (ms || 0), fn }); return id; },
     clearTimeout(id) { const i = timers.findIndex((t) => t.id === id); if (i !== -1) timers.splice(i, 1); },
     setInterval() { return nextTimerId++; },

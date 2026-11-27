@@ -421,9 +421,10 @@ function setConsole(val, status) {
 
 // During a job the console input is disabled (above) - make that plain: greyed
 // out, and the placeholder says why and what to do. Restored afterwards.
+// C9: texts in app/i18n/ui.<lang>.json
 var CONSOLE_JOB_LOCK_TEXT = {
-  3: 'Konsol nonaktif selama job berjalan — tunggu selesai atau Stop dulu',
-  4: 'Konsol nonaktif selama job di-pause — Resume atau Stop dulu',
+  3: 'ui:console.lockRunning',
+  4: 'ui:console.lockPaused',
 };
 function setConsoleJobLock(val) {
   var input = $('#command');
@@ -431,7 +432,7 @@ function setConsoleJobLock(val) {
   if (input.data('placeholderIdle') === undefined) {
     input.data('placeholderIdle', input.attr('placeholder') || '');
   }
-  var text = CONSOLE_JOB_LOCK_TEXT[val];
+  var text = CONSOLE_JOB_LOCK_TEXT[val] ? t(CONSOLE_JOB_LOCK_TEXT[val]) : '';
   var placeholder = text || input.data('placeholderIdle');
   if (input.attr('placeholder') !== placeholder) {
     input.attr('placeholder', placeholder);

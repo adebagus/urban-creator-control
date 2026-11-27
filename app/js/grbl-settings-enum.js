@@ -127,7 +127,7 @@ function grblEnumHandleData(data) {
       grblEnum.collecting = false;
       grblEnum.done = true;
       if (typeof printLogModern === 'function') {
-        printLogModern('', '$ES', 'Read ' + grblEnum.count + ' setting definitions from the controller', 'fg-dark');
+        printLogModern('', '$ES', t('ui:log.enumRead', { n: grblEnum.count }), 'fg-dark');
       }
       grblEnumOnDone();
       return true;

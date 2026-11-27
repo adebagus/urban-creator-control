@@ -57,7 +57,7 @@ test('no Interface firmware download at start, no Interface code left in the ser
     assert.ok(!SRC.includes(gone), gone);
   }
   // the generic "no response" message on a silent port stays
-  assert.match(SRC, /ERROR!:  No Response from Controller\. Check that it is powered on/);
+  assert.ok(SRC.includes("serverText.msg('detect.noResponse', { port: port.path })")); // C9: the text is in app/i18n/server.<lang>.json
 });
 
 // Item 7 (agreed 27 Nov): the rest of the OpenBuilds flashing stack goes too -

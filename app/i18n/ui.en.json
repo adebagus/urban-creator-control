@@ -183,7 +183,9 @@
     "placeholder": "Enter GCODE/Serial commands here to send it to your machine",
     "sendTip": "Execute command",
     "send": "Send",
-    "clearTip": "Clear the Log screen"
+    "clearTip": "Clear the Log screen",
+    "lockRunning": "Console disabled while a job runs — wait until it ends or Stop Job first",
+    "lockPaused": "Console disabled while the job is paused — Resume Job or Stop Job first"
   },
   "editor": {
     "updateTip": "Update the 3D View with the edited GCODE",
@@ -299,5 +301,38 @@
     "off": "OFF",
     "triggered": "TRIGGERED",
     "doorOpen": "DOOR OPEN"
+  },
+  "log": {
+    "wsStarted": "Websocket interface started",
+    "wsLost": "Disconnected. Urban Creator CONTROL probably quit or crashed",
+    "apiGcode": "Received new G-code from the API",
+    "apiFocus": "API called the window into focus",
+    "integration": "Integration called from {from}",
+    "jobDone": "Job completed in {time}",
+    "done": "DONE: {time}",
+    "jogSoftLimit": "Unable to jog toward {axis}: it would pass the soft limit",
+    "jogNotIdle": "Please wait for the machine to be Idle before jogging",
+    "jogNotIdleToast": "Please wait for the machine to be Idle before jogging. Try again once it is Idle",
+    "macroNotFound": "Macro not found for {key}",
+    "macroAutorun": "Macro: <b>{title}</b> executed on startup",
+    "macroAutorunButton": "Macro: <b>{title}</b> is an autorun macro - it runs when CONTROL starts and cannot be run with the button. Edit or delete it with {icon} Edit Macro",
+    "gcodeFromMemory": "G-code file (from memory) sent to the backend",
+    "gcodeFromEditor": "G-code file (from the G-code editor) sent to the backend",
+    "gcodeLoadedRender": "G-code file loaded, please wait while the preview is rendered...",
+    "gcodeLoaded": "G-code file loaded",
+    "updChecking": "Checking for updates",
+    "updAvailableTag": "Update available!",
+    "updAvailable": "Urban Creator CONTROL {version} is available now.",
+    "updCountdown": "Download will start in {s} seconds ({cancel})",
+    "updCancel": "cancel",
+    "updCancelled": "cancelled",
+    "updPrompt": "You will be prompted when the update is ready to install",
+    "updCurrent": "You are already running Urban Creator CONTROL {version}",
+    "updDeferredTag": "Update deferred",
+    "updDeferred": "No problem, we will ask you again next time",
+    "webglOk": "WebGL support found: this application will work optimally on this device",
+    "webglNone": "No WebGL support on this computer - 3D Viewer disabled",
+    "enumRead": "Read {n} setting definitions from the controller",
+    "checkSizeNoHoming": "Check Size: the G53 safe height needs homing ($22=1) - using work Z {z} mm"
   }
 }
