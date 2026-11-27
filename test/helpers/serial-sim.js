@@ -77,6 +77,7 @@ const VARS = [
   /var GRBL_RX_BUFFER_SIZE = [^\n]*\n/, /var GRBLHAL_RX_BUFFER_SIZE = [^\n]*\n/,
   /var ALARM_ANSWER_TIMEOUT_MS = [^\n]*\n/, /var SPONTANEOUS_MESSAGES = [^\n]*\n/,
   /var STATUS_WATCHDOG_MS = [^\n]*\n/, /var HOMING_TIMEOUT_MIN_MS = [^\n]*\n/,
+  /var mythos309NeedsReset = [^\n]*\n/,
 ].map(grabVar).join('');
 
 function isRealtimeByte(s) {

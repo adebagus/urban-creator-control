@@ -839,6 +839,12 @@
                         </ul>
                       </td>
                     </tr>
+                    <!-- Mythos: "$309=v" accepted, applied at the next controller reset (app/js/mythos.js) -->
+                    <tr id="mythos309PendingRow" style="display: none;">
+                      <td colspan="3" class="text-center" style="padding: 0; line-height: 16px;">
+                        <span class="fg-darkOrange" style="font-size: 11px; font-weight: 600; white-space: nowrap;"><span class="fas fa-exclamation-triangle"></span> $309 berubah — Restart controller untuk menerapkan</span>
+                      </td>
+                    </tr>
 
                     <tr>
                       <td>
@@ -1207,6 +1213,8 @@
                       <span class="fas fa-fw fa-arrows-alt-v icon fg-orange"></span>TCZ
                     </button>
                   </div>
+                  <!-- C11: input indicators from Pn: (app/js/pin-indicators.js) -->
+                  <div id="pinIndicators" class="text-center mt-2 pin-ind-offline"></div>
                 </div>
               </div>
             </div>
@@ -2047,6 +2055,7 @@
   <script type="text/javascript" src="js/grbl-settings-enum.js"></script>
   <script type="text/javascript" src="js/grbl-settings.js"></script>
   <script type="text/javascript" src="js/mythos.js"></script>
+  <script type="text/javascript" src="js/pin-indicators.js"></script>
 
   <script type="text/javascript" src="js/websocket.js"></script>
 

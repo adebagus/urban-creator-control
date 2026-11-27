@@ -652,6 +652,10 @@ var unlockAfterBanner = false;
 // The controller is in ALARM (an "ALARM:" line, or "Alarm" in its status):
 // only $ commands may be sent until it is unlocked.
 var alarmActive = false;
+// "[MSG:$309: reset to apply]" came for the $309 write now being answered
+// (the firmware prints it before that write's "ok" when the value differs
+// from the active mode) - see status.machine.pendingReset309.
+var mythos309NeedsReset = false;
 // Lines written before an alarm that did NOT reset the controller may still
 // be answered - or never, if it did reset without a banner. They get
 // ALARM_ANSWER_TIMEOUT_MS; then they are forgotten (with a log line) so the
@@ -724,6 +728,12 @@ var status = {
     name: '',
     has4thAxis: false,
     inputs: [],
+    // Mythos E-stop: [MSG:E-stop active] seen and the board still in Alarm
+    // (it stays there after the button is released, until $X / $H succeeds)
+    estopLatched: false,
+    // Mythos: "$309=v" accepted after [MSG:$309: reset to apply] - the new
+    // mode needs a controller reset; cleared by its banner
+    pendingReset309: false,
     overrides: {
       feedOverride: 100, //
       spindleOverride: 100, //
@@ -1951,6 +1961,11 @@ io.on("connection", function(socket) {
               } else {
                 noteControllerSetting(command); // an accepted "$N=v" write
               }
+              if (/^\$309=/.test(String(command).trim())) {
+                // the message came: differs from the active mode; none: back to it
+                status.machine.pendingReset309 = mythos309NeedsReset;
+              }
+              mythos309NeedsReset = false;
             }
             if (command == "$CD") {
               io.sockets.emit('fluidncConfig', fluidncConfig);
@@ -1987,6 +2002,7 @@ io.on("connection", function(socket) {
           } else if (data.indexOf('wait') === 0) { // Got wait from Repetier -> ignore
             // do nothing
           } else if (data.indexOf('error') === 0) { // Error received -> the job stops here
+            mythos309NeedsReset = false; // a refused write stores nothing
             switch (status.machine.firmware.type) {
               case 'grbl':
                 // sentBuffer.shift();
@@ -2025,8 +2041,15 @@ io.on("connection", function(socket) {
             // do nothing with +data
           }
 
+          if (data.indexOf("[MSG:E-stop active]") === 0) {
+            status.machine.estopLatched = true; // Mythos E-stop (after ALARM:3, or refusing $X/$H while held)
+          } else if (data.indexOf("[MSG:$309: reset to apply]") === 0) {
+            mythos309NeedsReset = true; // its "ok" follows
+          }
+
           if (data.indexOf("[MSG:Caution: Unlocked]") === 0) {
             alarmActive = false; // $X accepted
+            status.machine.estopLatched = false;
           } else if (data.indexOf("[MSG:'$H'|'$X' to unlock]") === 0) {
             alarmActive = true; // came up alarm-locked
           }
@@ -3168,6 +3191,8 @@ function resetController(recoveryState, reason) {
 // reset. A reset WE sent already froze the record as "stopped"; finish() is a
 // no-op then.
 function onFirmwareBanner() {
+  status.machine.pendingReset309 = false; // the reset applied the stored $309
+  mythos309NeedsReset = false;
   jobRecovery.finish('interrupted');
   resetSenderState('firmware-reset');
   if (status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4) {
@@ -3389,6 +3414,9 @@ function stopPort() {
   status.comms.runStatus = 'Disconnected';
   unlockAfterBanner = false; // a Clear Alarm still waiting for its banner is void now
   alarmActive = false; // re-learnt from the next controller's status
+  status.machine.estopLatched = false;
+  status.machine.pendingReset309 = false;
+  mythos309NeedsReset = false;
   status.machine.firmware.type = "";
   status.machine.firmware.variant = "";
   status.machine.firmware.version = ""; // get version
@@ -3734,6 +3762,9 @@ function parseFeedback(data) {
   var state = data.substring(1, stateEnd === -1 ? data.length : stateEnd);
   status.comms.runStatus = state
   alarmActive = state.indexOf('Alarm') === 0; // the controller's own word on it
+  if (!alarmActive) {
+    status.machine.estopLatched = false; // out of Alarm: $X / $H succeeded
+  }
   // P9: this is where a job is known to have REALLY finished - controller
   // Idle with no line left unacknowledged - so this (not "last line sent") is
   // when the recovery record is cleared.

@@ -10,7 +10,8 @@
 //    firmware rejects every A word except A0 (error:33): A+/A-/set-zero A and
 //    the A DRO are disabled and the A DRO reads "A = Y2 (auto-square)".
 // $309 is the value last read with $$ - a change takes effect on the board
-// only after a reset ([MSG:$309: reset to apply]).
+// only after a reset ([MSG:$309: reset to apply]); until then a note by the A
+// DRO says so (status.machine.pendingReset309, index.js).
 
 var MYTHOS_A_LOCK_TITLE = 'A = Y2 (auto-square): with $309=1 the A output drives the second Y motor';
 
@@ -22,8 +23,13 @@ function mythosAutosquareOn(fw, params) {
   return isMythosFirmware(fw) && !!params && parseInt(params['$309'], 10) === 1;
 }
 
-function mythosFirmwareOf(st) {
+function mythosStatusOf(st) {
   if (!st && typeof laststatus !== 'undefined') st = laststatus;
+  return st || null;
+}
+
+function mythosFirmwareOf(st) {
+  st = mythosStatusOf(st);
   return st && st.machine ? st.machine.firmware : null;
 }
 
@@ -58,9 +64,13 @@ var mythosModeShown = null;
 function applyMythosMode(st) {
   var mythos = isMythosFirmware(mythosFirmwareOf(st));
   var y2 = mythosALocked(st);
-  var key = mythos + '|' + y2;
+  var m = mythosStatusOf(st);
+  var pending309 = mythos && !!(m && m.machine && m.machine.pendingReset309);
+  var key = mythos + '|' + y2 + '|' + pending309;
   if (key !== mythosModeShown) {
     mythosModeShown = key;
+    // "$309=v" accepted, the board applies it at its next reset (index.js)
+    $('#mythos309PendingRow').toggle(pending309);
     // Troubleshooting > Inputs
     $('#inputRowEstop').toggle(mythos);
     $('#inputRowY2').toggle(y2);

@@ -1010,6 +1010,10 @@ function initSocket() {
     if (typeof applyMythosMode === 'function') {
       applyMythosMode(status);
     }
+    // C11: X Y Z A/Y2 PROBE E-STOP under ATC/TLS/TCZ (pin-indicators.js)
+    if (typeof applyPinIndicators === 'function') {
+      applyPinIndicators(status);
+    }
 
 
     laststatus = status;
