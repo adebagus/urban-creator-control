@@ -20,7 +20,7 @@ test('build.files is a whitelist: no catch-all, the runtime files listed, logs e
   const files = pkg.build.files;
   assert.ok(!files.includes('**/*'), 'no catch-all');
   for (const f of ['package.json', 'index.js', 'jobRecovery.js', 'userDataLocation.js', 'grblStrings.js', 'app/**/*', 'LICENSE',
-    'dev-selfsigned-key.pem', 'dev-selfsigned-cert.pem']) { // OpenBuilds *.bin/*.hex/esptool gone (item 7, 2.1.0)
+    'supportBundle.js']) { // OpenBuilds *.bin/*.hex/esptool and the TLS *.pem gone (item 7, 2.1.0)
     assert.ok(files.includes(f), f);
   }
   assert.ok(files.includes('!**/*.log'));

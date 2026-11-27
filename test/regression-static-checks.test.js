@@ -60,9 +60,8 @@ test('P2: no firmware-flashing child processes are spawned any more (esptool gon
 // ---------------------------------------------------------------------------
 test('P3: default ports are DEV-specific, not the real app\'s 3000/3001', () => {
   const src = read('index.js');
-  // 2.1.0 (E1): installed 4000.. / 4001, dev run 4100.. / 4101 - see test/dev-web-ports.test.js
-  assert.match(src, /\{ http: \[4000, 4020, 4200, 4220\], https: 4001 \}/);
-  assert.match(src, /config\.webPortSsl = process\.env\.WEB_PORT_SSL \|\| defaultPorts\.https;/);
+  // 2.1.0 (E1): installed 4000.., dev run 4100.. (http only since the HTTPS server went) - see test/dev-web-ports.test.js
+  assert.match(src, /\{ http: \[4000, 4020, 4200, 4220\] \}/);
   assert.doesNotMatch(src, /\[3000, 3020/);
 });
 
@@ -84,18 +83,13 @@ test('P3: state-changing requests from a disallowed origin are actively rejected
 // ---------------------------------------------------------------------------
 // P4: security audit - OpenBuilds' TLS key removed, auto-updater disabled
 // ---------------------------------------------------------------------------
-test('P4: OpenBuilds\' original TLS private key/cert are gone, a fork-owned self-signed pair exists instead', () => {
-  assert.equal(exists('privkey1.pem'), false, 'privkey1.pem (OpenBuilds\' real key) must not come back');
-  assert.equal(exists('fullchain1.pem'), false);
-  assert.equal(exists('dev-selfsigned-key.pem'), true);
-  assert.equal(exists('dev-selfsigned-cert.pem'), true);
-});
-
-test('P4: index.js loads the self-signed dev cert, not the old OpenBuilds filenames', () => {
-  const src = read('index.js');
-  assert.match(src, /dev-selfsigned-key\.pem/);
-  assert.match(src, /dev-selfsigned-cert\.pem/);
-  assert.doesNotMatch(src, /readFileSync\(path\.join\(__dirname, 'privkey1\.pem'\)\)/);
+// 2.1.0: the self-signed placeholder pair went too, with the HTTPS server that
+// used it (see test/no-https-server.test.js).
+test('P4: no TLS private key / certificate in the repo - neither OpenBuilds\' nor the old placeholder', () => {
+  for (const f of ['privkey1.pem', 'fullchain1.pem', 'dev-selfsigned-key.pem', 'dev-selfsigned-cert.pem']) {
+    assert.equal(exists(f), false, f);
+  }
+  assert.doesNotMatch(read('index.js'), /\.pem/);
 });
 
 test('P4: auto-update check is disabled at the source (early return before the releases API call)', () => {

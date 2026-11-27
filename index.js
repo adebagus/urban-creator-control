@@ -70,7 +70,7 @@ var config = {};
 // P3: Urban Creator CONTROL (DEV) uses its own port range so it can run
 // alongside the original OpenBuilds CONTROL (which uses 3000/3020/3200/3220
 // + 3001 for TLS) without either one failing to bind or silently stealing
-// the other's port. Override with WEB_PORT/WEB_PORT_SSL env vars if needed.
+// the other's port. Override with the WEB_PORT env var if needed.
 // E1 (2.1.0): a dev run (`electron .`, not packaged) has a range of its own
 // too, so dev and an installed app never fight over a port - and each keeps a
 // fixed origin for its localStorage (the installed app: localhost:4000).
@@ -84,8 +84,9 @@ var isDevRun = (function() {
 })();
 
 function defaultWebPorts(devRun) {
-  return devRun ? { http: [4100, 4120, 4300, 4320], https: 4101 } :
-    { http: [4000, 4020, 4200, 4220], https: 4001 };
+  // http only: the HTTPS server (4001 / 4101) is gone (2.1.0) - nothing used it
+  return devRun ? { http: [4100, 4120, 4300, 4320] } :
+    { http: [4000, 4020, 4200, 4220] };
 }
 var defaultPorts = defaultWebPorts(isDevRun);
 config.webPorts = defaultPorts.http;
@@ -100,7 +101,6 @@ config.nextWebPort = function() {
   return config.webPort;
 }
 config.webPort = process.env.WEB_PORT || config.nextWebPort();
-config.webPortSsl = process.env.WEB_PORT_SSL || defaultPorts.https;
 config.posDecimals = process.env.DRO_DECIMALS || 3;
 config.grblWaitTime = 0.5;
 
@@ -120,7 +120,7 @@ config.grblWaitTime = 0.5;
 // this same list so HTTP and WebSocket can never drift apart.
 //
 // This MUST be computed fresh on every call, not captured into a static
-// array once at module load: config.webPort/webPortSsl are only a first
+// array once at module load: config.webPort is only a first
 // guess at this point in the file - if that port is already taken,
 // httpServerError() below calls config.nextWebPort() and mutates
 // config.webPort asynchronously, well after this point in the script has
@@ -130,9 +130,7 @@ config.grblWaitTime = 0.5;
 function getAllowedOrigins() {
   var origins = [
     'http://localhost:' + config.webPort,
-    'http://127.0.0.1:' + config.webPort,
-    'https://localhost:' + config.webPortSsl,
-    'https://127.0.0.1:' + config.webPortSsl
+    'http://127.0.0.1:' + config.webPort
   ];
 
   // P9: the LAN "Jog from Phone" page is served by this very server, and the
@@ -153,7 +151,6 @@ function getAllowedOrigins() {
         if (iface.internal) return;
         if (iface.family !== 'IPv4' && iface.family !== 4) return;
         origins.push('http://' + iface.address + ':' + config.webPort);
-        origins.push('https://' + iface.address + ':' + config.webPortSsl);
       });
     });
   } catch (e) {
@@ -167,7 +164,6 @@ function getAllowedOrigins() {
 var express = require("express");
 var app = express();
 var http = require("http").Server(app);
-var https = require('https');
 
 //var ioServer = require('socket.io');
 const {
@@ -283,35 +279,11 @@ app.use(function rejectCrossOriginStateChanges(req, res, next) {
 
 
 
-// P4: this used to load OpenBuilds' own Let's Encrypt key/cert for
-// mymachine.openbuilds.com (privkey1.pem/fullchain1.pem) - that's their
-// credential, not something this fork should carry or present as its own
-// identity, so it's been removed. Replaced with a self-signed, 10-year
-// placeholder generated just for this fork (dev-selfsigned-*.pem, CN=
-// localhost) so the internal HTTPS listener keeps working. It has no CA
-// trust chain, so a browser hitting https://localhost:<port> directly will
-// show an untrusted-certificate warning - nothing in this app currently
-// navigates there itself (the renderer always loads over plain http://),
-// so this only matters if something starts requiring HTTPS specifically.
-var httpsOptions = {
-  key: fs.readFileSync(path.join(__dirname, 'dev-selfsigned-key.pem')),
-  cert: fs.readFileSync(path.join(__dirname, 'dev-selfsigned-cert.pem'))
-};
-
-const httpsserver = https.createServer(httpsOptions, app).listen(config.webPortSsl, function() {
-  debug_log('https: listening on:' + ip.address() + ":" + config.webPortSsl);
-}).on('error', httpsServerError);
-
-// E2: without this listener a busy port (a second instance - dev next to an
-// installed app) became an uncaughtException. The renderer only uses plain
-// http, so a busy HTTPS port is just worth a warning.
-function httpsServerError(error) {
-  if (error && error.code === 'EADDRINUSE') {
-    serialLog('warn', 'HTTPS server not started: port ' + config.webPortSsl + ' is already in use (another instance?) - the app itself uses plain http, nothing else is affected');
-  } else {
-    serialLog('error', 'HTTPS server error on port ' + config.webPortSsl + ': ' + (error && error.message));
-  }
-}
+// 2.1.0: no HTTPS server any more. It listened on 4001 (dev 4101) with a self-signed
+// key - the same private key in the public repo and in every installation - and nothing
+// used it: the app window loads http://localhost:<port>/ and the Jog Widget's link / QR
+// code are http://<LAN ip>:<port>/jog. (P4 had already replaced OpenBuilds' own
+// mymachine.openbuilds.com key/cert with that placeholder.)
 
 const httpserver = http.listen(config.webPort, '0.0.0.0', httpServerSuccess).on('error', httpServerError);
 
@@ -337,7 +309,6 @@ function httpServerError(error) {
 }
 
 io.attach(httpserver);
-io.attach(httpsserver);
 
 const grblStrings = require("./grblStrings.js");
 
@@ -3154,7 +3125,7 @@ function stopPort() {
 // (CH340/FTDI/CP210x/etc). All quit call sites now route through here.
 var isQuitting = false;
 
-// P3: close the local HTTP/HTTPS/Socket.IO backend on quit too. TCP listen
+// P3: close the local HTTP/Socket.IO backend on quit too. TCP listen
 // sockets don't get "stuck" like a COM port does (the OS always reclaims them
 // on process exit, even a hard crash) - this is here for consistency with the
 // P1/P2 cleanup pattern and so a lingering long-poll/websocket connection
@@ -3170,7 +3141,7 @@ function closeBackendServers(callback) {
     callback();
   }
 
-  serialLog('info', 'Closing local HTTP/HTTPS/Socket.IO servers');
+  serialLog('info', 'Closing local HTTP/Socket.IO server');
 
   try {
     io.close();
@@ -3191,7 +3162,7 @@ function closeBackendServers(callback) {
     }
   }
 
-  [httpserver, httpsserver].forEach(function(server) {
+  [httpserver].forEach(function(server) {
     if (!server) return;
     pending++;
     try {

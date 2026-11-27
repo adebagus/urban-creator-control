@@ -120,8 +120,6 @@
       "supportBundle.js",
       "grblStrings.js",
       "LICENSE",
-      "dev-selfsigned-key.pem",
-      "dev-selfsigned-cert.pem",
       "app/**/*",
       "!**/*.log"
     ],

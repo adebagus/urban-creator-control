@@ -87,10 +87,10 @@ board Anda semua STM32, bukan ESP32.
 
 ## P4 — Security Audit
 
-- [ ] **Tidak ada dialog error TLS aneh saat startup**: buka app, pastikan tidak ada
-      crash terkait file `.pem` yang hilang.
-      **Cepat cek**: `npm test` → test P4 TLS (otomatis, cek file `dev-selfsigned-*.pem`
-      ada, `privkey1.pem`/`fullchain1.pem` OpenBuilds tidak ada).
+- [ ] **Tidak ada server HTTPS / file `.pem` (2.1.0)**: buka app, pastikan tidak ada
+      error saat startup; `netstat -ano | findstr :4001` tidak menunjukkan app ini listen.
+      **Cepat cek**: `npm test` → test P4 TLS dan `no-https-server` (otomatis: tidak ada
+      `*.pem` di repo/installer, tidak ada `https.createServer`).
 - [ ] **Tidak ada auto-update popup**: biarkan app terbuka beberapa menit, pastikan
       TIDAK muncul notifikasi "Update Available" apapun.
       **Cepat cek**: buka DevTools (F12) → tab Network → filter "github" — harus
