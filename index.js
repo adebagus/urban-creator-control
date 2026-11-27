@@ -306,7 +306,18 @@ var httpsOptions = {
 
 const httpsserver = https.createServer(httpsOptions, app).listen(config.webPortSsl, function() {
   debug_log('https: listening on:' + ip.address() + ":" + config.webPortSsl);
-});
+}).on('error', httpsServerError);
+
+// E2: without this listener a busy port (a second instance - dev next to an
+// installed app) became an uncaughtException. The renderer only uses plain
+// http, so a busy HTTPS port is just worth a warning.
+function httpsServerError(error) {
+  if (error && error.code === 'EADDRINUSE') {
+    serialLog('warn', 'HTTPS server not started: port ' + config.webPortSsl + ' is already in use (another instance?) - the app itself uses plain http, nothing else is affected');
+  } else {
+    serialLog('error', 'HTTPS server error on port ' + config.webPortSsl + ': ' + (error && error.message));
+  }
+}
 
 const httpserver = http.listen(config.webPort, '0.0.0.0', httpServerSuccess).on('error', httpServerError);
 
