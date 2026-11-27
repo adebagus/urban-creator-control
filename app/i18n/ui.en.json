@@ -1,0 +1,303 @@
+{
+  "_meta": {
+    "language": "en",
+    "note": "Main window texts. ui.id.json is the source: a text missing here is shown in Indonesian."
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "fullscreen": "Toggle Fullscreen",
+    "close": "Close the app"
+  },
+  "tab": {
+    "machine": "Machine Control",
+    "settingsBefore": "",
+    "settingsAfter": " Settings",
+    "fluidnc": "FluidNC Settings",
+    "troubleshooting": "Troubleshooting"
+  },
+  "settings": {
+    "save": "Save<br> to Firmware",
+    "backup": "Backup<br>Settings",
+    "restore": "Restore<br>Backup",
+    "restoreFile": "Restore Backup File",
+    "group": "Grbl Settings",
+    "restart": "Restart",
+    "unlock": "Unlock",
+    "refresh": "Refresh",
+    "resetSettings": "Reset&nbsp;Settings",
+    "resetWco": "Reset&nbsp;WCOs",
+    "resetEeprom": "Reset&nbsp;EEPROM",
+    "resetGroup": "Firmware Reset Defaults",
+    "saving": "Saving Grbl Settings",
+    "writing": "Writing changed parameters to the controller's onboard memory:",
+    "newValue": "New Value"
+  },
+  "estop": {
+    "unlock": "Unlock<br>Alarm",
+    "bellTip": "Flashes red when machine has entered ALARM state, click Clear Alarm button"
+  },
+  "ribbon": {
+    "visit": "Visit"
+  },
+  "connect": {
+    "waiting": "Waiting for USB",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "flashing": "Flashing: please wait...",
+    "scan": "Scan Network",
+    "restartGrbl": "Restart Grbl",
+    "group": "Machine Connection"
+  },
+  "file": {
+    "openTip": "Open a GCODE file",
+    "open": "Open<br>G-CODE",
+    "openFromFile_html": "<b>Open GCODE</b> from File (*.gcode, *.gc, *.tap, *.nc,",
+    "openFromFileFull_html": "<b>Open GCODE</b> from File (*.gcode, *.gc, *.tap, *.nc, *.cnc)",
+    "group": "File"
+  },
+  "job": {
+    "runTip": "Run a Job",
+    "runToolsTip": "Run a Job with Toolchanges",
+    "run": "Run<br>Job",
+    "resume": "Resume<br>Job",
+    "pause": "Pause<br>Job",
+    "stop": "Stop<br>Job",
+    "fromLineTip": "Start from Line: start the job from any line - also to continue after a stop or a crash",
+    "fromLine": "Start from<br>Line"
+  },
+  "tool": {
+    "on": "Tool<br>On",
+    "off": "Tool<br>Off",
+    "router": "Router On (M3 S",
+    "spindleVar": "Variable Speed Spindle On (M3 Sxxx)",
+    "spindlePct": "Spindle On {p}% RPM",
+    "laserVar": "Laser On (M3 Sxxx)",
+    "laserPct": "Laser On {p}% Power",
+    "plasma": "Plasma On (M3 S",
+    "mist": "Misting On (M7)",
+    "coolantOn": "Coolant On (M8)",
+    "allOff": "Router / Spindle / Laser / Plasma Off (M5)",
+    "coolantOff": "Coolant Off (M9)"
+  },
+  "checkSize": {
+    "tip": "Check Size: Z up to a safe height, around the job limits, back to the start",
+    "caption": "Check<br>Size",
+    "run": "Run Check Size",
+    "safeWork": "Safe height: work Z 5 mm (default)",
+    "safeG53": "Safe height: machine Z top (G53, needs homing)"
+  },
+  "control": {
+    "homeAll": "Home<br>All",
+    "group": "Control"
+  },
+  "wizards": {
+    "caption": "Wizards<br>& Tools",
+    "surfacing": "Surfacing / Flattening Wizard",
+    "mobileJog": "Mobile Jog Widget",
+    "calX": "Calibrate X-Axes Steps/mm",
+    "calY": "Calibrate Y-Axes Steps/mm",
+    "calZ": "Calibrate Z-Axes Steps/mm",
+    "calServo": "Calibrate Servo Pen Up/Down",
+    "keyboard": "Customize Keyboard Shortcuts",
+    "flashTip": "Opens flash.urbancreator.id in the browser",
+    "flash": "Flash Firmware UC-100 (flash.urbancreator.id)",
+    "jobLog": "Job Log",
+    "fromLine": "Start from Line... (also after a stop or crash) ",
+    "group": "Wizards"
+  },
+  "theme": {
+    "dark": "Dark<br>Mode",
+    "light": "Light<br>Mode",
+    "group": "Theme"
+  },
+  "diag": {
+    "caption": "Application<br>Diagnostics",
+    "no3d": "Disable 3D Viewer System (For slower computers)",
+    "gpu": "Show GPU Information",
+    "no3dControls": "Disable 3D Viewer Interactions",
+    "noSkybox": "Disable 3D Viewer Skybox/Fog",
+    "noRealtime": "Disable 3D Viewer Realtime Job Position Indicator",
+    "noPreview": "Disable 3D Viewer GCODE Preview",
+    "noSerialLog": "Disable Serial Log",
+    "noDro": "Disable DRO/Status Updates",
+    "group": "Settings"
+  },
+  "support": {
+    "docs": "Urban Creator<br>Documentation",
+    "forum": "Urban Creator<br>Forum",
+    "exportTip": "Save serial.log, the app/Electron versions, the firmware ($I), the last $$ and OS info as one .zip to send to support",
+    "export": "Export Log<br>&amp; Info (.zip)",
+    "group": "Support"
+  },
+  "dro": {
+    "wcsTip": "Show/change current Work Coordinate System",
+    "mm": "mm-mode",
+    "inch": "inch-mode",
+    "work": "WORK",
+    "inputTip": "Enter to Go, Shift+Enter to Set",
+    "gotoWork": "Goto {p}0 (Work Coord)",
+    "gotoMachine": "Goto {p}",
+    "machineCoord": "(Machine Coord)",
+    "probeAxis": "Probe {p}-Zero Wizard",
+    "probeXyz": "Probe XYZ-Zero Wizard",
+    "gotozeroWork": "GOTOZERO (Work Coord) (G0 Z5, G0 X0 Y0, G0 Z0) (Retract Z to Work Coord Z5)",
+    "gotozeroMixA": "GOTOZERO (Z Machine Coord, XY Work Coord)",
+    "gotozeroMixB": "(Retract Z to Machine Coord)",
+    "gotozeroMachine": "GOTOZERO (Machine Coord)",
+    "gotoG28": "Go to Pre-Defined Position (G28)",
+    "setG28": "Set Pre-Defined Position (G28.1)",
+    "gotoG30": "Go to Pre-Defined Position (G30)",
+    "setG30": "Set Pre-Defined Position (G30.1)"
+  },
+  "profile": {
+    "routerTip": "Switch to Router profile: sends $32=0 (Laser mode OFF) and $44=4 (homing cycle 1 = Z only) immediately - no separate Save to Firmware needed.",
+    "laserTip": "Switch to Laser profile: sends $32=1 (Laser mode ON) and $44=0 (disable homing cycle 1) immediately - no separate Save to Firmware needed.",
+    "hardLimitTip": "Hard Limits ($21) - read-only, change this in Grbl Settings",
+    "homingTip": "Homing ($22) - read-only, change this in Grbl Settings"
+  },
+  "jog": {
+    "stopTip": "Cancel current jog move (sends GRBL/grblHAL real-time jog-cancel, 0x85) without a full E-Stop/reset",
+    "pen": "PEN",
+    "penUp": "UP",
+    "penDown": "DOWN",
+    "aIncrement": "Set A-Axis Increment",
+    "continuous": "CONTINUOUS JOG"
+  },
+  "atc": {
+    "atcTip": "Toggle Automatic Tool Change ($341): ON sends $341=3 (TOOL_CHANGE_MODE_AUTO), OFF sends $341=0 (TOOL_CHANGE_MODE_DISABLED).",
+    "tlsTip": "Set Toolsetter ($TLS): jog to your toolsetter first, then click - firmware captures the current X/Y/Z as the toolsetter reference for automatic tool change.",
+    "tczTip": "Set Safe Z ($TCZ): captures the current Z as this session's safe clearance height. Only works with Homing OFF ($22=0) and after $TLS has been run - the firmware will show an error in the log otherwise."
+  },
+  "mythos": {
+    "pending309": "$309 changed — restart the controller to apply"
+  },
+  "tabs": {
+    "view3d": " 3D View",
+    "console": "Log / Serial Console",
+    "macros": "Macros",
+    "editor": "GCODE Editor"
+  },
+  "console": {
+    "tip": "Tip: Press F6 anywhere on the CONTROL window to quickly jump to this input",
+    "placeholder": "Enter GCODE/Serial commands here to send it to your machine",
+    "sendTip": "Execute command",
+    "send": "Send",
+    "clearTip": "Clear the Log screen"
+  },
+  "editor": {
+    "updateTip": "Update the 3D View with the edited GCODE",
+    "update": "Update 3D View",
+    "saveTip": "Save GCODE to file",
+    "findTip": "Find and Replace",
+    "find": "Find/Replace",
+    "selectAllTip": "Select All",
+    "selectAll": "Select All",
+    "undoTip": "Undo",
+    "undo": "Undo",
+    "redoTip": "Redo",
+    "redo": "Redo",
+    "endTip": "Go to End",
+    "startTip": "Go to Start",
+    "clearTip": "Clear Editor",
+    "clear": "Clear",
+    "recoverFrom": "Recover job from Line: ",
+    "simFrom": "Simulate from line "
+  },
+  "view": {
+    "simTip": "Run simulation",
+    "sim": "Simulate",
+    "stopSimTip": "Stop Sim",
+    "stopSim": "Stop Sim",
+    "resetTip": "Resets camera angle and zoom",
+    "reset": "Reset View"
+  },
+  "update": {
+    "console": "Click \"Download Updates\" above",
+    "title": "Update Ready",
+    "ready": "has finished downloading and is ready to be installed!",
+    "note": "Note that proceeding will:",
+    "stopJobs": "Stop any running jobs",
+    "shutdown": "Shut down this instance of Urban Creator CONTROL",
+    "launch": "Launch the installer for the new version",
+    "wait": "You may want to wait until the machine is idle and it is a convenient time before continuing",
+    "stats_html": "This release has already been downloaded <span id=\"releaseStats\">several</span> times since its release on <span id=\"releaseDate\"></span>",
+    "later": "Not right now",
+    "proceed": "OK, Proceed with Update"
+  },
+  "trouble": {
+    "inputs": "Inputs / Endstops",
+    "status": "Status",
+    "inputsHint": "Manually activate inputs you want to test",
+    "door": "Door Sensor",
+    "buttons": "Buttons",
+    "power": "Power Settings",
+    "setting": "Setting",
+    "status2": "Status",
+    "usbHint": "We recommend USB Selective Suspend be Disabled to avoid USB issues",
+    "usbAc": "USB Selective Suspend on AC Power",
+    "usbDc": "USB Selective Suspend on Battery Power",
+    "comms": "Communications",
+    "value": "Value",
+    "installed": "Installed Version",
+    "blocked": "Backend Queue Blocked",
+    "connection": "Connection Status",
+    "connectedTo": "Connected To",
+    "serialQueue": "Serial Queue",
+    "websocket": "Websocket Status",
+    "electron": "Electron Version",
+    "computer": "Computer",
+    "memory": "Memory:",
+    "network": "Network:",
+    "changelog": "Changelog"
+  },
+  "about": {
+    "title": "About",
+    "basedOn": "Based on OpenBuilds CONTROL (GPL-3.0)",
+    "gpl_html": "Free software under the GNU GPL version 3: you may use, study, change and share it; derived versions must stay GPL-3.0, with their source code. Original parts &copy; OpenBuilds and its contributors.",
+    "source": "Source code:",
+    "openTip": "Open in the browser",
+    "license": "License (GPL-3.0)"
+  },
+  "status": {
+    "portNot": "Port: Not Connected",
+    "controllerNot": "Controller: Not Connected",
+    "queueZero": "Job Queue: 0",
+    "portConnected": "Port: Connected",
+    "portFlashing": "Port: Flashing",
+    "queue": "Job Queue: {n}",
+    "door": "Door: {msg}",
+    "controller": "Controller: {state}"
+  },
+  "jogWidget": {
+    "title": "Jog Widget",
+    "intro_html": "You can use your mobile device as a handheld jog interface. Open a web browser on your mobile device (on the same network as this computer) and go to<br>",
+    "qr": " or scan the QR code below"
+  },
+  "common": {
+    "close": "Close",
+    "completed": "Completed",
+    "wait": "please wait..."
+  },
+  "comms": {
+    "notConnected": "Not Connected",
+    "connected": "Connected",
+    "streaming": "Streaming",
+    "paused": "Paused",
+    "alarmed": "Alarmed",
+    "blocked": "BLOCKED",
+    "ready": "Ready",
+    "disconnected": "Disconnected",
+    "none": "none"
+  },
+  "power": {
+    "disabled": "DISABLED",
+    "enabled": "ENABLED",
+    "unknown": "UNKNOWN"
+  },
+  "pin": {
+    "off": "OFF",
+    "triggered": "TRIGGERED",
+    "doorOpen": "DOOR OPEN"
+  }
+}

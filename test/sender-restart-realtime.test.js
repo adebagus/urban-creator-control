@@ -156,6 +156,7 @@ function clientQueueCount(connectionStatus) {
     editor: { gotoLine: (n) => goto.push(n) },
     lastJobStartTime: 0,
     $: () => ({ data: () => ({ val: (v) => progress.push(v) }), html() {}, empty() {} }),
+    t: (k) => k, // C9: texts come from js/i18n.js
   };
   vm.createContext(ctx);
   return { handler: vm.runInContext('(' + fn + ')', ctx), progress, goto };

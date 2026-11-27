@@ -1009,7 +1009,7 @@ test('not rebuilt: no entry position, no spindle search, no program rewrite, no 
 
 test('kept: the right-click item still calls startFromHere, the ribbon still calls recoverCrashedJob', () => {
   const html = read('app/index.html');
-  assert.match(html, /onclick="startFromHere\(editor\.getSelectionRange\(\)\.start\.row \+ 1\);"[^>]*>[^]*?Recover job from Line/);
+  assert.match(html, /onclick="startFromHere\(editor\.getSelectionRange\(\)\.start\.row \+ 1\);"[^>]*>[^]*?data-i18n="ui:editor\.recoverFrom"/); // C9: "Lanjutkan job dari baris" / "Recover job from Line"
   assert.match(html, /id="recoverJobBtn"[^>]*onclick="recoverCrashedJob\(\);"/);
 });
 

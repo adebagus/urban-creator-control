@@ -414,11 +414,16 @@ test('ribbon label: the button says "Start from Line" (caption, icon, tooltip) a
   const html = read('app/index.html');
   const btn = html.match(/<button id="recoverJobBtn"[^]*?<\/button>/)[0];
   assert.match(btn, /onclick="recoverCrashedJob\(\);"/, 'still wired to the same handler');
-  assert.match(btn, /<span class="caption">Start from<br>Line<\/span>/);
+  // C9: Indonesian in the HTML, the English from app/i18n/ui.en.json
+  const ui = { id: JSON.parse(read('app/i18n/ui.id.json')), en: JSON.parse(read('app/i18n/ui.en.json')) };
+  assert.match(btn, /<span class="caption" data-i18n-html="ui:job\.fromLine">Mulai dari<br>Baris<\/span>/);
+  assert.equal(ui.en.job.fromLine, 'Start from<br>Line');
   assert.match(btn, /<i class="fas fa-forward"><\/i>/);
-  assert.match(btn, /title="Start from Line: start the job from any line - also to continue after a stop or a crash"/);
+  assert.match(btn, /title="Mulai dari Baris: mulai job dari baris mana saja - juga untuk melanjutkan setelah stop atau crash" data-i18n-title="ui:job\.fromLineTip"/);
+  assert.equal(ui.en.job.fromLineTip, 'Start from Line: start the job from any line - also to continue after a stop or a crash');
   assert.ok(!/Recover<br>Job|Recover a stopped\/crashed|fa-route/.test(btn), 'the old label / tooltip / icon are gone');
-  assert.match(html, /<li onclick="recoverCrashedJob\(\);"><a href="#"><i class="fas fa-fw fa-forward"><\/i> Start from Line\.\.\. \(also after a stop or crash\) <\/a><\/li>/);
+  assert.match(html, /<li onclick="recoverCrashedJob\(\);"><a href="#"><i class="fas fa-fw fa-forward"><\/i> <span data-i18n="ui:wizards\.fromLine">Mulai dari Baris\.\.\. \(juga setelah stop atau crash\) <\/span><\/a><\/li>/);
+  assert.equal(ui.en.wizards.fromLine, 'Start from Line... (also after a stop or crash) ');
   assert.ok(!/Recover stopped\/crashed job/.test(html));
 });
 

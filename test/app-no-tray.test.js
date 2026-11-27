@@ -30,6 +30,7 @@ test('A2: closing the window quits (with the job-running confirmation): close ->
 test('A2: the titlebar close button says it closes the app, not "to Tray"', () => {
   const html = read('app/index.html');
   assert.doesNotMatch(html, /Close to Tray/);
-  assert.match(html, /<span title="Tutup aplikasi" class="btn-custom" onclick="socket\.emit\('minimisetotray'\)">/);
+  // C9: the tooltip comes from app/i18n/ui.<lang>.json ("Close the app" in English)
+  assert.match(html, /<span title="Tutup aplikasi" data-i18n-title="ui:window\.close" class="btn-custom" onclick="socket\.emit\('minimisetotray'\)">/);
   assert.doesNotMatch(SRC, /Check the System Tray/);
 });

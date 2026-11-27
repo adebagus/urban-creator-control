@@ -154,11 +154,11 @@ function initSocket() {
     var string = "Disconnected.  Urban Creator CONTROL probably quit or crashed"
     var printLogCls = "fg-darkRed"
     printLogModern(icon, source, string, printLogCls)
-    $("#websocketstatus").html("Disconnected")
+    $("#websocketstatus").html(t('ui:comms.disconnected'))
   });
 
   socket.on('connect', function() {
-    $("#websocketstatus").html("Connected")
+    $("#websocketstatus").html(t('ui:comms.connected'))
   });
 
   socket.on('gcodeupload', function(data) {
@@ -489,7 +489,7 @@ function initSocket() {
         $('#timeRemaining').empty();
       }
     }
-    $('#gcodesent').html("Job Queue: " + data[0]);
+    $('#gcodesent').html(t('ui:status.queue', { n: data[0] }));
   })
 
   // P9: the server found an unfinished job from an earlier run (or an earlier
@@ -688,12 +688,12 @@ function initSocket() {
       if (doorType == 3) {
         doorMsg += "Re-energising"
       }
-      $('#runStatus').html("Door : " + doorMsg);
+      $('#runStatus').html(t('ui:status.door', { msg: doorMsg }));
       var icon = ''
       var source = "door"
       var printLogCls = "fg-dark"
     } else {
-      $('#runStatus').html("Controller: " + status.comms.runStatus);
+      $('#runStatus').html(t('ui:status.controller', { state: status.comms.runStatus }));
     }
 
 
@@ -779,19 +779,19 @@ function initSocket() {
     if (status.driver.operatingsystem == "windows") {
       $("#powerSettingsCard").show();
       if (status.driver.powersettings.usbselectiveAC == false) {
-        $('#selectivesuspendAC').removeClass('alert').addClass('success').html('DISABLED')
+        $('#selectivesuspendAC').removeClass('alert').addClass('success').html(t('ui:power.disabled'))
       } else if (status.driver.powersettings.usbselectiveAC == null) {
-        $('#selectivesuspendAC').removeClass('success').addClass('alert').html('UNKNOWN')
+        $('#selectivesuspendAC').removeClass('success').addClass('alert').html(t('ui:power.unknown'))
       } else if (status.driver.powersettings.usbselectiveAC == true) {
-        $('#selectivesuspendAC').removeClass('success').addClass('alert').html('ENABLED')
+        $('#selectivesuspendAC').removeClass('success').addClass('alert').html(t('ui:power.enabled'))
       }
 
       if (status.driver.powersettings.usbselectiveDC == false) {
-        $('#selectivesuspendDC').removeClass('alert').addClass('success').html('DISABLED')
+        $('#selectivesuspendDC').removeClass('alert').addClass('success').html(t('ui:power.disabled'))
       } else if (status.driver.powersettings.usbselectiveDC == null) {
-        $('#selectivesuspendDC').removeClass('success').addClass('alert').html('UNKNOWN')
+        $('#selectivesuspendDC').removeClass('success').addClass('alert').html(t('ui:power.unknown'))
       } else if (status.driver.powersettings.usbselectiveDC == true) {
-        $('#selectivesuspendDC').removeClass('success').addClass('alert').html('ENABLED')
+        $('#selectivesuspendDC').removeClass('success').addClass('alert').html(t('ui:power.enabled'))
       }
     } else {
       $("#powerSettingsCard").hide();
@@ -802,7 +802,7 @@ function initSocket() {
     $("#firmwareversionstatus").text(firmwareStatusLabel(status.machine.firmware));
 
     // Grbl Pins Input Status
-    $('.pinstatus').removeClass('alert').addClass('success').html('OFF')
+    $('.pinstatus').removeClass('alert').addClass('success').html(t('ui:pin.off'))
     $('#holdpin').html('HOLD/DOOR:OFF')
     $('#resetpin').html('RST:OFF')
     $('#startpin').html('START:OFF')
@@ -811,26 +811,26 @@ function initSocket() {
         switch (status.machine.inputs[i]) {
           case 'X':
             // console.log('PIN: X-LIMIT');
-            $('.xpin').removeClass('success').addClass('alert').html('TRIGGERED')
+            $('.xpin').removeClass('success').addClass('alert').html(t('ui:pin.triggered'))
             break;
           case 'Y':
             // console.log('PIN: Y-LIMIT');
-            $('.ypin').removeClass('success').addClass('alert').html('TRIGGERED')
+            $('.ypin').removeClass('success').addClass('alert').html(t('ui:pin.triggered'))
             break;
           case 'Z':
             // console.log('PIN: Z-LIMIT');
-            $('.zpin').removeClass('success').addClass('alert').html('TRIGGERED')
+            $('.zpin').removeClass('success').addClass('alert').html(t('ui:pin.triggered'))
             break;
           case 'A':
-            $('.y2pin').removeClass('success').addClass('alert').html('TRIGGERED')
+            $('.y2pin').removeClass('success').addClass('alert').html(t('ui:pin.triggered'))
             break; // Mythos $309=1: the Y2 switch (C7)
           case 'P':
             // console.log('PIN: PROBE');
-            $('.prbpin').removeClass('success').addClass('alert').html('TRIGGERED')
+            $('.prbpin').removeClass('success').addClass('alert').html(t('ui:pin.triggered'))
             break;
           case 'D':
             // console.log('PIN: DOOR');
-            $('.doorpin').removeClass('success').addClass('alert').html('DOOR OPEN')
+            $('.doorpin').removeClass('success').addClass('alert').html(t('ui:pin.doorOpen'))
 
             break;
           case 'H':
@@ -840,7 +840,7 @@ function initSocket() {
           case 'R':
             // console.log('PIN: SOFTRESET');
             $('.resetpin').removeClass('success').addClass('alert').html('RST:ON')
-            $('.estoppin').removeClass('success').addClass('alert').html('TRIGGERED') // Mythos: E-stop (C7)
+            $('.estoppin').removeClass('success').addClass('alert').html(t('ui:pin.triggered')) // Mythos: E-stop (C7)
             break;
           case 'S':
             // console.log('PIN: CYCLESTART');
@@ -856,23 +856,23 @@ function initSocket() {
     } else {
       $('#firmwarever').html(status.machine.firmware.type + " v" + status.machine.firmware.version);
     }
-    $('#commblocked').html(status.comms.blocked ? "BLOCKED" : "Ready");
+    $('#commblocked').html(status.comms.blocked ? t('ui:comms.blocked') : t('ui:comms.ready'));
     var string = '';
     switch (status.comms.connectionStatus) {
       case 0:
-        string += "Not Connected"
+        string += t('ui:comms.notConnected')
         break;
       case 2:
-        string += "Connected"
+        string += t('ui:comms.connected')
         break;
       case 3:
-        string += "Streaming"
+        string += t('ui:comms.streaming')
         break;
       case 4:
-        string += "Paused"
+        string += t('ui:comms.paused')
         break;
       case 5:
-        string += "Alarmed"
+        string += t('ui:comms.alarmed')
         break;
 
     }
@@ -882,7 +882,7 @@ function initSocket() {
     if (status.comms.interfaces.activePort) {
       $('#activeportstatus').html(status.comms.interfaces.activePort)
     } else {
-      $('#activeportstatus').html("none")
+      $('#activeportstatus').html(t('ui:comms.none'))
     }
 
     // Set the Connection Toolbar option

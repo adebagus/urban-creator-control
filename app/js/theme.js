@@ -159,12 +159,12 @@ let ThemeData = {
       let theme = ThemeData.THEMES["light"];
       let newIcon = $('<i class="fas fa-fw fa-' + theme.ICON + '"></i>');
       $("#currentThemeIcon").html(newIcon);
-      $("#currentThemeName").html("Light<br>Mode")
+      $("#currentThemeName").html(t('ui:theme.light'))
     } else if (themeId == "light") {
       let theme = ThemeData.THEMES["dark"];
       let newIcon = $('<i class="fas fa-fw fa-' + theme.ICON + '"></i>');
       $("#currentThemeIcon").html(newIcon);
-      $("#currentThemeName").html("Dark<br>Mode")
+      $("#currentThemeName").html(t('ui:theme.dark'))
     }
 
 
@@ -204,12 +204,12 @@ let ThemeData = {
         let theme = ThemeData.THEMES["light"];
         let newIcon = $('<i class="fas fa-fw fa-' + theme.ICON + '"></i>');
         $("#currentThemeIcon").html(newIcon);
-        $("#currentThemeName").html("Light<br>Mode")
+        $("#currentThemeName").html(t('ui:theme.light'))
       } else if (themeId == "light") {
         let theme = ThemeData.THEMES["dark"];
         let newIcon = $('<i class="fas fa-fw fa-' + theme.ICON + '"></i>');
         $("#currentThemeIcon").html(newIcon);
-        $("#currentThemeName").html("Dark<br>Mode")
+        $("#currentThemeName").html(t('ui:theme.dark'))
       }
       setTimeout(function() {
         $('#splash').fadeOut(400);

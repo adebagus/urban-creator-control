@@ -125,10 +125,85 @@ test('calibration: Z moves Z+ 50 mm (the old Z copy said "Y+ direction"); settin
   for (const a of ['x', 'y', 'z']) assert.ok(!fs.existsSync(path.join(ROOT, 'app/wizards/calibration/calibrate-' + a + '.js')));
 });
 
+// ---------- tahap 2: the main window ----------
+const UI_ID = JSON.parse(read('app/i18n/ui.id.json'));
+const UI_EN = JSON.parse(read('app/i18n/ui.en.json'));
+
+function uiLookup(dict, key) {
+  return key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), dict);
+}
+
+test('main window: the Indonesian text in index.html is exactly ui.id.json (one source, no drift)', () => {
+  const html = read('app/index.html');
+  let n = 0;
+  // the inner HTML of the element starting at `from` (nested tags of the same name counted)
+  const innerOf = (tag, from) => {
+    const open = new RegExp('<' + tag + '[\\s>]|</' + tag + '>', 'g');
+    open.lastIndex = from;
+    let depth = 0, m;
+    const start = html.indexOf('>', from) + 1;
+    while ((m = open.exec(html))) {
+      if (m[0][1] === '/') { if (--depth === 0) return html.slice(start, m.index); } else depth++;
+    }
+    return null;
+  };
+  for (const m of html.matchAll(/<([a-z0-9]+)([^>]*?)\sdata-i18n(-html)?="ui:([^"]+)"([^>]*)>/g)) {
+    const [, tag, before, isHtml, key, after] = m;
+    const inner = innerOf(tag, m.index);
+    const varsM = (before + after).match(/data-i18n-vars="([^"]*)"/);
+    let expected = uiLookup(UI_ID, key);
+    assert.equal(typeof expected, 'string', 'ui.id.json has ' + key);
+    if (varsM) expected = expected.replace(/\{p\}/g, varsM[1]);
+    if (!isHtml) expected = expected.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    assert.equal(inner.replace(/&amp;/g, '&').replace(/&lt;/g, '<'), expected.replace(/&amp;/g, '&').replace(/&lt;/g, '<'), key);
+    n++;
+  }
+  for (const m of html.matchAll(/title="([^"]*)" data-i18n-title="ui:([^"]+)"/g)) {
+    assert.equal(m[1], uiLookup(UI_ID, m[2]), m[2]);
+    n++;
+  }
+  assert.ok(n > 150, 'checked ' + n + ' texts');
+});
+
+test('main window: every ui: key used exists in Indonesian and English; English has no extra keys', () => {
+  const idKeys = new Set(keysOf(UI_ID, ''));
+  const enKeys = new Set(keysOf(UI_EN, ''));
+  for (const k of enKeys) assert.ok(idKeys.has(k), 'en-only ' + k);
+  const used = new Set();
+  for (const m of read('app/index.html').matchAll(/data-i18n(?:-html|-title|-placeholder|-prepend)?="ui:([^"]+)"/g)) used.add(m[1]);
+  for (const f of ['app/js/ui.js', 'app/js/websocket.js', 'app/js/theme.js']) {
+    for (const m of read(f).matchAll(/t\('ui:([^']+)'/g)) used.add(m[1]);
+  }
+  for (const k of used) {
+    assert.ok(idKeys.has(k), 'missing in ui.id.json: ' + k);
+    assert.ok(enKeys.has(k), 'missing in ui.en.json: ' + k);
+  }
+});
+
+test('the agreed glossary: CNC terms stay English, the agreed Indonesian wordings', () => {
+  const g = (k) => uiLookup(UI_ID, k);
+  assert.equal(g('estop.unlock'), 'Buka<br>Kunci');
+  assert.equal(g('settings.unlock'), 'Buka Kunci');
+  assert.equal(g('job.run'), 'Jalankan<br>Job');
+  assert.equal(g('job.stop'), 'Hentikan<br>Job');
+  assert.equal(g('job.fromLine'), 'Mulai dari<br>Baris');
+  assert.equal(g('checkSize.caption'), 'Cek<br>Ukuran');
+  assert.equal(g('control.homeAll'), 'Home<br>Semua');
+  assert.equal(g('jog.continuous'), 'JOG KONTINU');
+  assert.equal(g('tabs.macros'), 'Macro');
+  // "Set Zero" is not translated ("setzero" labels untouched); Abort stays
+  const html = read('app/index.html');
+  assert.ok(!/Set nol|set nol/i.test(JSON.stringify(UI_ID) + html));
+  assert.match(html, />setzero</);
+  assert.match(html, /<span class="caption">Abort<\/span>/);
+});
+
 test('wiring: i18n.js loads before the wizards; the language menu offers both languages', () => {
   const html = read('app/index.html');
   const scripts = [...html.matchAll(/src="((?:js|wizards)\/[^"]+\.js)"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf('js/i18n.js') !== -1);
+  // found live: theme.js sets its caption with t() while loading - i18n.js must come before every app script
+  assert.equal(scripts.findIndex((s) => s.startsWith('js/')), scripts.indexOf('js/i18n.js'), 'i18n.js is the first app script');
   assert.ok(scripts.indexOf('js/i18n.js') < scripts.indexOf('wizards/calibration/calibrate-axis.js'));
   assert.ok(scripts.indexOf('js/i18n.js') < scripts.indexOf('wizards/probe/probev2.js'));
   assert.match(html, /<li class="i18n-lang-item" data-lang="id" onclick="i18nSetLang\('id'\)">/);

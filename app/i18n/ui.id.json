@@ -1,0 +1,303 @@
+{
+  "_meta": {
+    "bahasa": "id",
+    "catatan": "Teks jendela utama (C9 tahap 2). Sumber utama: teks yang belum ada di ui.en.json tampil dalam bahasa Indonesia. Teks default di app/index.html sama dengan file ini (dicek tes). {p} diisi dari data-i18n-vars. Istilah tetap Inggris: Jog, Home/Homing, Probe, Feed, Spindle, Override, G-code, Macro, Abort, label sumbu, Set Zero."
+  },
+  "window": {
+    "minimize": "Kecilkan",
+    "maximize": "Besarkan",
+    "fullscreen": "Layar penuh",
+    "close": "Tutup aplikasi"
+  },
+  "tab": {
+    "machine": "Kontrol Mesin",
+    "settingsBefore": "Pengaturan",
+    "settingsAfter": "",
+    "fluidnc": "Pengaturan FluidNC",
+    "troubleshooting": "Troubleshooting"
+  },
+  "settings": {
+    "save": "Simpan<br>ke Firmware",
+    "backup": "Backup<br>Pengaturan",
+    "restore": "Pulihkan<br>Backup",
+    "restoreFile": "Pulihkan dari file backup",
+    "group": "Pengaturan Grbl",
+    "restart": "Restart",
+    "unlock": "Buka Kunci",
+    "refresh": "Muat ulang",
+    "resetSettings": "Reset&nbsp;Pengaturan",
+    "resetWco": "Reset&nbsp;WCO",
+    "resetEeprom": "Reset&nbsp;EEPROM",
+    "resetGroup": "Reset ke Bawaan Firmware",
+    "saving": "Menyimpan Pengaturan Grbl",
+    "writing": "Menulis parameter yang berubah ke memori controller:",
+    "newValue": "Nilai baru"
+  },
+  "estop": {
+    "unlock": "Buka<br>Kunci",
+    "bellTip": "Berkedip merah saat mesin dalam ALARM - klik Buka Kunci"
+  },
+  "ribbon": {
+    "visit": "Kunjungi"
+  },
+  "connect": {
+    "waiting": "Menunggu USB",
+    "connect": "Hubungkan",
+    "disconnect": "Putuskan",
+    "flashing": "Flashing: harap tunggu...",
+    "scan": "Pindai Jaringan",
+    "restartGrbl": "Restart Grbl",
+    "group": "Koneksi Mesin"
+  },
+  "file": {
+    "openTip": "Buka file GCODE",
+    "open": "Buka<br>G-CODE",
+    "openFromFile_html": "<b>Buka GCODE</b> dari file (*.gcode, *.gc, *.tap, *.nc,",
+    "openFromFileFull_html": "<b>Buka GCODE</b> dari file (*.gcode, *.gc, *.tap, *.nc, *.cnc)",
+    "group": "File"
+  },
+  "job": {
+    "runTip": "Jalankan job",
+    "runToolsTip": "Jalankan job dengan ganti tool",
+    "run": "Jalankan<br>Job",
+    "resume": "Lanjutkan<br>Job",
+    "pause": "Jeda<br>Job",
+    "stop": "Hentikan<br>Job",
+    "fromLineTip": "Mulai dari Baris: mulai job dari baris mana saja - juga untuk melanjutkan setelah stop atau crash",
+    "fromLine": "Mulai dari<br>Baris"
+  },
+  "tool": {
+    "on": "Tool<br>Nyala",
+    "off": "Tool<br>Mati",
+    "router": "Router nyala (M3 S",
+    "spindleVar": "Spindle kecepatan variabel nyala (M3 Sxxx)",
+    "spindlePct": "Spindle nyala {p}% RPM",
+    "laserVar": "Laser nyala (M3 Sxxx)",
+    "laserPct": "Laser nyala daya {p}%",
+    "plasma": "Plasma nyala (M3 S",
+    "mist": "Kabut (mist) nyala (M7)",
+    "coolantOn": "Coolant nyala (M8)",
+    "allOff": "Router / Spindle / Laser / Plasma mati (M5)",
+    "coolantOff": "Coolant mati (M9)"
+  },
+  "checkSize": {
+    "tip": "Cek Ukuran: Z naik ke tinggi aman, keliling batas job, kembali ke posisi awal",
+    "caption": "Cek<br>Ukuran",
+    "run": "Jalankan Cek Ukuran",
+    "safeWork": "Tinggi aman: Z kerja 5 mm (default)",
+    "safeG53": "Tinggi aman: Z mesin maksimum (G53, perlu homing)"
+  },
+  "control": {
+    "homeAll": "Home<br>Semua",
+    "group": "Kontrol"
+  },
+  "wizards": {
+    "caption": "Wizard<br>& Alat",
+    "surfacing": "Wizard Surfacing / Perataan",
+    "mobileJog": "Widget Jog di HP",
+    "calX": "Kalibrasi Steps/mm Sumbu X",
+    "calY": "Kalibrasi Steps/mm Sumbu Y",
+    "calZ": "Kalibrasi Steps/mm Sumbu Z",
+    "calServo": "Kalibrasi Servo Pena Naik/Turun",
+    "keyboard": "Atur Shortcut Keyboard",
+    "flashTip": "Membuka flash.urbancreator.id di browser",
+    "flash": "Flash Firmware UC-100 (flash.urbancreator.id)",
+    "jobLog": "Log Job",
+    "fromLine": "Mulai dari Baris... (juga setelah stop atau crash) ",
+    "group": "Wizard"
+  },
+  "theme": {
+    "dark": "Mode<br>Gelap",
+    "light": "Mode<br>Terang",
+    "group": "Tema"
+  },
+  "diag": {
+    "caption": "Diagnostik<br>Aplikasi",
+    "no3d": "Matikan 3D Viewer (untuk komputer lambat)",
+    "gpu": "Tampilkan info GPU",
+    "no3dControls": "Matikan interaksi 3D Viewer",
+    "noSkybox": "Matikan skybox/kabut 3D Viewer",
+    "noRealtime": "Matikan penanda posisi job realtime di 3D Viewer",
+    "noPreview": "Matikan preview GCODE di 3D Viewer",
+    "noSerialLog": "Matikan Serial Log",
+    "noDro": "Matikan update DRO/status",
+    "group": "Pengaturan"
+  },
+  "support": {
+    "docs": "Dokumentasi<br>Urban Creator",
+    "forum": "Forum<br>Urban Creator",
+    "exportTip": "Simpan serial.log, versi app/Electron, firmware ($I), $$ terakhir dan info OS dalam satu file .zip untuk dikirim ke support",
+    "export": "Ekspor Log<br>&amp; Info (.zip)",
+    "group": "Dukungan"
+  },
+  "dro": {
+    "wcsTip": "Lihat/ganti sistem koordinat kerja",
+    "mm": "mode mm",
+    "inch": "mode inch",
+    "work": "KERJA",
+    "inputTip": "Enter: ke posisi ini, Shift+Enter: set posisi ini",
+    "gotoWork": "Ke {p}0 (koordinat kerja)",
+    "gotoMachine": "Ke {p}",
+    "machineCoord": "(koordinat mesin)",
+    "probeAxis": "Wizard Probe Nol {p}",
+    "probeXyz": "Wizard Probe Nol XYZ",
+    "gotozeroWork": "Ke nol (koordinat kerja) (G0 Z5, G0 X0 Y0, G0 Z0) (Z naik ke Z5 kerja dulu)",
+    "gotozeroMixA": "Ke nol (Z koordinat mesin, XY koordinat kerja)",
+    "gotozeroMixB": "(Z naik ke koordinat mesin dulu)",
+    "gotozeroMachine": "Ke nol (koordinat mesin)",
+    "gotoG28": "Ke posisi tersimpan (G28)",
+    "setG28": "Simpan posisi ini (G28.1)",
+    "gotoG30": "Ke posisi tersimpan (G30)",
+    "setG30": "Simpan posisi ini (G30.1)"
+  },
+  "profile": {
+    "routerTip": "Pindah ke profil Router: langsung mengirim $32=0 (mode Laser mati) dan $44=4 (homing cycle 1 = hanya Z) - tidak perlu Simpan ke Firmware.",
+    "laserTip": "Pindah ke profil Laser: langsung mengirim $32=1 (mode Laser nyala) dan $44=0 (homing cycle 1 mati) - tidak perlu Simpan ke Firmware.",
+    "hardLimitTip": "Hard Limit ($21) - hanya tampilan, ubah di Pengaturan Grbl",
+    "homingTip": "Homing ($22) - hanya tampilan, ubah di Pengaturan Grbl"
+  },
+  "jog": {
+    "stopTip": "Batalkan gerak jog (jog-cancel realtime 0x85) tanpa E-stop/reset",
+    "pen": "PENA",
+    "penUp": "NAIK",
+    "penDown": "TURUN",
+    "aIncrement": "Langkah sumbu A",
+    "continuous": "JOG KONTINU"
+  },
+  "atc": {
+    "atcTip": "Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED).",
+    "tlsTip": "Set toolsetter ($TLS): jog ke toolsetter dulu, lalu klik - firmware menyimpan X/Y/Z saat ini sebagai acuan toolsetter untuk ganti tool otomatis.",
+    "tczTip": "Set Z aman ($TCZ): menyimpan Z saat ini sebagai tinggi aman untuk sesi ini. Hanya bisa dengan Homing OFF ($22=0) dan setelah $TLS - kalau tidak, firmware menampilkan error di log."
+  },
+  "mythos": {
+    "pending309": "$309 berubah — Restart controller untuk menerapkan"
+  },
+  "tabs": {
+    "view3d": " Tampilan 3D",
+    "console": "Log / Konsol Serial",
+    "macros": "Macro",
+    "editor": "Editor GCODE"
+  },
+  "console": {
+    "tip": "Tip: tekan F6 di mana saja untuk langsung ke kolom ini",
+    "placeholder": "Ketik perintah GCODE/serial di sini untuk dikirim ke mesin",
+    "sendTip": "Kirim perintah",
+    "send": "Kirim",
+    "clearTip": "Bersihkan layar log"
+  },
+  "editor": {
+    "updateTip": "Perbarui Tampilan 3D dengan GCODE yang diedit",
+    "update": "Perbarui 3D",
+    "saveTip": "Simpan GCODE ke file",
+    "findTip": "Cari dan ganti",
+    "find": "Cari/Ganti",
+    "selectAllTip": "Pilih semua",
+    "selectAll": "Pilih Semua",
+    "undoTip": "Urungkan",
+    "undo": "Urungkan",
+    "redoTip": "Ulangi",
+    "redo": "Ulangi",
+    "endTip": "Ke akhir",
+    "startTip": "Ke awal",
+    "clearTip": "Kosongkan editor",
+    "clear": "Kosongkan",
+    "recoverFrom": "Lanjutkan job dari baris: ",
+    "simFrom": "Simulasikan dari baris "
+  },
+  "view": {
+    "simTip": "Jalankan simulasi",
+    "sim": "Simulasi",
+    "stopSimTip": "Hentikan simulasi",
+    "stopSim": "Hentikan Sim",
+    "resetTip": "Kembalikan sudut kamera dan zoom",
+    "reset": "Reset Tampilan"
+  },
+  "update": {
+    "console": "Klik \"Download Updates\" di atas",
+    "title": "Update siap",
+    "ready": "selesai diunduh dan siap dipasang!",
+    "note": "Jika dilanjutkan, aplikasi akan:",
+    "stopJobs": "Menghentikan job yang sedang berjalan",
+    "shutdown": "Menutup Urban Creator CONTROL ini",
+    "launch": "Menjalankan installer versi baru",
+    "wait": "Sebaiknya tunggu sampai mesin diam dan waktunya tepat sebelum melanjutkan",
+    "stats_html": "Rilis ini sudah diunduh <span id=\"releaseStats\">beberapa</span> kali sejak dirilis pada <span id=\"releaseDate\"></span>",
+    "later": "Nanti saja",
+    "proceed": "OK, lanjutkan update"
+  },
+  "trouble": {
+    "inputs": "Input / Endstop",
+    "status": "Status",
+    "inputsHint": "Aktifkan secara manual input yang ingin diuji",
+    "door": "Sensor Pintu",
+    "buttons": "Tombol",
+    "power": "Pengaturan Daya",
+    "setting": "Pengaturan",
+    "status2": "Status",
+    "usbHint": "Disarankan USB Selective Suspend dimatikan agar koneksi USB tidak terputus",
+    "usbAc": "USB Selective Suspend saat pakai adaptor",
+    "usbDc": "USB Selective Suspend saat pakai baterai",
+    "comms": "Komunikasi",
+    "value": "Item",
+    "installed": "Versi terpasang",
+    "blocked": "Antrean backend tertahan",
+    "connection": "Status koneksi",
+    "connectedTo": "Terhubung ke",
+    "serialQueue": "Antrean serial",
+    "websocket": "Status websocket",
+    "electron": "Versi Electron",
+    "computer": "Komputer",
+    "memory": "Memori:",
+    "network": "Jaringan:",
+    "changelog": "Changelog"
+  },
+  "about": {
+    "title": "Tentang",
+    "basedOn": "Berbasis OpenBuilds CONTROL (GPL-3.0)",
+    "gpl_html": "Perangkat lunak bebas di bawah GNU GPL versi 3: boleh dipakai, dipelajari, diubah dan dibagikan; versi turunannya wajib tetap GPL-3.0 beserta kode sumbernya. Bagian asli &copy; OpenBuilds dan para kontributornya.",
+    "source": "Kode sumber:",
+    "openTip": "Buka di browser",
+    "license": "Lisensi (GPL-3.0)"
+  },
+  "status": {
+    "portNot": "Port: Tidak terhubung",
+    "controllerNot": "Controller: Tidak terhubung",
+    "queueZero": "Antrean job: 0",
+    "portConnected": "Port: Terhubung",
+    "portFlashing": "Port: Flashing",
+    "queue": "Antrean job: {n}",
+    "door": "Pintu: {msg}",
+    "controller": "Controller: {state}"
+  },
+  "jogWidget": {
+    "title": "Widget Jog",
+    "intro_html": "HP atau tablet bisa dipakai sebagai remote jog. Buka browser di HP (satu jaringan dengan komputer ini) lalu buka alamat<br>",
+    "qr": " atau pindai kode QR di bawah"
+  },
+  "common": {
+    "close": "Tutup",
+    "completed": "Selesai",
+    "wait": "harap tunggu..."
+  },
+  "comms": {
+    "notConnected": "Tidak terhubung",
+    "connected": "Terhubung",
+    "streaming": "Mengirim job",
+    "paused": "Jeda",
+    "alarmed": "ALARM",
+    "blocked": "TERTAHAN",
+    "ready": "Siap",
+    "disconnected": "Terputus",
+    "none": "tidak ada"
+  },
+  "power": {
+    "disabled": "NONAKTIF",
+    "enabled": "AKTIF",
+    "unknown": "TIDAK DIKETAHUI"
+  },
+  "pin": {
+    "off": "OFF",
+    "triggered": "AKTIF",
+    "doorOpen": "PINTU TERBUKA"
+  }
+}

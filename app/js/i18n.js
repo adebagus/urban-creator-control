@@ -14,7 +14,7 @@
 
 var I18N_DEFAULT = 'id';
 var I18N_LANGS = { id: 'Bahasa Indonesia', en: 'English' };
-var I18N_NAMESPACES = ['wizards'];
+var I18N_NAMESPACES = ['ui', 'wizards'];
 var i18nDict = { id: {}, en: {} };
 
 function i18nGetLang() {
@@ -62,11 +62,16 @@ function t(key, vars) {
 
 function applyI18n(root) {
   var $root = $(root || document);
+  // data-i18n-vars="X": the value of {p} in the text (an axis letter, a percentage)
+  var vars = function(el) {
+    var v = $(el).attr('data-i18n-vars');
+    return v === undefined ? undefined : { p: v };
+  };
   $root.find('[data-i18n]').each(function() {
-    $(this).text(t($(this).attr('data-i18n')));
+    $(this).text(t($(this).attr('data-i18n'), vars(this)));
   });
   $root.find('[data-i18n-html]').each(function() {
-    $(this).html(t($(this).attr('data-i18n-html')));
+    $(this).html(t($(this).attr('data-i18n-html'), vars(this)));
   });
   $root.find('[data-i18n-title]').each(function() {
     $(this).attr('title', t($(this).attr('data-i18n-title')));
@@ -82,27 +87,28 @@ function applyI18n(root) {
 }
 
 // Loads every namespace in Indonesian (the fallback) and in the chosen
-// language, then translates the page. cb (optional) runs when done.
-function i18nLoad(cb) {
+// language. Synchronously, while this script is evaluated: the files are
+// small and local, and every t() after this - a status update arriving
+// before DOM-ready included - finds its text instead of showing the key.
+function i18nLoadSync() {
+  if (typeof XMLHttpRequest === 'undefined') return;
   var langs = i18nLang === I18N_DEFAULT ? [I18N_DEFAULT] : [I18N_DEFAULT, i18nLang];
-  var pending = 0;
-  var done = function() {
-    if (--pending > 0) return;
-    applyI18n();
-    showI18nLang();
-    if (cb) cb();
-  };
   langs.forEach(function(lang) {
     I18N_NAMESPACES.forEach(function(ns) {
-      pending++;
-      $.getJSON('i18n/' + ns + '.' + lang + '.json').done(function(data) {
-        i18nDict[lang][ns] = data;
-      }).fail(function() {
-        console.log('i18n: i18n/' + ns + '.' + lang + '.json not loaded');
-      }).always(done);
+      try {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', 'i18n/' + ns + '.' + lang + '.json', false);
+        xhr.send(null);
+        if (xhr.status === 200) i18nDict[lang][ns] = JSON.parse(xhr.responseText);
+        else console.log('i18n: i18n/' + ns + '.' + lang + '.json: HTTP ' + xhr.status);
+      } catch (e) {
+        console.log('i18n: i18n/' + ns + '.' + lang + '.json not loaded: ' + e.message);
+      }
     });
   });
 }
+
+i18nLoadSync();
 
 // The language menu (Troubleshooting): a check mark on the current one.
 function showI18nLang() {
@@ -113,6 +119,7 @@ function showI18nLang() {
 
 if (typeof $ === 'function' && typeof document !== 'undefined') {
   $(function() {
-    i18nLoad();
+    applyI18n(); // the HTML carries the Indonesian texts; this switches to the chosen language
+    showI18nLang();
   });
 }

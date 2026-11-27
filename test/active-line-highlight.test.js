@@ -222,6 +222,7 @@ function clientHandler() {
     lastJobStartTime: 0,
     $: () => ({ data: () => null, html() {}, empty() {} }),
     typeof: undefined,
+    t: (k) => k, // C9: texts come from js/i18n.js
   };
   vm.createContext(ctx);
   return { handler: vm.runInContext('(' + fn + ')', ctx), goto, ctx };

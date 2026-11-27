@@ -263,7 +263,7 @@ test('wiring: index.html has the row under ATC/TLS/TCZ and the $309 note; websoc
   const row = html.indexOf('id="pinIndicators"');
   assert.ok(atc !== -1 && row > atc, 'indicator row after the ATC/TLS/TCZ row');
   assert.ok(row < html.indexOf('id="controlLogs"'), 'still in the right panel, not under the DRO / 3D view');
-  assert.match(html, /id="mythos309PendingRow"[\s\S]{0,300}\$309 berubah — Restart controller untuk menerapkan/);
+  assert.match(html, /id="mythos309PendingRow"[\s\S]{0,400}\$309 berubah — Restart controller untuk menerapkan/);
   const scripts = [...html.matchAll(/src="js\/([a-z-]+)\.js"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf('pin-indicators') > scripts.indexOf('mythos'), 'pin-indicators.js after mythos.js');
   assert.match(read('app/js/websocket.js'), /applyPinIndicators\(status\)/);

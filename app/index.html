@@ -37,19 +37,19 @@
         <span class="title" id="windowtitle" style="padding-left: 10px;">Urban Creator CONTROL</span>
 
         <div class="buttons" style="-webkit-app-region: no-drag">
-          <span title="Minimize" class="btn-custom" onclick="socket.emit('minimize')"><i class="fas fa-window-minimize"></i></span>
-          <span title="Maximize" class="btn-custom" onclick="socket.emit('maximize')"><i class="fas fa-window-maximize"></i></span>
-          <span title="Toggle Fullscreen" class="btn-custom" onclick="socket.emit('fullscreen')"><i class="fas fa-desktop"></i></span>
-          <span title="Tutup aplikasi" class="btn-custom" onclick="socket.emit('minimisetotray')"><i class="fas fa-window-close"></i></span>
+          <span title="Kecilkan" data-i18n-title="ui:window.minimize" class="btn-custom" onclick="socket.emit('minimize')"><i class="fas fa-window-minimize"></i></span>
+          <span title="Besarkan" data-i18n-title="ui:window.maximize" class="btn-custom" onclick="socket.emit('maximize')"><i class="fas fa-window-maximize"></i></span>
+          <span title="Layar penuh" data-i18n-title="ui:window.fullscreen" class="btn-custom" onclick="socket.emit('fullscreen')"><i class="fas fa-desktop"></i></span>
+          <span title="Tutup aplikasi" data-i18n-title="ui:window.close" class="btn-custom" onclick="socket.emit('minimisetotray')"><i class="fas fa-window-close"></i></span>
         </div>
       </div>
       <div class="window-content" style="height: 100%; overflow: hidden  !important;">
         <nav data-role="ribbonmenu" class="mt-1">
           <ul class="tabs-holder">
-            <li><a id="controlTab" href="#section-jog" onclick="manualcontrolPanel();"><i class="fas fa-fw fa-play"></i> Machine Control</a></li>
-            <li id="grblSettings" style="display: none;"><a id="grblTab" href="#section-grbl" onclick="grblPanel();"><i class="fas fa-fw fa-sliders-h"></i> <span id="grbl-settings-tab-title">Grbl</span> Settings</a></li>
-            <li id="fluidncSettings" style="display: none;"><a id="fluidncTab" href="#section-fluidnc" onclick="fluidncPanel();"><i class="fas fa-fw fa-sliders-h"></i> FluidNC Settings</a></li>
-            <li><a href="#section-troubleshooting" id="troubleshootingTab" onclick="troubleshootingPanel();"><i class="fas fa-fw fa-file-medical-alt"></i> Troubleshooting</a></li>
+            <li><a id="controlTab" href="#section-jog" onclick="manualcontrolPanel();"><i class="fas fa-fw fa-play"></i> <span data-i18n="ui:tab.machine">Kontrol Mesin</span></a></li>
+            <li id="grblSettings" style="display: none;"><a id="grblTab" href="#section-grbl" onclick="grblPanel();"><i class="fas fa-fw fa-sliders-h"></i> <span data-i18n="ui:tab.settingsBefore">Pengaturan</span> <span id="grbl-settings-tab-title">Grbl</span><span data-i18n="ui:tab.settingsAfter"></span></a></li>
+            <li id="fluidncSettings" style="display: none;"><a id="fluidncTab" href="#section-fluidnc" onclick="fluidncPanel();"><i class="fas fa-fw fa-sliders-h"></i> <span data-i18n="ui:tab.fluidnc">Pengaturan FluidNC</span></a></li>
+            <li><a href="#section-troubleshooting" id="troubleshootingTab" onclick="troubleshootingPanel();"><i class="fas fa-fw fa-file-medical-alt"></i> <span data-i18n="ui:tab.troubleshooting">Troubleshooting</span></a></li>
           </ul>
           <div class="content-holder">
 
@@ -64,14 +64,14 @@
                       <i id="grblSettingsBadge" class="fas fa-exclamation-circle fg-red" data-fa-transform="shrink-4 right-10 up-10" style="display: none;"></i>
                     </span>
                   </span>
-                  <span class="caption">Save<br> to Firmware</span>
+                  <span class="caption" data-i18n-html="ui:settings.save">Simpan<br>ke Firmware</span>
                 </button>
 
                 <button class="ribbon-button" onclick="backupGrblSettings();">
                   <span class="icon">
                     <i class="fas fa-download fg-lightOrange"></i>
                   </span>
-                  <span class="caption">Backup<br>Settings</span>
+                  <span class="caption" data-i18n-html="ui:settings.backup">Backup<br>Pengaturan</span>
                 </button>
 
                 <!-- <button class="ribbon-button btn-file">
@@ -79,7 +79,7 @@
                   <span class="icon">
                     <i class="fas fa-upload"></i>
                   </span>
-                  <span class="caption">Restore<br>Backup</span>
+                  <span class="caption" data-i18n-html="ui:settings.restore">Pulihkan<br>Backup</span>
                 </button> -->
                 <div>
                   <button id="" class="ribbon-button dropdown-toggle">
@@ -88,14 +88,14 @@
                         <i class="fas fa-upload"></i>
                       </span>
                     </span>
-                    <span class="caption">Restore<br>Backup</span>
+                    <span class="caption" data-i18n-html="ui:settings.restore">Pulihkan<br>Backup</span>
                   </button>
                   <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
                     <li class="btn-file">
                       <a href="#">
                         <input class="btn-file" id="grblBackupFile" type="file" accept=".txt, .settings, .grbl" />
                         <i class="fas fa-folder-open"></i>
-                        Restore Backup File
+                        <span data-i18n="ui:settings.restoreFile">Pulihkan dari file backup</span>
                       </a>
                     </li>
                     <li class="divider fg-gray"></li>
@@ -104,7 +104,7 @@
                   </ul>
                 </div>
 
-                <span class="title">Grbl Settings</span>
+                <span class="title" data-i18n="ui:settings.group">Pengaturan Grbl</span>
               </div>
               <div class="group">
                 <div class="ribbon-group" style="width: 90px;">
@@ -112,19 +112,19 @@
                     <span class="icon">
                       <span class="mif-loop"></span>
                     </span>
-                    <span class="caption">Restart</span>
+                    <span class="caption" data-i18n-html="ui:settings.restart">Restart</span>
                   </button>
                   <button class="ribbon-icon-button" onclick="sendGcode('$X')">
                     <span class="icon">
                       <span class="mif-unlock"></span>
                     </span>
-                    <span class="caption">Unlock</span>
+                    <span class="caption" data-i18n-html="ui:settings.unlock">Buka Kunci</span>
                   </button>
                   <button class="ribbon-icon-button" onclick="refreshGrblSettings();">
                     <span class="icon">
                       <i class="fas fa-sync-alt"></i>
                     </span>
-                    <span class="caption">Refresh</span>
+                    <span class="caption" data-i18n-html="ui:settings.refresh">Muat ulang</span>
                   </button>
 
                 </div>
@@ -136,32 +136,32 @@
                     <span class="icon">
                       <i class="fas fa-sliders-h"></i>
                     </span>
-                    <span class="caption">Reset&nbsp;Settings</span>
+                    <span class="caption" data-i18n-html="ui:settings.resetSettings">Reset&nbsp;Pengaturan</span>
                   </button><br>
                   <button class="ribbon-icon-button" onclick="clearWCO();">
                     <span class="icon">
                       <i class="fas fa-layer-group"></i>
                     </span>
-                    <span class="caption">Reset&nbsp;WCOs</span>
+                    <span class="caption" data-i18n-html="ui:settings.resetWco">Reset&nbsp;WCO</span>
                   </button><br>
                   <button class="ribbon-icon-button" onclick="clearEEPROM();">
                     <span class="icon">
                       <i class="fas fa-microchip"></i>
                     </span>
-                    <span class="caption">Reset&nbsp;EEPROM</span>
+                    <span class="caption" data-i18n-html="ui:settings.resetEeprom">Reset&nbsp;EEPROM</span>
                   </button>
                 </div>
-                <span class="title">Firmware Reset Defaults</span>
+                <span class="title" data-i18n="ui:settings.resetGroup">Reset ke Bawaan Firmware</span>
               </div>
               <div class="group estop">
                 <button class="ribbon-button" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
-                    <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
+                    <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Berkedip merah saat mesin dalam ALARM - klik Buka Kunci" data-i18n-title="ui:estop.bellTip">
                       <i id="navbellBtn3" class="fas fa-bell fg-red" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
-                  <span class="caption">Unlock<br>Alarm</span>
+                  <span class="caption" data-i18n-html="ui:estop.unlock">Buka<br>Kunci</span>
                 </button>
                 <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true});">
                   <span class="icon">
@@ -204,7 +204,7 @@
                   <span class="icon">
                     <i class="fas fa-upload"></i>
                   </span>
-                  <span class="caption">Restore<br>Backup</span>
+                  <span class="caption" data-i18n-html="ui:settings.restore">Pulihkan<br>Backup</span>
                 </button> -->
               <!-- <span class="title">Grbl Settings</span>
               </div> -->
@@ -214,19 +214,19 @@
                     <span class="icon">
                       <span class="mif-loop"></span>
                     </span>
-                    <span class="caption">Restart</span>
+                    <span class="caption" data-i18n-html="ui:settings.restart">Restart</span>
                   </button>
                   <button class="ribbon-icon-button" onclick="sendGcode('$X')">
                     <span class="icon">
                       <span class="mif-unlock"></span>
                     </span>
-                    <span class="caption">Unlock</span>
+                    <span class="caption" data-i18n-html="ui:settings.unlock">Buka Kunci</span>
                   </button>
                   <!-- <button class="ribbon-icon-button" onclick="refreshGrblSettings();">
                     <span class="icon">
                       <i class="fas fa-sync-alt"></i>
                     </span>
-                    <span class="caption">Refresh</span>
+                    <span class="caption" data-i18n-html="ui:settings.refresh">Muat ulang</span>
                   </button> -->
 
                 </div>
@@ -238,32 +238,32 @@
                     <span class="icon">
                       <i class="fas fa-sliders-h"></i>
                     </span>
-                    <span class="caption">Reset&nbsp;Settings</span>
+                    <span class="caption" data-i18n-html="ui:settings.resetSettings">Reset&nbsp;Pengaturan</span>
                   </button><br>
                   <button class="ribbon-icon-button" onclick="clearWCO();">
                     <span class="icon">
                       <i class="fas fa-layer-group"></i>
                     </span>
-                    <span class="caption">Reset&nbsp;WCOs</span>
+                    <span class="caption" data-i18n-html="ui:settings.resetWco">Reset&nbsp;WCO</span>
                   </button><br>
                   <button class="ribbon-icon-button" onclick="clearEEPROM();">
                     <span class="icon">
                       <i class="fas fa-microchip"></i>
                     </span>
-                    <span class="caption">Reset&nbsp;EEPROM</span>
+                    <span class="caption" data-i18n-html="ui:settings.resetEeprom">Reset&nbsp;EEPROM</span>
                   </button>
                 </div>
-                <span class="title">Firmware Reset Defaults</span>
+                <span class="title" data-i18n="ui:settings.resetGroup">Reset ke Bawaan Firmware</span>
               </div>
               <div class="group estop">
                 <button class="ribbon-button" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
-                    <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
+                    <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Berkedip merah saat mesin dalam ALARM - klik Buka Kunci" data-i18n-title="ui:estop.bellTip">
                       <i id="navbellBtn3" class="fas fa-bell fg-red" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
-                  <span class="caption">Unlock<br>Alarm</span>
+                  <span class="caption" data-i18n-html="ui:estop.unlock">Buka<br>Kunci</span>
                 </button>
                 <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true});">
                   <span class="icon">
@@ -290,19 +290,19 @@
                   </span>
                   <span class="caption">Urban Creator</span>
                 </button>
-                <span class="title">Visit</span>
+                <span class="title" data-i18n="ui:ribbon.visit">Kunjungi</span>
               </div>
               <div class="group">
                 <div class="form-group">
                   <form class="form">
                     <select data-prepend="&nbsp;<i class='fab fa-usb'></i>" class="success" data-role="select" data-filter="false" id="portUSB" disabled>
-                      <option value="">Waiting for USB</option>
+                      <option value="" data-i18n="ui:connect.waiting">Menunggu USB</option>
                     </select>
 
-                    <button class="button small success float-right" onclick="selectPort()" id="connectBtn" type="button" style="margin: 5px;" disabled>Connect</button>
-                    <button class="button small alert" style="display:none;" onclick="closePort()" id="disconnectBtn" type="button" style="margin: 5px;">Disconnect</button>
-                    <button class="button small secondary disabled" disabled style="display:none;" id="flashBtn" type="button" style="margin: 5px;">Flashing: please wait...</button>
-                    <button class="button small outline success float-right" onclick="scanNetwork();" id="scanBtn" type="button" style="margin: 5px;">Scan Network</button>
+                    <button class="button small success float-right" onclick="selectPort()" id="connectBtn" type="button" style="margin: 5px;" disabled data-i18n="ui:connect.connect">Hubungkan</button>
+                    <button class="button small alert" style="display:none;" onclick="closePort()" id="disconnectBtn" type="button" style="margin: 5px;" data-i18n="ui:connect.disconnect">Putuskan</button>
+                    <button class="button small secondary disabled" disabled style="display:none;" id="flashBtn" type="button" style="margin: 5px;" data-i18n="ui:connect.flashing">Flashing: harap tunggu...</button>
+                    <button class="button small outline success float-right" onclick="scanNetwork();" id="scanBtn" type="button" style="margin: 5px;" data-i18n="ui:connect.scan">Pindai Jaringan</button>
 
                     <div class="ribbon-group" id="grblButtons">
                       <hr>
@@ -310,7 +310,7 @@
                         <span class="icon">
                           <span class="mif-loop"></span>
                         </span>
-                        <span class="caption">Restart Grbl</span>
+                        <span class="caption" data-i18n-html="ui:connect.restartGrbl">Restart Grbl</span>
                       </button>
 
 
@@ -318,20 +318,20 @@
                   </form>
 
                 </div>
-                <span class="title">Machine Connection</span>
+                <span class="title" data-i18n="ui:connect.group">Koneksi Mesin</span>
               </div>
 
               <div class="group">
                 <div>
                   <!-- Still used with browser based Open - don't delete -->
-                  <button id="openGcodeBtn" class="ribbon-button dropdown-toggle" title="Open a GCODE file">
+                  <button id="openGcodeBtn" class="ribbon-button dropdown-toggle" title="Buka file GCODE" data-i18n-title="ui:file.openTip">
                     <span class="icon">
                       <span class="far fa-folder-open fg-amber"></span>
                     </span>
-                    <span class="caption">Open<br>G-CODE</span>
+                    <span class="caption" data-i18n-html="ui:file.open">Buka<br>G-CODE</span>
                   </button>
                   <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
-                    <li class="btn-file"><a href="#"><input class="btn-file" id="file" type="file" accept=".gcode, .gc, .tap, .nc, .cnc" /><i class="far fa-folder-open fa-fw"></i> <b>Open GCODE</b> from File (*.gcode, *.gc, *.tap, *.nc, *.cnc)</a>
+                    <li class="btn-file"><a href="#"><input class="btn-file" id="file" type="file" accept=".gcode, .gc, .tap, .nc, .cnc" /><i class="far fa-folder-open fa-fw"></i> <span data-i18n-html="ui:file.openFromFile_html"><b>Buka GCODE</b> dari file (*.gcode, *.gc, *.tap, *.nc,</span> *.cnc)</a>
                     </li>
                     <li class="divider fg-gray"></li>
 
@@ -343,14 +343,14 @@
 
                 <div>
                   <!-- Used in Electron only -->
-                  <button id="openGcodeBtnElectron19" class="ribbon-button dropdown-toggle" title="Open a GCODE file">
+                  <button id="openGcodeBtnElectron19" class="ribbon-button dropdown-toggle" title="Buka file GCODE" data-i18n-title="ui:file.openTip">
                     <span class="icon">
                       <span class="far fa-folder-open fg-amber"></span>
                     </span>
-                    <span class="caption">Open<br>G-CODE</span>
+                    <span class="caption" data-i18n-html="ui:file.open">Buka<br>G-CODE</span>
                   </button>
                   <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
-                    <li class="btn-file" onclick="socket.emit('openFile')"><a href="#"><i class="far fa-folder-open fa-fw"></i> <b>Open GCODE</b> from File (*.gcode, *.gc, *.tap, *.nc, *.cnc)</a> </li>
+                    <li class="btn-file" onclick="socket.emit('openFile')"><a href="#"><i class="far fa-folder-open fa-fw"></i> <span data-i18n-html="ui:file.openFromFileFull_html"><b>Buka GCODE</b> dari file (*.gcode, *.gc, *.tap, *.nc, *.cnc)</span></a> </li>
                     <li class="divider fg-gray"></li>
 
                     <li class="" onclick="socket.emit('lightburn', true);"><a href="#"><img width="16" src="affiliates/lightburn/lightburn.png"> Lightburn</a></li>
@@ -359,7 +359,7 @@
                   </ul>
                 </div>
 
-                <span class="title">File</span>
+                <span class="title" data-i18n="ui:file.group">File</span>
               </div>
 
 
@@ -368,19 +368,19 @@
               <div class="group" id="controlBtnGrp">
 
 
-                <button id="runBtn" class="ribbon-button" onclick="runJobFile()" title="Run a Job">
+                <button id="runBtn" class="ribbon-button" onclick="runJobFile()" title="Jalankan job" data-i18n-title="ui:job.runTip">
                   <span class="icon">
                     <i class="fas fa-play"></i>
                   </span>
-                  <span class="caption">Run<br>Job</span>
+                  <span class="caption" data-i18n-html="ui:job.run">Jalankan<br>Job</span>
                 </button>
 
                 <div>
-                  <button id="runToolsBtn" class="ribbon-button dropdown-toggle" title="Run a Job with Toolchanges">
+                  <button id="runToolsBtn" class="ribbon-button dropdown-toggle" title="Jalankan job dengan ganti tool" data-i18n-title="ui:job.runToolsTip">
                     <span class="icon">
                       <i class="fas fa-play"></i>
                     </span>
-                    <span class="caption">Run<br>Job</span>
+                    <span class="caption" data-i18n-html="ui:job.run">Jalankan<br>Job</span>
                   </button>
                   <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100" id="toolChangesMenu">
                   </ul>
@@ -390,26 +390,26 @@
                   <span class="icon">
                     <i class="fas fa-play"></i>
                   </span>
-                  <span class="caption">Resume<br>Job</span>
+                  <span class="caption" data-i18n-html="ui:job.resume">Lanjutkan<br>Job</span>
                 </button>
                 <button id="pauseBtn" class="ribbon-button" onclick="socket.emit('pause', true)">
                   <span class="icon">
                     <i class="fas fa-pause"></i>
                   </span>
-                  <span class="caption">Pause<br>Job</span>
+                  <span class="caption" data-i18n-html="ui:job.pause">Jeda<br>Job</span>
                 </button>
                 <button id="stopBtn" class="ribbon-button" onclick="socket.emit('stop', { stop: true, jog: false, abort: false});">
                   <span class="icon">
                     <i class="fas fa-stop"></i>
                   </span>
-                  <span class="caption">Stop<br>Job</span>
+                  <span class="caption" data-i18n-html="ui:job.stop">Hentikan<br>Job</span>
                 </button>
 
-                <button id="recoverJobBtn" class="ribbon-button" onclick="recoverCrashedJob();" title="Start from Line: start the job from any line - also to continue after a stop or a crash">
+                <button id="recoverJobBtn" class="ribbon-button" onclick="recoverCrashedJob();" title="Mulai dari Baris: mulai job dari baris mana saja - juga untuk melanjutkan setelah stop atau crash" data-i18n-title="ui:job.fromLineTip">
                   <span class="icon">
                     <i class="fas fa-forward"></i>
                   </span>
-                  <span class="caption">Start from<br>Line</span>
+                  <span class="caption" data-i18n-html="ui:job.fromLine">Mulai dari<br>Baris</span>
                 </button>
 
                 <div>
@@ -421,38 +421,38 @@
                         <i class="fas fa-check fg-green" data-fa-transform="down-3"></i>
                       </span>
                     </span>
-                    <span class="caption">Tool<br>On</span>
+                    <span class="caption" data-i18n-html="ui:tool.on">Tool<br>Nyala</span>
                   </button>
                   <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0))"><a class="grblmode" href="#">Router On (M3 S<span class="ToolOnS100">1000</span>)</a></li>
+                    <li onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0))"><a class="grblmode" href="#"><span data-i18n-html="ui:tool.router">Router nyala (M3 S</span><span class="ToolOnS100">1000</span>)</a></li>
                     <li>
-                      <a href="#" class="dropdown-toggle">Variable Speed Spindle On (M3 Sxxx)</a>
+                      <a href="#" class="dropdown-toggle" data-i18n="ui:tool.spindleVar">Spindle kecepatan variabel nyala (M3 Sxxx)</a>
                       <ul class="ribbon-dropdown" data-role="dropdown">
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.05).toFixed(0)+'\n G1F1000')"><a href="#">Spindle On 5% RPM (M3 S<span class="ToolOnS5">50</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.1).toFixed(0)+'\n G1F1000')"><a href="#">Spindle On 10% RPM (M3 S<span class="ToolOnS10">100</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.25).toFixed(0)+'\n G1F1000')"><a href="#">Spindle On 25% RPM (M3 S<span class="ToolOnS25">250</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.5).toFixed(0)+'\n G1F1000')"><a href="#">Spindle On 50% RPM (M3 S<span class="ToolOnS50">500</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.75).toFixed(0)+'\n G1F1000')"><a href="#">Spindle On 75% RPM (M3 S<span class="ToolOnS75">750</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0)+'\n G1F1000')"><a href="#">Spindle On 100% RPM (M3 S<span class="ToolOnS100">1000</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.05).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="5">Spindle nyala 5% RPM</span> (M3 S<span class="ToolOnS5">50</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.1).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="10">Spindle nyala 10% RPM</span> (M3 S<span class="ToolOnS10">100</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.25).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="25">Spindle nyala 25% RPM</span> (M3 S<span class="ToolOnS25">250</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.5).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="50">Spindle nyala 50% RPM</span> (M3 S<span class="ToolOnS50">500</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.75).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="75">Spindle nyala 75% RPM</span> (M3 S<span class="ToolOnS75">750</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="100">Spindle nyala 100% RPM</span> (M3 S<span class="ToolOnS100">1000</span>)</a></li>
                       </ul>
                     </li>
                     <li>
-                      <a href="#" class="dropdown-toggle">Laser On (M3 Sxxx)</a>
+                      <a href="#" class="dropdown-toggle" data-i18n="ui:tool.laserVar">Laser nyala (M3 Sxxx)</a>
                       <ul class="ribbon-dropdown" data-role="dropdown">
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.01).toFixed(0)+'\n G1F1000')"><a href="#">Laser On 1% Power (M3 S<span class="ToolOnS1">10</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.05).toFixed(0)+'\n G1F1000')"><a href="#">Laser On 5% Power (M3 S<span class="ToolOnS5">50</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.1).toFixed(0)+'\n G1F1000')"><a href="#">Laser On 10% Power (M3 S<span class="ToolOnS10">100</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.25).toFixed(0)+'\n G1F1000')"><a href="#">Laser On 25% Power (M3 S<span class="ToolOnS25">250</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.5).toFixed(0)+'\n G1F1000')"><a href="#">Laser On 50% Power (M3 S<span class="ToolOnS50">500</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.75).toFixed(0)+'\n G1F1000')"><a href="#">Laser On 75% Power (M3 S<span class="ToolOnS75">750</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 1).toFixed(0)+'\n G1F1000')"><a href="#">Laser On 100% Power (M3 S<span class="ToolOnS100">1000</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.01).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="1">Laser nyala daya 1%</span> (M3 S<span class="ToolOnS1">10</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.05).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="5">Laser nyala daya 5%</span> (M3 S<span class="ToolOnS5">50</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.1).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="10">Laser nyala daya 10%</span> (M3 S<span class="ToolOnS10">100</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.25).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="25">Laser nyala daya 25%</span> (M3 S<span class="ToolOnS25">250</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.5).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="50">Laser nyala daya 50%</span> (M3 S<span class="ToolOnS50">500</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.75).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="75">Laser nyala daya 75%</span> (M3 S<span class="ToolOnS75">750</span>)</a></li>
+                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 1).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="100">Laser nyala daya 100%</span> (M3 S<span class="ToolOnS100">1000</span>)</a></li>
                       </ul>
                     </li>
                     <!-- <li class="divider"></li> -->
-                    <li onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0))"><a class="grblmode" href="#">Plasma On (M3 S<span class="ToolOnS100">1000</span>)</a></li>
+                    <li onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0))"><a class="grblmode" href="#"><span data-i18n-html="ui:tool.plasma">Plasma nyala (M3 S</span><span class="ToolOnS100">1000</span>)</a></li>
                     <li class="divider fg-gray"></li>
-                    <li id="menuMisting" style="display: none;" onclick="sendGcode('M7')"><a class="grblmode" href="#">Misting On (M7)</a></li>
-                    <li onclick="sendGcode('M8')"><a class="grblmode" href="#">Coolant On (M8)</a></li>
+                    <li id="menuMisting" style="display: none;" onclick="sendGcode('M7')"><a class="grblmode" href="#" data-i18n="ui:tool.mist">Kabut (mist) nyala (M7)</a></li>
+                    <li onclick="sendGcode('M8')"><a class="grblmode" href="#" data-i18n="ui:tool.coolantOn">Coolant nyala (M8)</a></li>
                     <!-- <li><a class="grblmode" href="#" onclick="sendGcode('M9 S1000')">Coolant Off (M9)</a></li> -->
 
                   </ul>
@@ -467,12 +467,12 @@
                         <i class="fas fa-times fg-red" data-fa-transform="down-3"></i>
                       </span>
                     </span>
-                    <span class="caption">Tool<br>Off</span>
+                    <span class="caption" data-i18n-html="ui:tool.off">Tool<br>Mati</span>
                   </button>
                   <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li onclick="sendGcode('M5')"><a class="grblmode" href="#">Router / Spindle / Laser / Plasma Off (M5)</a></li>
+                    <li onclick="sendGcode('M5')"><a class="grblmode" href="#" data-i18n="ui:tool.allOff">Router / Spindle / Laser / Plasma mati (M5)</a></li>
                     <li class="divider fg-gray"></li>
-                    <li onclick="sendGcode('M9')"><a class="grblmode" href="#">Coolant Off (M9)</a></li>
+                    <li onclick="sendGcode('M9')"><a class="grblmode" href="#" data-i18n="ui:tool.coolantOff">Coolant mati (M9)</a></li>
 
                   </ul>
                 </div>
@@ -489,17 +489,17 @@
 
                 <!-- C10: the icon runs Check Size; the caption opens its options (app/js/check-size.js) -->
                 <div class="ribbon-split-button" id="chkSizeGroup">
-                  <button id="chkSize" class="ribbon-main" title="Check Size: Z naik ke tinggi aman, keliling batas job, kembali ke posisi awal">
+                  <button id="chkSize" class="ribbon-main" title="Cek Ukuran: Z naik ke tinggi aman, keliling batas job, kembali ke posisi awal" data-i18n-title="ui:checkSize.tip">
                     <span class="icon">
                       <i class="far fa-square"></i>
                     </span>
                   </button>
-                  <span class="ribbon-split dropdown-toggle" onclick="showCheckSizeSafeZMode()">Check<br>Size</span>
+                  <span class="ribbon-split dropdown-toggle" onclick="showCheckSizeSafeZMode()" data-i18n-html="ui:checkSize.caption">Cek<br>Ukuran</span>
                   <ul class="ribbon-dropdown chk-size-menu" data-role="dropdown" data-duration="100">
-                    <li onclick="if (!$('#chkSize').attr('disabled')) runCheckSize()"><a href="#"><span class="fas fa-play icon fg-green"></span>Jalankan Check Size</a></li>
+                    <li onclick="if (!$('#chkSize').attr('disabled')) runCheckSize()"><a href="#"><span class="fas fa-play icon fg-green"></span><span data-i18n="ui:checkSize.run">Jalankan Cek Ukuran</span></a></li>
                     <li class="divider fg-gray"></li>
-                    <li id="chkSizeSafeWork" onclick="setCheckSizeSafeZMode('work')"><a href="#"><span class="fas fa-check chk-mark icon"></span>Tinggi aman: Z kerja 5 mm (default)</a></li>
-                    <li id="chkSizeSafeG53" onclick="if (!$(this).hasClass('disabled')) setCheckSizeSafeZMode('g53')"><a href="#"><span class="fas fa-check chk-mark icon"></span>Tinggi aman: Z mesin maksimum (G53, perlu homing)</a></li>
+                    <li id="chkSizeSafeWork" onclick="setCheckSizeSafeZMode('work')"><a href="#"><span class="fas fa-check chk-mark icon"></span><span data-i18n="ui:checkSize.safeWork">Tinggi aman: Z kerja 5 mm (default)</span></a></li>
+                    <li id="chkSizeSafeG53" onclick="if (!$(this).hasClass('disabled')) setCheckSizeSafeZMode('g53')"><a href="#"><span class="fas fa-check chk-mark icon"></span><span data-i18n="ui:checkSize.safeG53">Tinggi aman: Z mesin maksimum (G53, perlu homing)</span></a></li>
                   </ul>
                 </div>
 
@@ -507,10 +507,10 @@
                   <span class="icon">
                     <i class="fas fa-home"></i>
                   </span>
-                  <span class="caption grblmode">Home<br>All</span>
+                  <span class="caption grblmode" data-i18n-html="ui:control.homeAll">Home<br>Semua</span>
                 </button>
 
-                <span class="title">Control</span>
+                <span class="title" data-i18n="ui:control.group">Kontrol</span>
               </div>
 
               <div class="group">
@@ -522,28 +522,28 @@
                         <i class="fas fa-hat-wizard"></i>
                       </span>
                     </span>
-                    <span class="caption">Wizards<br>& Tools</span>
+                    <span class="caption" data-i18n-html="ui:wizards.caption">Wizard<br>& Alat</span>
                   </button>
                   <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li onclick="populateSurfaceToolForm();"><a href="#"><i class="fas fa-exchange-alt"></i> Surfacing / Flattening Wizard</a></li>
-                    <li onclick="jogWidget();"><a href="#"><i class="fas fa-mobile-alt"></i> Mobile Jog Widget</a></li>
+                    <li onclick="populateSurfaceToolForm();"><a href="#"><i class="fas fa-exchange-alt"></i> <span data-i18n="ui:wizards.surfacing">Wizard Surfacing / Perataan</span></a></li>
+                    <li onclick="jogWidget();"><a href="#"><i class="fas fa-mobile-alt"></i> <span data-i18n="ui:wizards.mobileJog">Widget Jog di HP</span></a></li>
                     <li class="divider fg-gray"></li>
-                    <li class="disabled grblCalibrationMenu" onclick="xstepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-h fa-fw"></i> Calibrate X-Axes Steps/mm</a></li>
-                    <li class="disabled grblCalibrationMenu" onclick="ystepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-v fa-fw"></i> Calibrate Y-Axes Steps/mm</a></li>
-                    <li class="disabled grblCalibrationMenu" onclick="zstepscalibrate();"><a href="#"><i class="fas fas fa-sort-amount-down-alt fa-fw"></i> Calibrate Z-Axes Steps/mm</a></li>
-                    <li class="disabled grblCalibrationMenu servo-active" onclick="servocalibrate();"><a href="#"><i class="fas fa-pen fa-fw"></i> Calibrate Servo Pen Up/Down</a></li>
+                    <li class="disabled grblCalibrationMenu" onclick="xstepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-h fa-fw"></i> <span data-i18n="ui:wizards.calX">Kalibrasi Steps/mm Sumbu X</span></a></li>
+                    <li class="disabled grblCalibrationMenu" onclick="ystepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-v fa-fw"></i> <span data-i18n="ui:wizards.calY">Kalibrasi Steps/mm Sumbu Y</span></a></li>
+                    <li class="disabled grblCalibrationMenu" onclick="zstepscalibrate();"><a href="#"><i class="fas fas fa-sort-amount-down-alt fa-fw"></i> <span data-i18n="ui:wizards.calZ">Kalibrasi Steps/mm Sumbu Z</span></a></li>
+                    <li class="disabled grblCalibrationMenu servo-active" onclick="servocalibrate();"><a href="#"><i class="fas fa-pen fa-fw"></i> <span data-i18n="ui:wizards.calServo">Kalibrasi Servo Pena Naik/Turun</span></a></li>
                     <li class="divider fg-gray"></li>
-                    <li onclick="keyboardShortcutsEditor();"><a href="#"><i class="far fa-edit fa-fw"></i> Customize Keyboard Shortcuts</a></li>
+                    <li onclick="keyboardShortcutsEditor();"><a href="#"><i class="far fa-edit fa-fw"></i> <span data-i18n="ui:wizards.keyboard">Atur Shortcut Keyboard</span></a></li>
                     <li class="divider fg-gray"></li>
-                    <li onclick="socket.emit('openFlasher', true);" title="Membuka flash.urbancreator.id di browser"><a href="#"><i class="fas fa-microchip fa-fw"></i> Flash Firmware UC-100 (flash.urbancreator.id) <i class="fas fa-external-link-alt fa-fw"></i></a></li>
+                    <li onclick="socket.emit('openFlasher', true);" title="Membuka flash.urbancreator.id di browser" data-i18n-title="ui:wizards.flashTip"><a href="#"><i class="fas fa-microchip fa-fw"></i> <span data-i18n="ui:wizards.flash">Flash Firmware UC-100 (flash.urbancreator.id)</span> <i class="fas fa-external-link-alt fa-fw"></i></a></li>
                     <li class="divider fg-gray"></li>
-                    <li onclick="showJobLog();"><a href="#"><i class="fas fa-history fa-fw"></i> Job Log</a></li>
+                    <li onclick="showJobLog();"><a href="#"><i class="fas fa-history fa-fw"></i> <span data-i18n="ui:wizards.jobLog">Log Job</span></a></li>
                     <li class="divider fg-gray"></li>
-                    <li onclick="recoverCrashedJob();"><a href="#"><i class="fas fa-fw fa-forward"></i> Start from Line... (also after a stop or crash) </a></li>
+                    <li onclick="recoverCrashedJob();"><a href="#"><i class="fas fa-fw fa-forward"></i> <span data-i18n="ui:wizards.fromLine">Mulai dari Baris... (juga setelah stop atau crash) </span></a></li>
                   </ul>
                 </div>
 
-                <span class="title">Wizards</span>
+                <span class="title" data-i18n="ui:wizards.group">Wizard</span>
               </div>
 
               <div class="group">
@@ -553,21 +553,21 @@
                     <span class="icon" id="currentThemeIcon">
                       <i class="fas fa-paint-brush"></i>
                     </span>
-                    <span class="caption" id="currentThemeName">Dark<br>Mode</span>
+                    <span class="caption" id="currentThemeName">Mode<br>Gelap</span>
                   </button>
                 </div>
-                <span class="title">Theme</span>
+                <span class="title" data-i18n="ui:theme.group">Tema</span>
               </div>
 
               <div class="group estop" style="width: 100px;">
                 <button class="ribbon-button" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
-                    <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
+                    <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Berkedip merah saat mesin dalam ALARM - klik Buka Kunci" data-i18n-title="ui:estop.bellTip">
                       <i id="navbellBtn2" class="fas fa-bell fg-red" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
-                  <span class="caption">Unlock<br>Alarm</span>
+                  <span class="caption" data-i18n-html="ui:estop.unlock">Buka<br>Kunci</span>
                 </button>
                 <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true});">
                   <span class="icon">
@@ -596,20 +596,19 @@
                         <i class="fas fa-stethoscope"></i>
                       </span>
                     </span>
-                    <span class="caption">Application<br>Diagnostics</span>
+                    <span class="caption" data-i18n-html="ui:diag.caption">Diagnostik<br>Aplikasi</span>
                   </button>
                   <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li onclick="disable3Dviewer = !disable3Dviewer; saveDiagnostics(); location.reload();" id="disable3DviewerTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> Disable 3D Viewer System (For slower computers)</a></li>
-                    <li onclick="socket.emit('gpuinfo')"><a href="#"><i class="fa fa-microchip fa-fw"></i> Show GPU Information</a></li>
+                    <li onclick="disable3Dviewer = !disable3Dviewer; saveDiagnostics(); location.reload();" id="disable3DviewerTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> <span data-i18n="ui:diag.no3d">Matikan 3D Viewer (untuk komputer lambat)</span></a></li>
+                    <li onclick="socket.emit('gpuinfo')"><a href="#"><i class="fa fa-microchip fa-fw"></i> <span data-i18n="ui:diag.gpu">Tampilkan info GPU</span></a></li>
                     <li class="divider"></li>
-                    <li onclick="disable3Dcontrols = !disable3Dcontrols; saveDiagnostics(); location.reload();" id="disable3DcontrolsTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> Disable 3D Viewer Interactions</a></li>
-                    <li onclick="disable3Dskybox = !disable3Dskybox; saveDiagnostics(); location.reload();" id="disable3DskyboxTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> Disable 3D Viewer Skybox/Fog</a></li>
-                    <li onclick="disable3Drealtimepos = !disable3Drealtimepos; saveDiagnostics(); location.reload();" id="disable3DrealtimeposTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> Disable 3D Viewer Realtime Job Position
-                        Indicator</a></li>
-                    <li onclick="disable3Dgcodepreview = !disable3Dgcodepreview; saveDiagnostics(); location.reload();" id="disable3DgcodepreviewTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> Disable 3D Viewer GCODE Preview</a></li>
+                    <li onclick="disable3Dcontrols = !disable3Dcontrols; saveDiagnostics(); location.reload();" id="disable3DcontrolsTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> <span data-i18n="ui:diag.no3dControls">Matikan interaksi 3D Viewer</span></a></li>
+                    <li onclick="disable3Dskybox = !disable3Dskybox; saveDiagnostics(); location.reload();" id="disable3DskyboxTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> <span data-i18n="ui:diag.noSkybox">Matikan skybox/kabut 3D Viewer</span></a></li>
+                    <li onclick="disable3Drealtimepos = !disable3Drealtimepos; saveDiagnostics(); location.reload();" id="disable3DrealtimeposTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> <span data-i18n="ui:diag.noRealtime">Matikan penanda posisi job realtime di 3D Viewer</span></a></li>
+                    <li onclick="disable3Dgcodepreview = !disable3Dgcodepreview; saveDiagnostics(); location.reload();" id="disable3DgcodepreviewTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> <span data-i18n="ui:diag.noPreview">Matikan preview GCODE di 3D Viewer</span></a></li>
                     <li class="divider"></li>
-                    <li onclick="disableSerialLog =! disableSerialLog; saveDiagnostics(); location.reload();" id="disableSerialLogTick"><a href="#"><i class="fas fa-fw fa-terminal"></i> Disable Serial Log</a></li>
-                    <li onclick="disableDROupdates = !disableDROupdates; saveDiagnostics(); location.reload();" id="disableDROupdatesTick"><a href="#"><i class="fas fa-fw fa-list-ol"></i> Disable DRO/Status Updates</a></li>
+                    <li onclick="disableSerialLog =! disableSerialLog; saveDiagnostics(); location.reload();" id="disableSerialLogTick"><a href="#"><i class="fas fa-fw fa-terminal"></i> <span data-i18n="ui:diag.noSerialLog">Matikan Serial Log</span></a></li>
+                    <li onclick="disableDROupdates = !disableDROupdates; saveDiagnostics(); location.reload();" id="disableDROupdatesTick"><a href="#"><i class="fas fa-fw fa-list-ol"></i> <span data-i18n="ui:diag.noDro">Matikan update DRO/status</span></a></li>
                     <li class="divider"></li>
                 </div>
                 <!-- C9: UI language (js/i18n.js) - the same in both languages, so it can always be found -->
@@ -625,7 +624,7 @@
                     <li class="i18n-lang-item" data-lang="en" onclick="i18nSetLang('en')"><a href="#"><span class="fas fa-check chk-mark icon"></span>English</a></li>
                   </ul>
                 </div>
-                <span class="title">Settings</span>
+                <span class="title" data-i18n="ui:diag.group">Pengaturan</span>
               </div>
 
               <div class="group">
@@ -633,7 +632,7 @@
                   <span class="icon">
                     <i class="fas fa-book" data-fa-transform=""></i>
                   </span>
-                  <span class="caption">Urban Creator<br>Documentation</span>
+                  <span class="caption" data-i18n-html="ui:support.docs">Dokumentasi<br>Urban Creator</span>
                 </button>
                 <button class="ribbon-button" onclick="socket.emit('openforum', true);">
                   <span class="icon">
@@ -642,27 +641,27 @@
                       <i class="fas fa-question" data-fa-transform="shrink-8 up-1"></i>
                     </span>
                   </span>
-                  <span class="caption">Urban Creator<br>Forum</span>
+                  <span class="caption" data-i18n-html="ui:support.forum">Forum<br>Urban Creator</span>
                 </button>
                 <!-- D3: serial.log + versions + firmware + last $$ + OS, as one .zip (supportBundle.js) -->
-                <button class="ribbon-button" id="exportSupportBtn" onclick="socket.emit('exportSupportBundle', true);" title="Simpan serial.log, versi app/Electron, firmware ($I), $$ terakhir dan info OS dalam satu file .zip untuk dikirim ke support">
+                <button class="ribbon-button" id="exportSupportBtn" onclick="socket.emit('exportSupportBundle', true);" title="Simpan serial.log, versi app/Electron, firmware ($I), $$ terakhir dan info OS dalam satu file .zip untuk dikirim ke support" data-i18n-title="ui:support.exportTip">
                   <span class="icon">
                     <i class="fas fa-file-archive"></i>
                   </span>
-                  <span class="caption">Ekspor Log<br>&amp; Info (.zip)</span>
+                  <span class="caption" data-i18n-html="ui:support.export">Ekspor Log<br>&amp; Info (.zip)</span>
                 </button>
-                <span class="title">Support</span>
+                <span class="title" data-i18n="ui:support.group">Dukungan</span>
               </div>
 
               <div class="group" style="width: 100px;">
                 <button class="ribbon-button" onclick="socket.emit('clearAlarm', 2)">
                   <span class="icon">
-                    <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
+                    <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Berkedip merah saat mesin dalam ALARM - klik Buka Kunci" data-i18n-title="ui:estop.bellTip">
                       <i id="navbellBtn1" class="fas fa-bell fg-red" style="display: none;"></i>
                       <i class="far fa-bell"></i>
                     </span>
                   </span>
-                  <span class="caption">Unlock<br>Alarm</span>
+                  <span class="caption" data-i18n-html="ui:estop.unlock">Buka<br>Kunci</span>
                 </button>
                 <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true})">
                   <span class="icon">
@@ -696,7 +695,7 @@
 
                         <div class="pos-relative">
                           <button class="button mini light jogbtn" style="width: 60px; height: 24px;" id="wcsBtn">
-                            <span title="Show/change current Work Coordinate System" class="fas fa-fw fa-layer-group icon fg-darkGray"></span>G54
+                            <span title="Lihat/ganti sistem koordinat kerja" data-i18n-title="ui:dro.wcsTip" class="fas fa-fw fa-layer-group icon fg-darkGray"></span>G54
                           </button>
                           <ul class="ribbon-dropdown drop-shadow" data-role="dropdown">
                             <li class="checked wcsItem wcsItemG54" onclick="sendGcode('G54')"><a href="#"><span class="fas fa-fw fa-layer-group icon fg-darkGray"></span>G54</a></li>
@@ -713,8 +712,8 @@
                       <td colspan="3">
                         <nav data-role="ribbonmenu" class="mt-1">
                           <ul class="tabs-holder">
-                            <li onclick="mmMode();"><a id="mmMode" href="#tab-mm">mm-mode</a></li>
-                            <li onclick="inMode();"><a id="inMode" href="#tab-inch">inch-mode</a></li>
+                            <li onclick="mmMode();"><a id="mmMode" href="#tab-mm" data-i18n="ui:dro.mm">mode mm</a></li>
+                            <li onclick="inMode();"><a id="inMode" href="#tab-inch" data-i18n="ui:dro.inch">mode inch</a></li>
                           </ul>
                         </nav>
                       </td>
@@ -734,23 +733,23 @@
                           <div class="float-left fg-red" data-fa-transform="right-15">
                             <span class="fa-layers fa-fw">
                               <span class="fa-layers-text fg-red" data-fa-transform="right-3">X</span>
-                              <span class="fa-layers-text fg-red" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;">WORK</span>
+                              <span class="fa-layers-text fg-red" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;" data-i18n="ui:dro.work">KERJA</span>
                               <!-- <span class="fa-layers-text fg-red" data-fa-transform="left-20 rotate--90" style="font-family: Arial; font-size: 11px;">work</span> -->
                             </span>
                           </div>
                           <div class="float-right fg-red" id="xPos" data-editable>0.000</div>
-                          <input id="xPosInput" class="m-0 p-0 droInput float-right fg-red" data-editable="true" title="Enter to Go, Shift+Enter to Set" />
+                          <input id="xPosInput" class="m-0 p-0 droInput float-right fg-red" data-editable="true" title="Enter: ke posisi ini, Shift+Enter: set posisi ini" data-i18n-title="ui:dro.inputTip" />
                         </div>
                       </td>
                       <td>
                         <div class="pos-relative">
                           <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 X0')"><span class="fas fa-chart-line fg-red icon"></span>Goto X0 (Work Coord) (G0 X0)</a></li>
-                            <li id="gotoXzeroMpos"><a href="#"><span class="fas fa-chart-line fg-red icon"></span>Goto X<span class="PullOffMPos">0</span> (Machine Coord) (G53 G0 X0)</a></li>
+                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 X0')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="X">Ke X0 (koordinat kerja)</span> (G0 X0)</a></li>
+                            <li id="gotoXzeroMpos"><a href="#"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="X">Ke X</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 X0)</a></li>
                             <li class="divider"></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeXDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span>Probe X-Zero Wizard</a></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span>Probe XYZ-Zero Wizard</a></li>
+                            <li class="needsXYZProbe"><a href="#" onclick="openProbeXDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="X">Wizard Probe Nol X</span></a></li>
+                            <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span><span data-i18n="ui:dro.probeXyz">Wizard Probe Nol XYZ</span></a></li>
                           </ul>
                         </div>
                       </td>
@@ -770,22 +769,22 @@
                           <div class="float-left fg-green">
                             <span class="fa-layers fa-fw">
                               <span class="fa-layers-text fg-green" data-fa-transform="right-3">Y</span>
-                              <span class="fa-layers-text fg-green" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;">WORK</span>
+                              <span class="fa-layers-text fg-green" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;" data-i18n="ui:dro.work">KERJA</span>
                             </span>
                           </div>
                           <div class="float-right fg-green" id="yPos" data-editable>0.000</div>
-                          <input id="yPosInput" class="m-0 p-0 droInput float-right fg-green" data-editable="true" title="Enter to Go, Shift+Enter to Set" />
+                          <input id="yPosInput" class="m-0 p-0 droInput float-right fg-green" data-editable="true" title="Enter: ke posisi ini, Shift+Enter: set posisi ini" data-i18n-title="ui:dro.inputTip" />
                         </div>
                       </td>
                       <td>
                         <div class="pos-relative">
                           <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 Y0')"><span class="fas fa-chart-line fg-green icon"></span>Goto Y0 (Work Coord) (G0 Y0)</a></li>
-                            <li id="gotoYzeroMpos"><a href="#"><span class="fas fa-chart-line fg-green icon"></span>Goto Y<span class="PullOffMPos">0</span> (Machine Coord) (G53 G0 Y0)</a></li>
+                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 Y0')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Y">Ke Y0 (koordinat kerja)</span> (G0 Y0)</a></li>
+                            <li id="gotoYzeroMpos"><a href="#"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Y">Ke Y</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Y0)</a></li>
                             <li class="divider"></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeYDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span>Probe Y-Zero Wizard</a></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span>Probe XYZ-Zero Wizard</a></li>
+                            <li class="needsXYZProbe"><a href="#" onclick="openProbeYDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="Y">Wizard Probe Nol Y</span></a></li>
+                            <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span><span data-i18n="ui:dro.probeXyz">Wizard Probe Nol XYZ</span></a></li>
                           </ul>
                         </div>
                       </td>
@@ -805,23 +804,23 @@
                           <div class="float-left fg-blue">
                             <span class="fa-layers fa-fw">
                               <span class="fa-layers-text fg-blue" data-fa-transform="right-3">Z</span>
-                              <span class="fa-layers-text fg-blue" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;">WORK</span>
+                              <span class="fa-layers-text fg-blue" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;" data-i18n="ui:dro.work">KERJA</span>
                             </span>
                           </div>
                           <div class="float-right fg-blue" id="zPos" data-editable>0.000</div>
-                          <input id="zPosInput" class="m-0 p-0 droInput float-right fg-blue" data-editable="true" title="Enter to Go, Shift+Enter to Set" />
+                          <input id="zPosInput" class="m-0 p-0 droInput float-right fg-blue" data-editable="true" title="Enter: ke posisi ini, Shift+Enter: set posisi ini" data-i18n-title="ui:dro.inputTip" />
                         </div>
                       </td>
                       <td>
                         <div class="pos-relative">
                           <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span>Goto Z0 (Work Coord) (G0 Z0)</a></li>
-                            <li id="gotoZzeroMpos"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span>Goto Z<span class="PullOffMPos">0</span> (Machine Coord) (G53 G0 Z0)</a></li>
+                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Z">Ke Z0 (koordinat kerja)</span> (G0 Z0)</a></li>
+                            <li id="gotoZzeroMpos"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Z">Ke Z</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Z0)</a></li>
                             <li class="divider"></li>
                             <!-- <li><a href="#" onclick="z0probe()()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
-                            <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe XYZ-Zero Wizard</a></li>
+                            <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="Z">Wizard Probe Nol Z</span></a></li>
+                            <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span><span data-i18n="ui:dro.probeXyz">Wizard Probe Nol XYZ</span></a></li>
                           </ul>
                         </div>
                       </td>
@@ -842,20 +841,20 @@
                           <div class="float-left fg-orange">
                             <span class="fa-layers fa-fw">
                               <span class="fa-layers-text fg-orange" data-fa-transform="right-3">A</span>
-                              <span class="fa-layers-text fg-orange" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;">WORK</span>
+                              <span class="fa-layers-text fg-orange" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;" data-i18n="ui:dro.work">KERJA</span>
                             </span>
                           </div>
                           <div class="float-right fg-orange" id="aPos" data-editable>0.000</div>
                           <div class="float-right fg-orange" id="aY2Label" style="display: none; font-size: 12px; line-height: 32px; white-space: nowrap;">A = Y2 (auto-square)</div>
-                          <input id="aPosInput" class="m-0 p-0 droInput float-right fg-orange" data-editable="true" title="Enter to Go, Shift+Enter to Set" />
+                          <input id="aPosInput" class="m-0 p-0 droInput float-right fg-orange" data-editable="true" title="Enter: ke posisi ini, Shift+Enter: set posisi ini" data-i18n-title="ui:dro.inputTip" />
                         </div>
                       </td>
                       <td>
                         <div class="pos-relative">
                           <button class="button light jogbtn a-axis-ctl" id="aGotoMenuBtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 A0')"><span class="fas fa-chart-line fg-orange icon"></span>Goto A0 (Work Coord) (G0 Z0)</a></li>
-                            <li id="gotoAzeroMpos"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Goto A<span class="PullOffMPos">0</span> (Machine Coord) (G53 G0 A0)</a></li>
+                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 A0')"><span class="fas fa-chart-line fg-orange icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="A">Ke A0 (koordinat kerja)</span> (G0 A0)</a></li>
+                            <li id="gotoAzeroMpos"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="A">Ke A</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 A0)</a></li>
                             <!-- <li class="divider"></li> -->
                             <!-- <li><a href="#" onclick="z0probe()()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
                             <!-- <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
@@ -867,7 +866,7 @@
                     <!-- Mythos: "$309=v" accepted, applied at the next controller reset (app/js/mythos.js) -->
                     <tr id="mythos309PendingRow" style="display: none;">
                       <td colspan="3" class="text-center" style="padding: 0; line-height: 16px;">
-                        <span class="fg-darkOrange" style="font-size: 11px; font-weight: 600; white-space: nowrap;"><span class="fas fa-exclamation-triangle"></span> $309 berubah — Restart controller untuk menerapkan</span>
+                        <span class="fg-darkOrange" style="font-size: 11px; font-weight: 600; white-space: nowrap;"><span class="fas fa-exclamation-triangle"></span> <span data-i18n="ui:mythos.pending309">$309 berubah — Restart controller untuk menerapkan</span></span>
                       </td>
                     </tr>
 
@@ -897,16 +896,15 @@
                           </button>
                           <ul class="d-menu context drop-shadow" data-role="dropdown">
                             <li id="gotozeroWPos">
-                              <a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>GOTOZERO (Work Coord) (G0 Z5, G0 X0 Y0, G0 Z0) (Retract Z to Work Coord Z5)
+                              <a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span><span data-i18n-html="ui:dro.gotozeroWork">Ke nol (koordinat kerja) (G0 Z5, G0 X0 Y0, G0 Z0) (Z naik ke Z5 kerja dulu)</span>
                               </a>
                             </li>
                             <li id="gotozeroZmPosXYwPos">
-                              <a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>GOTOZERO (Z Machine Coord, XY Work Coord) (G53 G0 Z<span class="PullOffMPos">0</span>, G0 X0 Y0, G0 Z0) (Retract Z to
-                                Machine Coord)
+                              <a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span><span data-i18n="ui:dro.gotozeroMixA">Ke nol (Z koordinat mesin, XY koordinat kerja)</span> (G53 G0 Z<span class="PullOffMPos">0</span>, G0 X0 Y0, G0 Z0) <span data-i18n="ui:dro.gotozeroMixB">(Z naik ke koordinat mesin dulu)</span>
                               </a>
                             </li>
                             <li id="gotozeroMPos">
-                              <a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>GOTOZERO (Machine Coord) (G53 G0 Z<span class="PullOffMPos">0</span>, G53 G0 X<span class="PullOffMPos">0</span> Y<span class="PullOffMPos">0</span>)
+                              <a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span><span data-i18n="ui:dro.gotozeroMachine">Ke nol (koordinat mesin)</span> (G53 G0 Z<span class="PullOffMPos">0</span>, G53 G0 X<span class="PullOffMPos">0</span> Y<span class="PullOffMPos">0</span>)
                               </a>
                             </li>
                           </ul>
@@ -922,11 +920,11 @@
                             </span>
                           </button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode('G28')"><span class="fas fa-layer-group fg-grayBlue icon"></span>Go to Pre-Defined Position (G28)</a></li>
-                            <li><a href="#" onclick="sendGcode('G30')"><span class="fas fa-layer-group fg-grayBlue icon"></span>Go to Pre-Defined Position (G30)</a></li>
+                            <li><a href="#" onclick="sendGcode('G28')"><span class="fas fa-layer-group fg-grayBlue icon"></span><span data-i18n="ui:dro.gotoG28">Ke posisi tersimpan (G28)</span></a></li>
+                            <li><a href="#" onclick="sendGcode('G30')"><span class="fas fa-layer-group fg-grayBlue icon"></span><span data-i18n="ui:dro.gotoG30">Ke posisi tersimpan (G30)</span></a></li>
                             <li class="divider fg-gray bg-gray bd-gray"></li>
-                            <li><a href="#" onclick="sendGcode('G28.1')"><span class="fas fa-tasks fg-grayBlue icon"></span>Set Pre-Defined Position (G28.1)</a></li>
-                            <li><a href="#" onclick="sendGcode('G30.1')"><span class="fas fa-tasks fg-grayBlue icon"></span>Set Pre-Defined Position (G30.1)</a></li>
+                            <li><a href="#" onclick="sendGcode('G28.1')"><span class="fas fa-tasks fg-grayBlue icon"></span><span data-i18n="ui:dro.setG28">Simpan posisi ini (G28.1)</span></a></li>
+                            <li><a href="#" onclick="sendGcode('G30.1')"><span class="fas fa-tasks fg-grayBlue icon"></span><span data-i18n="ui:dro.setG30">Simpan posisi ini (G30.1)</span></a></li>
                           </ul>
                         </div>
                       </td>
@@ -934,10 +932,10 @@
 
                     <tr>
                       <td colspan="3" class="border-top bd-orange pt-2" style="text-align: center;">
-                        <button class="button light jogbtn mr-2" id="routerToggleBtn" onclick="toggleMachineProfile('router')" style="width: 84px;" data-role="ripple" data-ripple-color="#fa6800" title="Switch to Router profile: sends $32=0 (Laser mode OFF) and $44=4 (homing cycle 1 = Z only) immediately - no separate Save to Firmware needed.">
+                        <button class="button light jogbtn mr-2" id="routerToggleBtn" onclick="toggleMachineProfile('router')" style="width: 84px;" data-role="ripple" data-ripple-color="#fa6800" title="Pindah ke profil Router: langsung mengirim $32=0 (mode Laser mati) dan $44=4 (homing cycle 1 = hanya Z) - tidak perlu Simpan ke Firmware." data-i18n-title="ui:profile.routerTip">
                           <span class="fas fa-fw fa-toolbox icon"></span>Router
                         </button>
-                        <button class="button light jogbtn" id="laserToggleBtn" onclick="toggleMachineProfile('laser')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Switch to Laser profile: sends $32=1 (Laser mode ON) and $44=0 (disable homing cycle 1) immediately - no separate Save to Firmware needed.">
+                        <button class="button light jogbtn" id="laserToggleBtn" onclick="toggleMachineProfile('laser')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Pindah ke profil Laser: langsung mengirim $32=1 (mode Laser nyala) dan $44=0 (homing cycle 1 mati) - tidak perlu Simpan ke Firmware." data-i18n-title="ui:profile.laserTip">
                           <span class="fas fa-fw fa-bolt icon"></span>Laser
                         </button>
                       </td>
@@ -955,8 +953,8 @@
                          Grbl Settings tab. -->
                     <tr>
                       <td colspan="3" class="pt-2" style="text-align: center;">
-                        <span class="readonly-status-badge mr-2" id="hardLimitStatusBadge" title="Hard Limits ($21) - read-only, change this in Grbl Settings">Hard Limit: OFF</span>
-                        <span class="readonly-status-badge" id="homingStatusBadge" title="Homing ($22) - read-only, change this in Grbl Settings">Homing: OFF</span>
+                        <span class="readonly-status-badge mr-2" id="hardLimitStatusBadge" title="Hard Limit ($21) - hanya tampilan, ubah di Pengaturan Grbl" data-i18n-title="ui:profile.hardLimitTip">Hard Limit: OFF</span>
+                        <span class="readonly-status-badge" id="homingStatusBadge" title="Homing ($22) - hanya tampilan, ubah di Pengaturan Grbl" data-i18n-title="ui:profile.homingTip">Homing: OFF</span>
                       </td>
                     </tr>
 
@@ -1016,8 +1014,8 @@
                           <span class="fa-layers fa-fw">
                             <i class="fas fa-pen fg-darkBlue" data-fa-transform="shrink-2 down-8.5 left-6"></i>
                             <i class="fas fa-arrow-up fg-red" data-fa-transform="shrink-0.5 down-8.5 right-6"></i>
-                            <span class="fa-layers-text fg-darkBlue" data-fa-transform="shrink-10 up-12" style="font-weight:600">PEN</span>
-                            <span class="fa-layers-text fg-darkBlue" data-fa-transform="shrink-10 up-6" style="font-weight:600">UP</span>
+                            <span class="fa-layers-text fg-darkBlue" data-fa-transform="shrink-10 up-12" style="font-weight:600" data-i18n="ui:jog.pen">PENA</span>
+                            <span class="fa-layers-text fg-darkBlue" data-fa-transform="shrink-10 up-6" style="font-weight:600" data-i18n="ui:jog.penUp">NAIK</span>
                           </span>
                         </button>
                       </td>
@@ -1039,7 +1037,7 @@
                       </td>
 
                       <td class="p-0" style="vertical-align: middle; text-align: center;">
-                        <button class="button square m-0 bg-orange" id="stopJog" title="Cancel current jog move (sends GRBL/grblHAL real-time jog-cancel, 0x85) without a full E-Stop/reset" style="width: 55px; height: 55px; border-radius: 50%; border: none;">
+                        <button class="button square m-0 bg-orange" id="stopJog" title="Batalkan gerak jog (jog-cancel realtime 0x85) tanpa E-stop/reset" data-i18n-title="ui:jog.stopTip" style="width: 55px; height: 55px; border-radius: 50%; border: none;">
                           <span class="fa-layers fa-fw">
                             <i class="fas fa-stop fg-white" data-fa-transform="shrink-4"></i>
                           </span>
@@ -1112,8 +1110,8 @@
                           <span class="fa-layers fa-fw">
                             <i class="fas fa-pen fg-darkBlue" data-fa-transform="shrink-2 down-8.5 left-6"></i>
                             <i class="fas fa-arrow-down fg-green" data-fa-transform="shrink-0.5 down-8.5 right-6"></i>
-                            <span class="fa-layers-text fg-darkBlue" data-fa-transform="shrink-10 up-12" style="font-weight:600">PEN</span>
-                            <span class="fa-layers-text fg-darkBlue" data-fa-transform="shrink-10 up-6" style="font-weight:600">DOWN</span>
+                            <span class="fa-layers-text fg-darkBlue" data-fa-transform="shrink-10 up-12" style="font-weight:600" data-i18n="ui:jog.pen">PENA</span>
+                            <span class="fa-layers-text fg-darkBlue" data-fa-transform="shrink-10 up-6" style="font-weight:600" data-i18n="ui:jog.penDown">TURUN</span>
                           </span>
                         </button>
                       </td>
@@ -1129,7 +1127,7 @@
                             </span>
                           </button>
                           <ul class="d-menu context drop-shadow drop-bottom" data-role="dropdown">
-                            <li disabled><a href="#">Set A-Axis Increment</a></li>
+                            <li disabled><a href="#" data-i18n="ui:jog.aIncrement">Langkah sumbu A</a></li>
                             <li><a href="#" onclick="setADist('0.1')">0.1&deg;</a></li>
                             <li><a href="#" onclick="setADist('1')">1&deg;</a></li>
                             <li><a href="#" onclick="setADist('10')">10&deg;</a></li>
@@ -1180,7 +1178,7 @@
                       <td colspan="4">
                         <button class="button light jogbtn distbtn" id="distCONT" style="width: 100%; height: 30px; line-height: 30px;">
                           <span class=" fa-layers fa-fw">
-                            <span id="distCONTlabel" class="fa-layers-text fg-gray" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">CONTINUOUS JOG</span>
+                            <span id="distCONTlabel" class="fa-layers-text fg-gray" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;" data-i18n="ui:jog.continuous">JOG KONTINU</span>
                           </span>
                         </button>
                       </td>
@@ -1228,13 +1226,13 @@
                        same-size buttons in a row, no special wrapper needed
                        for ATC anymore. -->
                   <div id="atcTlsTczRow" style="border-top: 1px solid #22c55e; padding-top: 8px;" class="text-center mt-4">
-                    <button class="button light jogbtn mr-2" id="atcToggleBtn" onclick="toggleATC()" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Toggle Automatic Tool Change ($341): ON sends $341=3 (TOOL_CHANGE_MODE_AUTO), OFF sends $341=0 (TOOL_CHANGE_MODE_DISABLED).">
+                    <button class="button light jogbtn mr-2" id="atcToggleBtn" onclick="toggleATC()" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED)." data-i18n-title="ui:atc.atcTip">
                       <span class="fas fa-fw fa-exchange-alt icon" id="atcToggleIcon"></span>ATC
                     </button>
-                    <button class="button light jogbtn mr-2" onclick="sendGcode('$TLS')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set Toolsetter ($TLS): jog to your toolsetter first, then click - firmware captures the current X/Y/Z as the toolsetter reference for automatic tool change.">
+                    <button class="button light jogbtn mr-2" onclick="sendGcode('$TLS')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set toolsetter ($TLS): jog ke toolsetter dulu, lalu klik - firmware menyimpan X/Y/Z saat ini sebagai acuan toolsetter untuk ganti tool otomatis." data-i18n-title="ui:atc.tlsTip">
                       <span class="fas fa-fw fa-bullseye icon fg-orange"></span>TLS
                     </button>
-                    <button class="button light jogbtn" onclick="sendGcode('$TCZ')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set Safe Z ($TCZ): captures the current Z as this session's safe clearance height. Only works with Homing OFF ($22=0) and after $TLS has been run - the firmware will show an error in the log otherwise.">
+                    <button class="button light jogbtn" onclick="sendGcode('$TCZ')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set Z aman ($TCZ): menyimpan Z saat ini sebagai tinggi aman untuk sesi ini. Hanya bisa dengan Homing OFF ($22=0) dan setelah $TLS - kalau tidak, firmware menampilkan error di log." data-i18n-title="ui:atc.tczTip">
                       <span class="fas fa-fw fa-arrows-alt-v icon fg-orange"></span>TCZ
                     </button>
                   </div>
@@ -1249,10 +1247,10 @@
 
               <nav data-role="ribbonmenu">
                 <ul class="tabs-holder">
-                  <li><a href="#tab-three" id="gcodeviewertab" onclick="fixRenderSize();"><i class="mif-3d-rotation fa-fw fg-darkCobalt" id="3dviewicon"></i><span id="3dviewlabel"> 3D View</span></a></li>
-                  <li><a href="#tab-one" id="consoletab"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> Log / Serial Console</a></li>
-                  <li><a href="#tab-four" id="macrostab"><i class="fas fa-th fa-fw fg-darkOrange"></i> Macros</a></li>
-                  <li><a href="#tab-two" id="gcodeeditortab"><i class="far fa-fw fa-edit fg-darkLime"></i> GCODE Editor</a></li>
+                  <li><a href="#tab-three" id="gcodeviewertab" onclick="fixRenderSize();"><i class="mif-3d-rotation fa-fw fg-darkCobalt" id="3dviewicon"></i><span id="3dviewlabel" data-i18n="ui:tabs.view3d"> Tampilan 3D</span></a></li>
+                  <li><a href="#tab-one" id="consoletab"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> <span data-i18n="ui:tabs.console">Log / Konsol Serial</span></a></li>
+                  <li><a href="#tab-four" id="macrostab"><i class="fas fa-th fa-fw fg-darkOrange"></i> <span data-i18n="ui:tabs.macros">Macro</span></a></li>
+                  <li><a href="#tab-two" id="gcodeeditortab"><i class="far fa-fw fa-edit fg-darkLime"></i> <span data-i18n="ui:tabs.editor">Editor GCODE</span></a></li>
                 </ul>
 
                 <div class="content-holder">
@@ -1264,12 +1262,12 @@
                          column-flex sibling instead). -->
                     <div class="mt-2 mb-2">
                       <form class="inline-form" id="commandform" autocomplete="off">
-                        <input title="Tip: Press F6 anywhere on the CONTROL window to quickly jump to this input" data-prepend="&nbsp;<i class='fas fa-terminal'></i>" data-role="input" data-clear-button="false" data-role="input" id="command"
-                          type="text" autocomplete="on" class=" dark needs-connection" style="width: calc(100vw - 170px);" data-editable="true" placeholder="Enter GCODE/Serial commands here to send it to your machine" />
-                        <button id="sendCommand" class="button dark needs-connection" type="button" title="Execute command">
-                          <i class="fa fa-play" style="margin-right: 10px;"></i> Send
+                        <input title="Tip: tekan F6 di mana saja untuk langsung ke kolom ini" data-i18n-title="ui:console.tip" data-prepend="&nbsp;<i class='fas fa-terminal'></i>" data-role="input" data-clear-button="false" data-role="input" id="command"
+                          type="text" autocomplete="on" class=" dark needs-connection" style="width: calc(100vw - 170px);" data-editable="true" placeholder="Ketik perintah GCODE/serial di sini untuk dikirim ke mesin" data-i18n-placeholder="ui:console.placeholder" />
+                        <button id="sendCommand" class="button dark needs-connection" type="button" title="Kirim perintah" data-i18n-title="ui:console.sendTip">
+                          <i class="fa fa-play" style="margin-right: 10px;"></i> <span data-i18n="ui:console.send">Kirim</span>
                         </button>
-                        <button class="button dark emptylog" type="button" onclick="$('#console').empty();" title="Clear the Log screen">
+                        <button class="button dark emptylog" type="button" onclick="$('#console').empty();" title="Bersihkan layar log" data-i18n-title="ui:console.clearTip">
                           <i class="fa fa-trash"></i>
                         </button>
                       </form>
@@ -1280,16 +1278,16 @@
 
                     <div class="fixed-bottom m-3 mb-9">
                       <!-- <form class="inline-form"> -->
-                      <button title="Update the 3D View with the edited GCODE" class="button success" onclick="parseGcodeInWebWorker(editor.getValue())"><i class="mif-3d-rotation fa-fw"></i> Update 3D View</button>&nbsp;
-                      <button title="Save GCODE to file" class="button primary" onclick="saveGcode();"><i class="fa fa-save icon"></i></button>&nbsp;
-                      <button title="Find and Replace" class="button dark" onclick="editor.execCommand('replace')"><i class="fas fa-search"></i> Find/Replace</button>&nbsp;
-                      <button title="Select All" class="button dark" onclick="editor.execCommand('selectall')"><i class="far fa-check-square"></i> Select All</button>&nbsp;
-                      <button title="Undo" class="button dark" onclick="editor.execCommand('undo')"><i class="fas fa-undo"></i> Undo</button>&nbsp;
-                      <button title="Redo" class="button dark" onclick="editor.execCommand('redo')"><i class="fas fa-redo"></i> Redo</button>&nbsp;
-                      <button title="Go to End" class="button dark" onclick="editor.execCommand('gotoend')"><i class="fas fa-chevron-down"></i></button>&nbsp;
-                      <button title="Go to Start" class="button dark" onclick="editor.execCommand('gotostart')"><i class="fas fa-chevron-up"></i></button>&nbsp;
-                      <button title="Clear Editor" class="button dark" onclick="editor.execCommand('selectall'); editor.execCommand('del'); parseGcodeInWebWorker(editor.getValue()); loadedFileName = ''; setWindowTitle()"><i class="fas fa-eraser"></i>
-                        Clear</button>&nbsp;
+                      <button title="Perbarui Tampilan 3D dengan GCODE yang diedit" data-i18n-title="ui:editor.updateTip" class="button success" onclick="parseGcodeInWebWorker(editor.getValue())"><i class="mif-3d-rotation fa-fw"></i> <span data-i18n="ui:editor.update">Perbarui 3D</span></button>&nbsp;
+                      <button title="Simpan GCODE ke file" data-i18n-title="ui:editor.saveTip" class="button primary" onclick="saveGcode();"><i class="fa fa-save icon"></i></button>&nbsp;
+                      <button title="Cari dan ganti" data-i18n-title="ui:editor.findTip" class="button dark" onclick="editor.execCommand('replace')"><i class="fas fa-search"></i> <span data-i18n="ui:editor.find">Cari/Ganti</span></button>&nbsp;
+                      <button title="Pilih semua" data-i18n-title="ui:editor.selectAllTip" class="button dark" onclick="editor.execCommand('selectall')"><i class="far fa-check-square"></i> <span data-i18n="ui:editor.selectAll">Pilih Semua</span></button>&nbsp;
+                      <button title="Urungkan" data-i18n-title="ui:editor.undoTip" class="button dark" onclick="editor.execCommand('undo')"><i class="fas fa-undo"></i> <span data-i18n="ui:editor.undo">Urungkan</span></button>&nbsp;
+                      <button title="Ulangi" data-i18n-title="ui:editor.redoTip" class="button dark" onclick="editor.execCommand('redo')"><i class="fas fa-redo"></i> <span data-i18n="ui:editor.redo">Ulangi</span></button>&nbsp;
+                      <button title="Ke akhir" data-i18n-title="ui:editor.endTip" class="button dark" onclick="editor.execCommand('gotoend')"><i class="fas fa-chevron-down"></i></button>&nbsp;
+                      <button title="Ke awal" data-i18n-title="ui:editor.startTip" class="button dark" onclick="editor.execCommand('gotostart')"><i class="fas fa-chevron-up"></i></button>&nbsp;
+                      <button title="Kosongkan editor" data-i18n-title="ui:editor.clearTip" class="button dark" onclick="editor.execCommand('selectall'); editor.execCommand('del'); parseGcodeInWebWorker(editor.getValue()); loadedFileName = ''; setWindowTitle()"><i class="fas fa-eraser"></i>
+                        <span data-i18n="ui:editor.clear">Kosongkan</span></button>&nbsp;
                       <!-- </form> -->
                     </div>
                   </div>
@@ -1310,9 +1308,9 @@
                     <div class="fixed-bottom m-3 mb-9">
                       <button class="button dark" onclick="simSpeed();"><span class="icon"><span class="fas fa-tachometer-alt"></span></span><span class="caption"><span id="simspeedval">1</span>x</span>
                       </button>
-                      <button id="runSimBtn" title="Run simulation" class="button dark drop-shadow" onclick="sim(0)"><i class="fas fa-fighter-jet"></i> Simulate</button>&nbsp;
-                      <button id="stopSimBtn" style="display: none;" title="Stop Sim" class="button dark drop-shadow" onclick="simstop()"><i class="fas fa-stop"></i> Stop Sim</button>&nbsp;
-                      <button id="resetViewBtn" title="Resets camera angle and zoom" class="button dark drop-shadow" onclick="resetView(object)"><i class="fas fa-stop"></i> Reset View</button>&nbsp;
+                      <button id="runSimBtn" title="Jalankan simulasi" data-i18n-title="ui:view.simTip" class="button dark drop-shadow" onclick="sim(0)"><i class="fas fa-fighter-jet"></i> <span data-i18n="ui:view.sim">Simulasi</span></button>&nbsp;
+                      <button id="stopSimBtn" style="display: none;" title="Hentikan simulasi" data-i18n-title="ui:view.stopSimTip" class="button dark drop-shadow" onclick="simstop()"><i class="fas fa-stop"></i> <span data-i18n="ui:view.stopSim">Hentikan Sim</span></button>&nbsp;
+                      <button id="resetViewBtn" title="Kembalikan sudut kamera dan zoom" data-i18n-title="ui:view.resetTip" class="button dark drop-shadow" onclick="resetView(object)"><i class="fas fa-stop"></i> <span data-i18n="ui:view.reset">Reset Tampilan</span></button>&nbsp;
                     </div>
                     <div id="conetext" style="position:absolute;top:0px;left:0px; padding: 0px; display:none; z-index:100;"></div>
 
@@ -1335,7 +1333,7 @@
         </div>
 
         <div id="updatePanel" style="display: none;">
-          <div id="updateconsole">Click "Download Updates" above</div>
+          <div id="updateconsole" data-i18n="ui:update.console">Klik "Download Updates" di atas</div>
         </div>
         <div id="troubleshootingPanel" style="display: none;">
           <div class="grid p-0 m-0">
@@ -1343,19 +1341,19 @@
               <div class="cell p-0 m-0">
                 <div class="card">
                   <div class="card-header p-1 m-0">
-                    <i class="fas fa-fw fa-bolt"></i>&nbsp;Inputs / Endstops
+                    <i class="fas fa-fw fa-bolt"></i>&nbsp;<span data-i18n="ui:trouble.inputs">Input / Endstop</span>
                   </div>
                   <div class="card-content">
                     <table class="table striped compact">
                       <thead>
                         <tr>
                           <th style="width: 40%;">PIN</th>
-                          <th style="width: 60%;">Status</th>
+                          <th style="width: 60%;" data-i18n="ui:trouble.status">Status</th>
                         </tr>
                       </thead>
                       <tbody>
                         <tr>
-                          <td class="pt-1 mt-1 mb-1 pb-0 pt-0" colspan="2">Manually activate inputs you want to test</td>
+                          <td class="pt-1 mt-1 mb-1 pb-0 pt-0" colspan="2" data-i18n="ui:trouble.inputsHint">Aktifkan secara manual input yang ingin diuji</td>
                         </tr>
                         <tr>
                           <td class="pt-1 mt-0 pb-0 pt-0">X-Limit</td>
@@ -1382,11 +1380,11 @@
                           <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus estoppin">NOCOMM</span></td>
                         </tr>
                         <tr id="inputRowDoor">
-                          <td class="pt-1 mt-0 pb-0 pt-0">Door Sensor</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.door">Sensor Pintu</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus doorpin">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Buttons</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.buttons">Tombol</td>
                           <td class="pt-1 mt-0 pb-0 pt-0">
                             <span class="tally alert pinstatus startpin">NOCOMM</span>
                             <span class="tally alert pinstatus holdpin">NOCOMM</span>
@@ -1400,26 +1398,26 @@
 
                 <div class="card" id="powerSettingsCard">
                   <div class="card-header p-1 m-0">
-                    <i class="fas fa-fw fa-power-off"></i>&nbsp;Power Settings
+                    <i class="fas fa-fw fa-power-off"></i>&nbsp;<span data-i18n="ui:trouble.power">Pengaturan Daya</span>
                   </div>
                   <div class="card-content">
                     <table class="table striped compact">
                       <thead>
                         <tr>
-                          <th style="width: 70%;">Setting</th>
-                          <th style="width: 30%;">Status</th>
+                          <th style="width: 70%;" data-i18n="ui:trouble.setting">Pengaturan</th>
+                          <th style="width: 30%;" data-i18n="ui:trouble.status2">Status</th>
                         </tr>
                       </thead>
                       <tbody>
                         <tr>
-                          <td class="pt-1 mt-1 mb-1 pb-0 pt-0" colspan="2">We recommend USB Selective Suspend be Disabled to avoid USB issues</td>
+                          <td class="pt-1 mt-1 mb-1 pb-0 pt-0" colspan="2" data-i18n="ui:trouble.usbHint">Disarankan USB Selective Suspend dimatikan agar koneksi USB tidak terputus</td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">USB Selective Suspend on AC Power</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.usbAc">USB Selective Suspend saat pakai adaptor</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert powerstatus" id="selectivesuspendAC">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">USB Selective Suspend on Battery Power</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.usbDc">USB Selective Suspend saat pakai baterai</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert powerstatus" id="selectivesuspendDC">NOCOMM</span></td>
                         </tr>
 
@@ -1520,39 +1518,39 @@
 
                 <div class="card">
                   <div class="card-header p-1 m-0">
-                    <i class="fas fa-fw fa-tty"></i>&nbsp;Communications
+                    <i class="fas fa-fw fa-tty"></i>&nbsp;<span data-i18n="ui:trouble.comms">Komunikasi</span>
                   </div>
                   <div class="card-content" style="min-height: 90px; overflow-x: auto;">
                     <table class="table striped compact">
                       <thead>
                         <tr>
-                          <th style="width: 40%;">Value</th>
-                          <th style="width: 60%;">Status</th>
+                          <th style="width: 40%;" data-i18n="ui:trouble.value">Item</th>
+                          <th style="width: 60%;" data-i18n="ui:trouble.status">Status</th>
                         </tr>
                       </thead>
                       <tbody>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Installed Version</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.installed">Versi terpasang</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span id="driverver">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Backend Queue Blocked</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.blocked">Antrean backend tertahan</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span id="commblocked">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Connection Status</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.connection">Status koneksi</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span id="commstatus">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Connected To</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.connectedTo">Terhubung ke</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span id="activeportstatus">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Serial Queue</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.serialQueue">Antrean serial</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span id="drvqueue">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Websocket Status</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.websocket">Status websocket</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span id="websocketstatus">NOCOMM</span></td>
                         </tr>
                         <tr>
@@ -1560,18 +1558,18 @@
                           <td class="pt-1 mt-0 pb-0 pt-0"><span id="firmwareversionstatus">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Electron Version</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.electron">Versi Electron</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span id="electronversionspecs">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Computer</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" data-i18n="ui:trouble.computer">Komputer</td>
                           <td class="pt-1 mt-0 pb-0 pt-0">
                             <b>Motherboard:</b> <span id="mobospecs">NOCOMM</span><br>
                             <b>CPU:</b> <span id="cpuspecs">NOCOMM</span><br>
                             <b>GPU:</b> <span id="gpuspecs">NOCOMM</span><br>
-                            <b>Memory:</b> <span id="memoryspecs">NOCOMM</span><br>
+                            <b data-i18n="ui:trouble.memory">Memori:</b> <span id="memoryspecs">NOCOMM</span><br>
                             <b>OS:</b> <span id="osspecs">NOCOMM</span><br>
-                            <b>Network:</b> <span id="ipspecs">NOCOMM</span><br>
+                            <b data-i18n="ui:trouble.network">Jaringan:</b> <span id="ipspecs">NOCOMM</span><br>
                           </td>
                         </tr>
 
@@ -1585,20 +1583,20 @@
                 <!-- D1: GPL-3.0 attribution and the source code (links: socket openAboutLink, fixed URLs in index.js) -->
                 <div class="card" id="aboutCard">
                   <div class="card-header  p-1 m-0">
-                    <i class="fas fa-fw fa-info-circle"></i>&nbsp;Tentang
+                    <i class="fas fa-fw fa-info-circle"></i>&nbsp;<span data-i18n="ui:about.title">Tentang</span>
                   </div>
                   <div class="card-content p-2">
                     <b>Urban Creator CONTROL</b> <span id="aboutVersion"></span><br>
-                    Berbasis OpenBuilds CONTROL (GPL-3.0)<br>
-                    <small>Perangkat lunak bebas di bawah GNU GPL versi 3: boleh dipakai, dipelajari, diubah dan dibagikan; versi turunannya wajib tetap GPL-3.0 beserta kode sumbernya. Bagian asli &copy; OpenBuilds dan para kontributornya.</small><br>
-                    Kode sumber: <a href="#" onclick="socket.emit('openAboutLink', 'source'); return false;" title="Buka di browser">github.com/adebagus/urban-creator-control</a>
-                    &middot; <a href="#" onclick="socket.emit('openAboutLink', 'license'); return false;" title="Buka di browser">Lisensi (GPL-3.0)</a>
+                    <span data-i18n="ui:about.basedOn">Berbasis OpenBuilds CONTROL (GPL-3.0)</span><br>
+                    <small data-i18n-html="ui:about.gpl_html">Perangkat lunak bebas di bawah GNU GPL versi 3: boleh dipakai, dipelajari, diubah dan dibagikan; versi turunannya wajib tetap GPL-3.0 beserta kode sumbernya. Bagian asli &copy; OpenBuilds dan para kontributornya.</small><br>
+                    <span data-i18n="ui:about.source">Kode sumber:</span> <a href="#" onclick="socket.emit('openAboutLink', 'source'); return false;" title="Buka di browser" data-i18n-title="ui:about.openTip">github.com/adebagus/urban-creator-control</a>
+                    &middot; <a href="#" onclick="socket.emit('openAboutLink', 'license'); return false;" title="Buka di browser" data-i18n-title="ui:about.openTip" data-i18n="ui:about.license">Lisensi (GPL-3.0)</a>
                   </div>
                 </div>
 
                 <div class="card">
                   <div class="card-header  p-1 m-0">
-                    <i class="fas fa-fw fa-history"></i>&nbsp;Changelog
+                    <i class="fas fa-fw fa-history"></i>&nbsp;<span data-i18n="ui:trouble.changelog">Changelog</span>
                   </div>
                   <div class="card-content" style="height: calc(100vh - 680px); min-height: 120px; overflow-x: auto;">
                     <div id="changelog" class="text-small"></div>
@@ -1616,7 +1614,7 @@
             <div class="cell-3">
               <div>
                 <span class="badge inline bg-openbuilds fg-white" style="width: 100%;">
-                  <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
+                  <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Berkedip merah saat mesin dalam ALARM - klik Buka Kunci" data-i18n-title="ui:estop.bellTip">
                     <i id="navbell" class="fas fa-bell fg-red" style="display: none;"></i>
                     <i class="far fa-bell"></i>
                   </span>
@@ -1626,17 +1624,17 @@
             </div>
             <div class="cell-3">
               <div>
-                <span class="badge inline bg-openbuilds fg-white" id="connectStatus" style="width: 100%;">Not Connected</span>
+                <span class="badge inline bg-openbuilds fg-white" id="connectStatus" style="width: 100%;" data-i18n="ui:status.portNot">Port: Tidak terhubung</span>
               </div>
             </div>
             <div class="cell-3">
               <div>
-                <span class="badge inline bg-openbuilds fg-white" id="runStatus" style="width: 100%;">Not Connected</span>
+                <span class="badge inline bg-openbuilds fg-white" id="runStatus" style="width: 100%;" data-i18n="ui:status.controllerNot">Controller: Tidak terhubung</span>
               </div>
             </div>
             <div class="cell-3">
               <div>
-                <span class="badge inline bg-openbuilds fg-white" id="gcodesent" style="width: 100%;">Job Queue: 0</span>
+                <span class="badge inline bg-openbuilds fg-white" id="gcodesent" style="width: 100%;" data-i18n="ui:status.queueZero">Antrean job: 0</span>
               </div>
             </div>
           </div>
@@ -1652,9 +1650,9 @@
     <!-- Simulator Context Menu -->
     <ul class="d-menu context drop-shadow" id="editorContextMenu" data-role="dropdown" data-toggle-element="#context_toggle">
       <span id="dropdowncontent">
-        <li onclick="startFromHere(editor.getSelectionRange().start.row + 1);"><a href="#"><i class='fas fa-fw fa-route icon'></i> Recover job from Line: <span class="linenumber"></span></a></li>
+        <li onclick="startFromHere(editor.getSelectionRange().start.row + 1);"><a href="#"><i class='fas fa-fw fa-route icon'></i> <span data-i18n="ui:editor.recoverFrom">Lanjutkan job dari baris: </span><span class="linenumber"></span></a></li>
         <li class="divider"></li>
-        <li onclick="runSimFrom(editor.getSelectionRange().start.row + 1, false);"><a href="#"><i class="fas fa-fighter-jet icon"></i> Simulate from line <span class="linenumber"></span></a></li>
+        <li onclick="runSimFrom(editor.getSelectionRange().start.row + 1, false);"><a href="#"><i class="fas fa-fighter-jet icon"></i> <span data-i18n="ui:editor.simFrom">Simulasikan dari baris </span><span class="linenumber"></span></a></li>
       </span>
     </ul>
     <!--  -->
@@ -1668,28 +1666,28 @@
     <div id="hiddendivs" style="display:none;">
 
       <div class="dialog dark" id="downloadUpdate" data-role="dialog" data-overlay-click-close="false" data-to-top="true">
-        <div class="dialog-title">Update Ready</div>
+        <div class="dialog-title" data-i18n="ui:update.title">Update siap</div>
         <div class="dialog-content">
-          Urban Creator CONTROL v<span id="availVersion">1.0.100</span> has finished downloading and is ready to be installed!<br>
-          <small>Note that proceeding will:
+          Urban Creator CONTROL v<span id="availVersion">1.0.100</span> <span data-i18n="ui:update.ready">selesai diunduh dan siap dipasang!</span><br>
+          <small><span data-i18n="ui:update.note">Jika dilanjutkan, aplikasi akan:</span>
             <ul>
-              <li>Stop any running jobs</li>
-              <li>Shut down this instance of Urban Creator CONTROL</li>
-              <li>Launch the installer for the new version</li>
+              <li data-i18n="ui:update.stopJobs">Menghentikan job yang sedang berjalan</li>
+              <li data-i18n="ui:update.shutdown">Menutup Urban Creator CONTROL ini</li>
+              <li data-i18n="ui:update.launch">Menjalankan installer versi baru</li>
             </ul>
           </small>
-          <small>You may want to wait until your machine is idle, and it it's a convenient time for you to do this, before continuing</small>
+          <small data-i18n="ui:update.wait">Sebaiknya tunggu sampai mesin diam dan waktunya tepat sebelum melanjutkan</small>
           <p id="changelogupdate" class="text-small"></p>
-          This release has already been downloaded <span id="releaseStats">several</span> times since its release on <span id="releaseDate"></span>
+          <span data-i18n-html="ui:update.stats_html">Rilis ini sudah diunduh <span id="releaseStats">beberapa</span> kali sejak dirilis pada <span id="releaseDate"></span></span>
         </div>
         <div class="dialog-actions ">
-          <button class="button js-dialog-close">Not right now</button>
-          <button class="button success js-dialog-close" onclick="socket.emit('applyUpdate', true)">OK, Proceed with Update</button>
+          <button class="button js-dialog-close" data-i18n="ui:update.later">Nanti saja</button>
+          <button class="button success js-dialog-close" onclick="socket.emit('applyUpdate', true)" data-i18n="ui:update.proceed">OK, lanjutkan update</button>
         </div>
       </div>
 
       <div class="dialog dark" data-overlay-click-close="false" data-role="dialog" data-to-top="true" id="jogWidgetDialog">
-        <div class="dialog-title"><i class="fas fa-mobile-alt"></i> Jog Widget</div>
+        <div class="dialog-title"><i class="fas fa-mobile-alt"></i> <span data-i18n="ui:jogWidget.title">Widget Jog</span></div>
         <div class="dialog-content" style="max-height: calc(100vh - 200px);overflow-y: auto; overflow-x: hidden;">
           <div class="row">
             <div class="cell-4">
@@ -1699,8 +1697,7 @@
               <div class="row">
                 <div class="cell">
                   <center>
-                    <small>You can use your mobile device as an handheld Jog interface. To get started, open a web-browser on your Mobile device and navigate to <br></small><span id="jogip">http://0.0.0.0:3000/jog.html<span><br><small> or scan the QR
-                          Code below</small>
+                    <small data-i18n-html="ui:jogWidget.intro_html">HP atau tablet bisa dipakai sebagai remote jog. Buka browser di HP (satu jaringan dengan komputer ini) lalu buka alamat<br></small><span id="jogip">http://0.0.0.0:3000/jog.html<span><br><small data-i18n="ui:jogWidget.qr"> atau pindai kode QR di bawah</small>
                   </center>
                   <hr class='thin bg-gray'>
                 </div>
@@ -1716,7 +1713,7 @@
           </div>
         </div>
         <div class="dialog-actions ">
-          <button class="button js-dialog-close">Close</button>
+          <button class="button js-dialog-close" data-i18n="ui:common.close">Tutup</button>
         </div>
       </div>
 
@@ -1978,7 +1975,7 @@
 
       <!-- job completion confirmation -->
       <div class="dialog dark" id="completeMsgModal" data-role="dialog" data-overlay-click-close="false">
-        <div class="dialog-title"><i class='far fa-check-square'></i> Completed</div>
+        <div class="dialog-title"><i class='far fa-check-square'></i> <span data-i18n="ui:common.completed">Selesai</span></div>
         <div class="dialog-content" id="completeMsgDiv">
         </div>
         <div class="dialog-actions ">
@@ -1991,16 +1988,16 @@
 
       <!-- Saving Grbl Parameters Progress -->
       <div class="dialog dark" data-role="dialog" id="savingGrblSettingsProgress" data-role="dialog" data-overlay-click-close="false" data-close-button="false" data-width="600">
-        <div class="dialog-title"><i class="fas fa-microchip"></i> Saving Grbl Settings</div>
+        <div class="dialog-title"><i class="fas fa-microchip"></i> <span data-i18n="ui:settings.saving">Menyimpan Pengaturan Grbl</span></div>
         <div class="dialog-content">
 
-          Writing changed parameters to controller's onboard memory:<p>
+          <span data-i18n="ui:settings.writing">Menulis parameter yang berubah ke memori controller:</span><p>
 
             <table class="table striped compact">
               <thead>
                 <tr>
                   <th>Parameter</th>
-                  <th>New Value</th>
+                  <th data-i18n="ui:settings.newValue">Nilai baru</th>
                 </tr>
               </thead>
               <tbody>
@@ -2015,7 +2012,7 @@
 
         </div>
         <div class="dialog-actions ">
-          <button class="button" disabled>please wait...</button>
+          <button class="button" disabled data-i18n="ui:common.wait">harap tunggu...</button>
 
         </div>
       </div>
@@ -2040,6 +2037,8 @@
   <script type="text/javascript" src="lib/jquery/jquery-input-history.min.js"></script>
 
   <!-- Theme  -->
+  <!-- C9: before every script that shows text (theme.js sets its caption at load) -->
+  <script type="text/javascript" src="js/i18n.js"></script>
   <script type="text/javascript" src="js/theme.js"></script>
 
   <script type="text/javascript" src="js/diagnostics.js"></script>
@@ -2082,7 +2081,6 @@
   <script type="text/javascript" src="js/grbl-settings-templates.js"></script>
   <script type="text/javascript" src="js/grbl-settings-enum.js"></script>
   <script type="text/javascript" src="js/grbl-settings.js"></script>
-  <script type="text/javascript" src="js/i18n.js"></script>
   <script type="text/javascript" src="js/illustrations.js"></script>
   <script type="text/javascript" src="js/mythos.js"></script>
   <script type="text/javascript" src="js/pin-indicators.js"></script>

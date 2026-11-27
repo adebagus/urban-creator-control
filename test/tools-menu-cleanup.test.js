@@ -20,7 +20,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g,
 const HTML = read('app/index.html');
 
 function wizardsMenu() {
-  const start = HTML.indexOf('<span class="caption">Wizards<br>& Tools</span>');
+  const start = HTML.indexOf('data-i18n-html="ui:wizards.caption"'); // C9: "Wizard & Alat" / "Wizards & Tools"
   assert.notEqual(start, -1);
   return HTML.slice(start, HTML.indexOf('</ul>', start));
 }
@@ -29,10 +29,10 @@ test('menu: no USB flashdrive prep, no OpenBuilds flashing tool; a flash.urbancr
   const menu = wizardsMenu();
   assert.ok(!/Prepare USB Flashdrive/i.test(menu));
   assert.ok(!/openFlashingTool|populateFlashDrivePrepForm/.test(HTML));
-  assert.match(menu, /<li onclick="socket\.emit\('openFlasher', true\);"[^>]*><a href="#"><i class="fas fa-microchip fa-fw"><\/i> Flash Firmware UC-100 \(flash\.urbancreator\.id\)/);
-  // the rest of the menu is untouched
-  for (const item of ['Surfacing / Flattening Wizard', 'Mobile Jog Widget', 'Calibrate X-Axes Steps/mm', 'Customize Keyboard Shortcuts', 'Job Log', 'Start from Line']) {
-    assert.ok(menu.includes(item), item);
+  assert.match(menu, /<li onclick="socket\.emit\('openFlasher', true\);"[^>]*><a href="#"><i class="fas fa-microchip fa-fw"><\/i> <span data-i18n="ui:wizards\.flash">Flash Firmware UC-100 \(flash\.urbancreator\.id\)/);
+  // the rest of the menu is untouched (C9: its texts by key)
+  for (const key of ['surfacing', 'mobileJog', 'calX', 'keyboard', 'jobLog', 'fromLine']) {
+    assert.ok(menu.includes('data-i18n="ui:wizards.' + key + '"'), key);
   }
 });
 

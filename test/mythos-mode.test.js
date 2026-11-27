@@ -215,8 +215,9 @@ test('C7: index.html - the new rows, the A label, and the A controls carry .a-ax
 
 test('C7: websocket.js - Pn:A lights the Y2 row, Pn:R the E-stop row; Troubleshooting uses the label, as text', () => {
   const ws = read('app/js/websocket.js');
-  assert.match(ws, /case 'A':\s*\n\s*\$\('\.y2pin'\)\.removeClass\('success'\)\.addClass\('alert'\)\.html\('TRIGGERED'\)/);
-  assert.match(ws, /case 'R':[\s\S]{0,200}\$\('\.estoppin'\)\.removeClass\('success'\)\.addClass\('alert'\)\.html\('TRIGGERED'\)/);
+  // C9: the badge text comes from app/i18n/ui.<lang>.json
+  assert.match(ws, /case 'A':\s*\n\s*\$\('\.y2pin'\)\.removeClass\('success'\)\.addClass\('alert'\)\.html\(t\('ui:pin\.triggered'\)\)/);
+  assert.match(ws, /case 'R':[\s\S]{0,200}\$\('\.estoppin'\)\.removeClass\('success'\)\.addClass\('alert'\)\.html\(t\('ui:pin\.triggered'\)\)/);
   assert.match(ws, /\$\("#firmwareversionstatus"\)\.text\(firmwareStatusLabel\(status\.machine\.firmware\)\)/);
   assert.match(ws, /applyMythosMode\(status\)/);
 });
