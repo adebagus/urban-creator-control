@@ -14,9 +14,23 @@ const EN = /\b(the|and|to|of|is|your|you|click|please|this|that|with|for|from|no
 // tokens that are the same in both languages (and must stay English: G-code, $ settings, units, axis names)
 const NEUTRAL = /^[\s\d.,:;\-+*/%()[\]{}<>=#$&|!?'"`~^_@]*$|^(X|Y|Z|A|XYZ|Y2|mm|in|deg|rpm|G\d+|M\d+|\$\w+|ok|ATC|TLS|TCZ|PROBE|E-STOP|RESET|GCODE|G-CODE|USB|COM\d+|NOCOMM|v[\d.]+)$/i;
 
+// texts that already come from app/i18n/*.id.json (the HTML carries their Indonesian default)
+const norm = (x) => x.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const I18N_TEXTS = new Set();
+(function collect(o) {
+  for (const v of Object.values(o)) {
+    if (typeof v === 'string') {
+      I18N_TEXTS.add(norm(v));
+      for (const part of v.split(/<br>/)) I18N_TEXTS.add(norm(part));
+    } else if (v && typeof v === 'object') collect(v);
+  }
+})(fs.readdirSync(path.join(repo, 'app/i18n')).filter((x) => x.endsWith('.id.json'))
+  .map((x) => JSON.parse(fs.readFileSync(path.join(repo, 'app/i18n', x), 'utf8'))));
+
 function classify(s) {
   const t = s.replace(/\$\{[^}]*\}/g, ' ').replace(/&[a-z]+;/g, ' ').trim();
   if (!t || NEUTRAL.test(t) || t.length < 2) return 'neutral';
+  if (I18N_TEXTS.has(norm(s)) || /^(ui|wizards):[\w.]+$/.test(t)) return 'i18n';
   const id = ID.test(t), en = EN.test(t);
   if (id && !en) return 'id';
   if (en && !id) return 'en';
@@ -75,7 +89,7 @@ for (const f of jsFiles) {
 
 const summary = {};
 for (const it of items) {
-  const s = summary[it.file] = summary[it.file] || { id: 0, en: 0, mixed: 0, unknown: 0, neutral: 0 };
+  const s = summary[it.file] = summary[it.file] || { id: 0, en: 0, mixed: 0, unknown: 0, neutral: 0, i18n: 0 };
   s[it.lang]++;
 }
 if (out.endsWith('.md')) {
@@ -97,7 +111,7 @@ if (out.endsWith('.md')) {
 } else {
   fs.writeFileSync(out, JSON.stringify({ summary, items }, null, 1));
 }
-const tot = { id: 0, en: 0, mixed: 0, unknown: 0, neutral: 0 };
+const tot = { id: 0, en: 0, mixed: 0, unknown: 0, neutral: 0, i18n: 0 };
 for (const s of Object.values(summary)) for (const k in tot) tot[k] += s[k];
 console.log('TOTAL', JSON.stringify(tot));
 for (const [f, s] of Object.entries(summary).sort((a, b) => (b[1].en + b[1].id + b[1].mixed) - (a[1].en + a[1].id + a[1].mixed))) {

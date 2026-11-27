@@ -5,31 +5,31 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 | File | en | id | mixed | ? |
 |---|---|---|---|---|
 | app/js/grbl-settings-templates.js | 106 | 10 | 16 | 96 |
-| app/index.html | 84 | 89 | 36 | 180 |
 | index.js | 29 | 3 | 7 | 2 |
-| app/js/keyboard.js | 31 | 0 | 0 | 2 |
+| app/js/keyboard.js | 30 | 0 | 0 | 2 |
 | app/jog/index.html | 25 | 0 | 0 | 10 |
 | app/js/websocket.js | 18 | 0 | 0 | 13 |
 | app/wizards/calibration/calibrate-servo.js | 17 | 0 | 0 | 4 |
 | app/js/macros.js | 15 | 0 | 0 | 27 |
-| app/js/grbl-settings.js | 12 | 1 | 0 | 11 |
+| app/js/grbl-settings.js | 12 | 1 | 0 | 9 |
 | app/js/main.js | 12 | 0 | 0 | 5 |
+| app/index.html | 9 | 13 | 2 | 55 |
 | app/wizards/calibration/calibrate.js | 11 | 1 | 0 | 22 |
 | app/wizards/surfacing/surfacing.js | 10 | 0 | 0 | 18 |
 | app/wizards/resume/resume.js | 3 | 2 | 5 | 0 |
 | app/js/updates.js | 6 | 0 | 0 | 1 |
 | app/js/jog.js | 4 | 0 | 0 | 0 |
-| app/wizards/jobstats/jobstats.js | 4 | 0 | 0 | 3 |
 | app/js/mobilejog.js | 3 | 0 | 0 | 1 |
 | app/js/viewer.js | 3 | 0 | 0 | 0 |
+| app/wizards/jobstats/jobstats.js | 3 | 0 | 0 | 3 |
 | app/js/grbl-settings-enum.js | 2 | 0 | 0 | 1 |
 | app/js/check-size.js | 0 | 0 | 1 | 0 |
 | app/js/pin-indicators.js | 1 | 0 | 0 | 2 |
 | app/js/toolchange.js | 1 | 0 | 0 | 0 |
-| app/wizards/probe/probev2.js | 1 | 0 | 0 | 3 |
 | app/upload.html | 0 | 0 | 0 | 1 |
 | app/js/settings-help.js | 0 | 0 | 0 | 8 |
 | app/js/widget.js | 0 | 0 | 0 | 1 |
+| app/wizards/probe/probev2.js | 0 | 0 | 0 | 3 |
 
 ## app/js/grbl-settings-templates.js
 
@@ -262,398 +262,6 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `unknown` L320 (tpl): Calc
 - `unknown` L321 (tpl): Steps
 
-## app/index.html
-
-- `unknown` L5 (text): Urban Creator CONTROL
-- `unknown` L37 (text): Urban Creator CONTROL
-- `id` L49 (text): Kontrol Mesin
-- `unknown` L50 (text): Pengaturan
-- `unknown` L50 (text): Grbl
-- `unknown` L51 (text): Pengaturan FluidNC
-- `unknown` L52 (text): Troubleshooting
-- `id` L67 (text): Simpan
-- `mixed` L67 (text): ke Firmware
-- `unknown` L74 (text): Backup
-- `unknown` L74 (text): Pengaturan
-- `unknown` L91 (text): Pulihkan
-- `unknown` L91 (text): Backup
-- `mixed` L98 (text): Pulihkan dari file backup
-- `unknown` L107 (text): Pengaturan Grbl
-- `unknown` L115 (text): Restart
-- `id` L121 (text): Buka Kunci
-- `unknown` L127 (text): Muat ulang
-- `unknown` L131 (text): Grbl
-- `en` L139 (text): Reset&nbsp;Pengaturan
-- `en` L145 (text): Reset&nbsp;WCO
-- `en` L151 (text): Reset&nbsp;EEPROM
-- `mixed` L154 (text): Reset ke Bawaan Firmware
-- `id` L164 (text): Buka
-- `unknown` L164 (text): Kunci
-- `en` L173 (text): Abort
-- `unknown` L217 (text): Restart
-- `id` L223 (text): Buka Kunci
-- `unknown` L233 (text): Grbl
-- `en` L241 (text): Reset&nbsp;Pengaturan
-- `en` L247 (text): Reset&nbsp;WCO
-- `en` L253 (text): Reset&nbsp;EEPROM
-- `mixed` L256 (text): Reset ke Bawaan Firmware
-- `id` L266 (text): Buka
-- `unknown` L266 (text): Kunci
-- `en` L275 (text): Abort
-- `unknown` L291 (text): Urban Creator
-- `unknown` L293 (text): Kunjungi
-- `id` L299 (text): Menunggu USB
-- `unknown` L302 (text): Hubungkan
-- `unknown` L303 (text): Putuskan
-- `unknown` L304 (text): Flashing: harap tunggu...
-- `unknown` L305 (text): Pindai Jaringan
-- `unknown` L313 (text): Restart Grbl
-- `id` L321 (text): Koneksi Mesin
-- `id` L331 (text): Buka
-- `id` L334 (text): Buka GCODE
-- `mixed` L334 (text): dari file (*.gcode, *.gc, *.tap, *.nc,
-- `unknown` L334 (text): *.cnc)
-- `unknown` L338 (text): Lightburn
-- `unknown` L339 (text): Vectric
-- `id` L350 (text): Buka
-- `id` L353 (text): Buka GCODE
-- `mixed` L353 (text): dari file (*.gcode, *.gc, *.tap, *.nc, *.cnc)
-- `unknown` L356 (text): Lightburn
-- `unknown` L357 (text): Vectric
-- `en` L362 (text): File
-- `id` L375 (text): Jalankan
-- `en` L375 (text): Job
-- `id` L383 (text): Jalankan
-- `en` L383 (text): Job
-- `unknown` L393 (text): Lanjutkan
-- `en` L393 (text): Job
-- `unknown` L399 (text): Jeda
-- `en` L399 (text): Job
-- `unknown` L405 (text): Hentikan
-- `en` L405 (text): Job
-- `id` L412 (text): Mulai dari
-- `unknown` L412 (text): Baris
-- `en` L424 (text): Tool
-- `unknown` L424 (text): Nyala
-- `unknown` L427 (text): Router nyala (M3 S
-- `unknown` L429 (text): Spindle kecepatan variabel nyala (M3 Sxxx)
-- `unknown` L431 (text): Spindle nyala 5% RPM
-- `unknown` L432 (text): Spindle nyala 10% RPM
-- `unknown` L433 (text): Spindle nyala 25% RPM
-- `unknown` L434 (text): Spindle nyala 50% RPM
-- `unknown` L435 (text): Spindle nyala 75% RPM
-- `unknown` L436 (text): Spindle nyala 100% RPM
-- `unknown` L440 (text): Laser nyala (M3 Sxxx)
-- `unknown` L442 (text): Laser nyala daya 1%
-- `unknown` L443 (text): Laser nyala daya 5%
-- `unknown` L444 (text): Laser nyala daya 10%
-- `unknown` L445 (text): Laser nyala daya 25%
-- `unknown` L446 (text): Laser nyala daya 50%
-- `unknown` L447 (text): Laser nyala daya 75%
-- `unknown` L448 (text): Laser nyala daya 100%
-- `unknown` L452 (text): Plasma nyala (M3 S
-- `unknown` L454 (text): Kabut (mist) nyala (M7)
-- `unknown` L455 (text): Coolant nyala (M8)
-- `en` L470 (text): Tool
-- `unknown` L470 (text): Mati
-- `unknown` L473 (text): Router / Spindle / Laser / Plasma mati (M5)
-- `unknown` L475 (text): Coolant mati (M9)
-- `unknown` L497 (text): Cek
-- `id` L497 (text): Ukuran
-- `id` L499 (text): Jalankan Cek Ukuran
-- `id` L501 (text): Tinggi aman: Z kerja 5 mm (default)
-- `id` L502 (text): Tinggi aman: Z mesin maksimum (G53, perlu homing)
-- `en` L510 (text): Home
-- `unknown` L510 (text): Semua
-- `unknown` L513 (text): Kontrol
-- `en` L525 (text): Wizard
-- `unknown` L525 (text): & Alat
-- `en` L528 (text): Wizard Surfacing / Perataan
-- `en` L529 (text): Widget Jog di HP
-- `id` L531 (text): Kalibrasi Steps/mm Sumbu X
-- `id` L532 (text): Kalibrasi Steps/mm Sumbu Y
-- `id` L533 (text): Kalibrasi Steps/mm Sumbu Z
-- `unknown` L534 (text): Kalibrasi Servo Pena Naik/Turun
-- `en` L536 (text): Atur Shortcut Keyboard
-- `en` L538 (text): Flash Firmware UC-100 (flash.urbancreator.id)
-- `en` L540 (text): Log Job
-- `mixed` L542 (text): Mulai dari Baris... (juga setelah stop atau crash)
-- `en` L546 (text): Wizard
-- `en` L556 (text): Mode
-- `unknown` L556 (text): Gelap
-- `unknown` L559 (text): Tema
-- `id` L570 (text): Buka
-- `unknown` L570 (text): Kunci
-- `en` L579 (text): Abort
-- `unknown` L599 (text): Diagnostik
-- `unknown` L599 (text): Aplikasi
-- `id` L602 (text): Matikan 3D Viewer (untuk komputer lambat)
-- `unknown` L603 (text): Tampilkan info GPU
-- `unknown` L605 (text): Matikan interaksi 3D Viewer
-- `unknown` L606 (text): Matikan skybox/kabut 3D Viewer
-- `en` L607 (text): Matikan penanda posisi job realtime di 3D Viewer
-- `unknown` L608 (text): Matikan preview GCODE di 3D Viewer
-- `en` L610 (text): Matikan Serial Log
-- `en` L611 (text): Matikan update DRO/status
-- `unknown` L620 (text): Bahasa
-- `unknown` L620 (text): Language
-- `unknown` L623 (text): Bahasa Indonesia
-- `unknown` L624 (text): English
-- `unknown` L627 (text): Pengaturan
-- `unknown` L635 (text): Dokumentasi
-- `unknown` L635 (text): Urban Creator
-- `en` L644 (text): Forum
-- `unknown` L644 (text): Urban Creator
-- `mixed` L651 (text): Ekspor Log
-- `unknown` L651 (text): &amp; Info (.zip)
-- `unknown` L653 (text): Dukungan
-- `id` L664 (text): Buka
-- `unknown` L664 (text): Kunci
-- `en` L673 (text): Abort
-- `en` L715 (text): mode mm
-- `en` L716 (text): mode inch
-- `unknown` L727 (text): setzero
-- `id` L736 (text): KERJA
-- `id` L748 (text): Ke X0 (koordinat kerja)
-- `id` L749 (text): Ke X
-- `id` L749 (text): (koordinat mesin)
-- `en` L751 (text): Wizard Probe Nol X
-- `en` L752 (text): Wizard Probe Nol XYZ
-- `unknown` L763 (text): setzero
-- `id` L772 (text): KERJA
-- `id` L783 (text): Ke Y0 (koordinat kerja)
-- `id` L784 (text): Ke Y
-- `id` L784 (text): (koordinat mesin)
-- `en` L786 (text): Wizard Probe Nol Y
-- `en` L787 (text): Wizard Probe Nol XYZ
-- `unknown` L798 (text): setzero
-- `id` L807 (text): KERJA
-- `id` L818 (text): Ke Z0 (koordinat kerja)
-- `id` L819 (text): Ke Z
-- `id` L819 (text): (koordinat mesin)
-- `en` L822 (text): Wizard Probe Nol Z
-- `en` L823 (text): Wizard Probe Nol XYZ
-- `unknown` L835 (text): setzero
-- `id` L844 (text): KERJA
-- `unknown` L848 (text): A = Y2 (auto-square)
-- `id` L856 (text): Ke A0 (koordinat kerja)
-- `id` L857 (text): Ke A
-- `id` L857 (text): (koordinat mesin)
-- `mixed` L869 (text): $309 berubah — Restart controller untuk menerapkan
-- `unknown` L881 (text): setzero
-- `unknown` L894 (text): gotozero
-- `id` L899 (text): Ke nol (koordinat kerja) (G0 Z5, G0 X0 Y0, G0 Z0) (Z naik ke Z5 kerja dulu)
-- `id` L903 (text): Ke nol (Z koordinat mesin, XY koordinat kerja)
-- `id` L903 (text): (Z naik ke koordinat mesin dulu)
-- `id` L907 (text): Ke nol (koordinat mesin)
-- `id` L923 (text): Ke posisi tersimpan (G28)
-- `id` L924 (text): Ke posisi tersimpan (G30)
-- `id` L926 (text): Simpan posisi ini (G28.1)
-- `id` L927 (text): Simpan posisi ini (G30.1)
-- `unknown` L936 (text): Router
-- `unknown` L939 (text): Laser
-- `unknown` L956 (text): Hard Limit: OFF
-- `id` L957 (text): Homing: OFF
-- `unknown` L1017 (text): PENA
-- `unknown` L1018 (text): NAIK
-- `unknown` L1113 (text): PENA
-- `unknown` L1114 (text): TURUN
-- `id` L1130 (text): Langkah sumbu A
-- `en` L1181 (text): JOG KONTINU
-- `unknown` L1250 (text): Tampilan 3D
-- `en` L1251 (text): Log / Konsol Serial
-- `unknown` L1252 (text): Macro
-- `en` L1253 (text): Editor GCODE
-- `id` L1268 (text): Kirim
-- `unknown` L1281 (text): Perbarui 3D
-- `unknown` L1283 (text): Cari/Ganti
-- `id` L1284 (text): Pilih Semua
-- `unknown` L1285 (text): Urungkan
-- `unknown` L1286 (text): Ulangi
-- `unknown` L1290 (text): Kosongkan
-- `unknown` L1311 (text): Simulasi
-- `unknown` L1312 (text): Hentikan Sim
-- `en` L1313 (text): Reset Tampilan
-- `unknown` L1336 (text): Klik "Download Updates" di atas
-- `unknown` L1344 (text): Input / Endstop
-- `unknown` L1350 (text): PIN
-- `en` L1351 (text): Status
-- `id` L1356 (text): Aktifkan secara manual input yang ingin diuji
-- `unknown` L1359 (text): X-Limit
-- `unknown` L1363 (text): Y-Limit
-- `unknown` L1367 (text): Y2-Limit (Pn:A)
-- `unknown` L1371 (text): Z-Limit
-- `unknown` L1383 (text): Sensor Pintu
-- `unknown` L1387 (text): Tombol
-- `unknown` L1401 (text): Pengaturan Daya
-- `unknown` L1407 (text): Pengaturan
-- `en` L1408 (text): Status
-- `id` L1413 (text): Disarankan USB Selective Suspend dimatikan agar koneksi USB tidak terputus
-- `id` L1416 (text): USB Selective Suspend saat pakai adaptor
-- `id` L1420 (text): USB Selective Suspend saat pakai baterai
-- `unknown` L1521 (text): Komunikasi
-- `unknown` L1527 (text): Item
-- `en` L1528 (text): Status
-- `unknown` L1533 (text): Versi terpasang
-- `unknown` L1537 (text): Antrean backend tertahan
-- `en` L1541 (text): Status koneksi
-- `id` L1545 (text): Terhubung ke
-- `unknown` L1549 (text): Antrean serial
-- `en` L1553 (text): Status websocket
-- `en` L1557 (text): Firmware
-- `unknown` L1561 (text): Versi Electron
-- `unknown` L1565 (text): Komputer
-- `unknown` L1567 (text): Motherboard:
-- `unknown` L1568 (text): CPU:
-- `unknown` L1569 (text): GPU:
-- `unknown` L1570 (text): Memori:
-- `unknown` L1572 (text): Jaringan:
-- `id` L1586 (text): Tentang
-- `unknown` L1589 (text): Urban Creator CONTROL
-- `id` L1590 (text): Berbasis OpenBuilds CONTROL (GPL-3.0)
-- `id` L1591 (text): Perangkat lunak bebas di bawah GNU GPL versi 3: boleh dipakai, dipelajari, diubah dan dibagikan; versi turunannya wajib tetap GPL-3.0 beserta kode sumbernya. Ba
-- `id` L1592 (text): Kode sumber:
-- `unknown` L1592 (text): github.com/adebagus/urban-creator-control
-- `id` L1593 (text): Lisensi (GPL-3.0)
-- `en` L1599 (text): Changelog
-- `mixed` L1627 (text): Port: Tidak terhubung
-- `mixed` L1632 (text): Controller: Tidak terhubung
-- `en` L1637 (text): Antrean job: 0
-- `mixed` L1653 (text): Lanjutkan job dari baris:
-- `id` L1655 (text): Simulasikan dari baris
-- `en` L1669 (text): Update siap
-- `unknown` L1670 (text): Urban Creator CONTROL v
-- `id` L1671 (text): selesai diunduh dan siap dipasang!
-- `id` L1672 (text): Jika dilanjutkan, aplikasi akan:
-- `mixed` L1674 (text): Menghentikan job yang sedang berjalan
-- `id` L1675 (text): Menutup Urban Creator CONTROL ini
-- `unknown` L1676 (text): Menjalankan installer versi baru
-- `id` L1679 (text): Sebaiknya tunggu sampai mesin diam dan waktunya tepat sebelum melanjutkan
-- `id` L1681 (text): Rilis ini sudah diunduh
-- `unknown` L1681 (text): beberapa
-- `id` L1681 (text): kali sejak dirilis pada
-- `unknown` L1684 (text): Nanti saja
-- `en` L1685 (text): OK, lanjutkan update
-- `en` L1690 (text): Widget Jog
-- `mixed` L1700 (text): HP atau tablet bisa dipakai sebagai remote jog. Buka browser di HP (satu jaringan dengan komputer ini) lalu buka alamat
-- `en` L1700 (text): http://0.0.0.0:3000/jog.html
-- `id` L1700 (text): atau pindai kode QR di bawah
-- `id` L1716 (text): Tutup
-- `unknown` L1838 (text): inch
-- `id` L1978 (text): Selesai
-- `unknown` L1991 (text): Menyimpan Pengaturan Grbl
-- `mixed` L1994 (text): Menulis parameter yang berubah ke memori controller:
-- `unknown` L1999 (text): Parameter
-- `id` L2000 (text): Nilai baru
-- `unknown` L2015 (text): harap tunggu...
-- `unknown` L40 (title): Kecilkan
-- `unknown` L40 (title): ui:window.minimize
-- `unknown` L41 (title): Besarkan
-- `unknown` L41 (title): ui:window.maximize
-- `unknown` L42 (title): Layar penuh
-- `unknown` L42 (title): ui:window.fullscreen
-- `id` L43 (title): Tutup aplikasi
-- `en` L43 (title): ui:window.close
-- `mixed` L159 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
-- `unknown` L159 (title): ui:estop.bellTip
-- `mixed` L261 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
-- `unknown` L261 (title): ui:estop.bellTip
-- `unknown` L298 (data-prepend): &nbsp;<i class='fab fa-usb'></i>
-- `mixed` L327 (title): Buka file GCODE
-- `en` L327 (title): ui:file.openTip
-- `mixed` L346 (title): Buka file GCODE
-- `en` L346 (title): ui:file.openTip
-- `mixed` L371 (title): Jalankan job
-- `en` L371 (title): ui:job.runTip
-- `mixed` L379 (title): Jalankan job dengan ganti tool
-- `en` L379 (title): ui:job.runToolsTip
-- `mixed` L408 (title): Mulai dari Baris: mulai job dari baris mana saja - juga untuk melanjutkan setelah stop atau crash
-- `en` L408 (title): ui:job.fromLineTip
-- `mixed` L492 (title): Cek Ukuran: Z naik ke tinggi aman, keliling batas job, kembali ke posisi awal
-- `unknown` L492 (title): ui:checkSize.tip
-- `unknown` L538 (title): Membuka flash.urbancreator.id di browser
-- `unknown` L538 (title): ui:wizards.flashTip
-- `mixed` L565 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
-- `unknown` L565 (title): ui:estop.bellTip
-- `unknown` L616 (title): Bahasa / Language
-- `mixed` L647 (title): Simpan serial.log, versi app/Electron, firmware ($I), $$ terakhir dan info OS dalam satu file .zip untuk dikirim ke support
-- `en` L647 (title): ui:support.exportTip
-- `mixed` L659 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
-- `unknown` L659 (title): ui:estop.bellTip
-- `id` L698 (title): Lihat/ganti sistem koordinat kerja
-- `unknown` L698 (title): ui:dro.wcsTip
-- `mixed` L741 (title): Enter: ke posisi ini, Shift+Enter: set posisi ini
-- `unknown` L741 (title): ui:dro.inputTip
-- `mixed` L776 (title): Enter: ke posisi ini, Shift+Enter: set posisi ini
-- `unknown` L776 (title): ui:dro.inputTip
-- `mixed` L811 (title): Enter: ke posisi ini, Shift+Enter: set posisi ini
-- `unknown` L811 (title): ui:dro.inputTip
-- `mixed` L849 (title): Enter: ke posisi ini, Shift+Enter: set posisi ini
-- `unknown` L849 (title): ui:dro.inputTip
-- `mixed` L935 (title): Pindah ke profil Router: langsung mengirim $32=0 (mode Laser mati) dan $44=4 (homing cycle 1 = hanya Z) - tidak perlu Simpan ke Firmware.
-- `unknown` L935 (title): ui:profile.routerTip
-- `mixed` L938 (title): Pindah ke profil Laser: langsung mengirim $32=1 (mode Laser nyala) dan $44=0 (homing cycle 1 mati) - tidak perlu Simpan ke Firmware.
-- `unknown` L938 (title): ui:profile.laserTip
-- `unknown` L956 (title): Hard Limit ($21) - hanya tampilan, ubah di Pengaturan Grbl
-- `unknown` L956 (title): ui:profile.hardLimitTip
-- `id` L957 (title): Homing ($22) - hanya tampilan, ubah di Pengaturan Grbl
-- `unknown` L957 (title): ui:profile.homingTip
-- `en` L1040 (title): Batalkan gerak jog (jog-cancel realtime 0x85) tanpa E-stop/reset
-- `en` L1040 (title): ui:jog.stopTip
-- `en` L1229 (title): Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED).
-- `unknown` L1229 (title): ui:atc.atcTip
-- `mixed` L1232 (title): Set toolsetter ($TLS): jog ke toolsetter dulu, lalu klik - firmware menyimpan X/Y/Z saat ini sebagai acuan toolsetter untuk ganti tool otomatis.
-- `unknown` L1232 (title): ui:atc.tlsTip
-- `mixed` L1235 (title): Set Z aman ($TCZ): menyimpan Z saat ini sebagai tinggi aman untuk sesi ini. Hanya bisa dengan Homing OFF ($22=0) dan setelah $TLS - kalau tidak, firmware menamp
-- `unknown` L1235 (title): ui:atc.tczTip
-- `id` L1265 (title): Tip: tekan F6 di mana saja untuk langsung ke kolom ini
-- `en` L1265 (title): ui:console.tip
-- `unknown` L1265 (data-prepend): &nbsp;<i class='fas fa-terminal'></i>
-- `id` L1266 (placeholder): Ketik perintah GCODE/serial di sini untuk dikirim ke mesin
-- `en` L1266 (placeholder): ui:console.placeholder
-- `id` L1267 (title): Kirim perintah
-- `en` L1267 (title): ui:console.sendTip
-- `en` L1270 (title): Bersihkan layar log
-- `en` L1270 (title): ui:console.clearTip
-- `id` L1281 (title): Perbarui Tampilan 3D dengan GCODE yang diedit
-- `en` L1281 (title): ui:editor.updateTip
-- `mixed` L1282 (title): Simpan GCODE ke file
-- `en` L1282 (title): ui:editor.saveTip
-- `id` L1283 (title): Cari dan ganti
-- `en` L1283 (title): ui:editor.findTip
-- `id` L1284 (title): Pilih semua
-- `en` L1284 (title): ui:editor.selectAllTip
-- `unknown` L1285 (title): Urungkan
-- `en` L1285 (title): ui:editor.undoTip
-- `unknown` L1286 (title): Ulangi
-- `en` L1286 (title): ui:editor.redoTip
-- `id` L1287 (title): Ke akhir
-- `en` L1287 (title): ui:editor.endTip
-- `id` L1288 (title): Ke awal
-- `en` L1288 (title): ui:editor.startTip
-- `en` L1289 (title): Kosongkan editor
-- `en` L1289 (title): ui:editor.clearTip
-- `id` L1311 (title): Jalankan simulasi
-- `en` L1311 (title): ui:view.simTip
-- `unknown` L1312 (title): Hentikan simulasi
-- `en` L1312 (title): ui:view.stopSimTip
-- `id` L1313 (title): Kembalikan sudut kamera dan zoom
-- `en` L1313 (title): ui:view.resetTip
-- `id` L1592 (title): Buka di browser
-- `unknown` L1592 (title): ui:about.openTip
-- `id` L1593 (title): Buka di browser
-- `unknown` L1593 (title): ui:about.openTip
-- `mixed` L1617 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
-- `unknown` L1617 (title): ui:estop.bellTip
-- `unknown` L1833 (data-prepend): <img class='fa-fw' src='img/endmilldia.png' width='16px' height='16px'>
-- `unknown` L1852 (data-prepend): <i class='fas fa-ruler-vertical'></i>
-- `unknown` L1924 (data-prepend): <i class='fas fa-arrows-alt-h'></i>
-- `unknown` L1926 (data-prepend): <i class='fas fa-arrows-alt-v'></i>
-- `en` L1951 (title): wizards:probe.type.configure
-- `unknown` L1965 (data-prepend): X Offset
-- `unknown` L1966 (data-prepend): Y Offset
-- `unknown` L1967 (data-prepend): Z Offset
-
 ## index.js
 
 - `id` L1117 (server:response): Tersimpan:
@@ -712,7 +320,7 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `unknown` L476 (tpl): Setzero XYZ
 - `en` L482 (tpl): Goto XYZ Zero
 - `en` L488 (tpl): Unlock Alarm
-- `en` L494 (tpl): Home
+- `i18n` L494 (tpl): Home
 - `en` L500 (tpl): Jog X-
 - `en` L506 (tpl): Jog X+
 - `en` L512 (tpl): Jog Y-
@@ -879,8 +487,8 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 
 - `unknown` L158 (js:.html): grblHAL
 - `unknown` L160 (js:.html): Grbl
-- `unknown` L194 (js:.html): OFF
-- `unknown` L202 (js:.html): OFF
+- `i18n` L194 (js:.html): OFF
+- `i18n` L202 (js:.html): OFF
 - `en` L575 (js:title:): Configuration Updated. Reset Grbl?
 - `en` L576 (js:content:): Some changes in the Grbl Configuration only take effect after a restart/reset of the controller. Would you like to Reset the controller now?
 - `unknown` L579 (js:caption:): Yes
@@ -921,6 +529,398 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `en` L342 (tpl): GCODE File Loaded, please wait while we render a preview...
 - `unknown` L344 (tpl): [ GCODE Parser ]
 - `en` L344 (tpl): GCODE File Loaded
+
+## app/index.html
+
+- `unknown` L5 (text): Urban Creator CONTROL
+- `unknown` L37 (text): Urban Creator CONTROL
+- `i18n` L49 (text): Kontrol Mesin
+- `i18n` L50 (text): Pengaturan
+- `unknown` L50 (text): Grbl
+- `i18n` L51 (text): Pengaturan FluidNC
+- `i18n` L52 (text): Troubleshooting
+- `i18n` L67 (text): Simpan
+- `i18n` L67 (text): ke Firmware
+- `i18n` L74 (text): Backup
+- `i18n` L74 (text): Pengaturan
+- `i18n` L91 (text): Pulihkan
+- `i18n` L91 (text): Backup
+- `i18n` L98 (text): Pulihkan dari file backup
+- `i18n` L107 (text): Pengaturan Grbl
+- `i18n` L115 (text): Restart
+- `i18n` L121 (text): Buka Kunci
+- `i18n` L127 (text): Muat ulang
+- `unknown` L131 (text): Grbl
+- `i18n` L139 (text): Reset&nbsp;Pengaturan
+- `i18n` L145 (text): Reset&nbsp;WCO
+- `i18n` L151 (text): Reset&nbsp;EEPROM
+- `i18n` L154 (text): Reset ke Bawaan Firmware
+- `i18n` L164 (text): Buka
+- `i18n` L164 (text): Kunci
+- `en` L173 (text): Abort
+- `i18n` L217 (text): Restart
+- `i18n` L223 (text): Buka Kunci
+- `unknown` L233 (text): Grbl
+- `i18n` L241 (text): Reset&nbsp;Pengaturan
+- `i18n` L247 (text): Reset&nbsp;WCO
+- `i18n` L253 (text): Reset&nbsp;EEPROM
+- `i18n` L256 (text): Reset ke Bawaan Firmware
+- `i18n` L266 (text): Buka
+- `i18n` L266 (text): Kunci
+- `en` L275 (text): Abort
+- `i18n` L291 (text): Urban Creator
+- `i18n` L293 (text): Kunjungi
+- `i18n` L299 (text): Menunggu USB
+- `i18n` L302 (text): Hubungkan
+- `i18n` L303 (text): Putuskan
+- `i18n` L304 (text): Flashing: harap tunggu...
+- `i18n` L305 (text): Pindai Jaringan
+- `i18n` L313 (text): Restart Grbl
+- `i18n` L321 (text): Koneksi Mesin
+- `i18n` L331 (text): Buka
+- `id` L334 (text): Buka GCODE
+- `mixed` L334 (text): dari file (*.gcode, *.gc, *.tap, *.nc,
+- `unknown` L334 (text): *.cnc)
+- `unknown` L338 (text): Lightburn
+- `unknown` L339 (text): Vectric
+- `i18n` L350 (text): Buka
+- `id` L353 (text): Buka GCODE
+- `mixed` L353 (text): dari file (*.gcode, *.gc, *.tap, *.nc, *.cnc)
+- `unknown` L356 (text): Lightburn
+- `unknown` L357 (text): Vectric
+- `i18n` L362 (text): File
+- `i18n` L375 (text): Jalankan
+- `i18n` L375 (text): Job
+- `i18n` L383 (text): Jalankan
+- `i18n` L383 (text): Job
+- `i18n` L393 (text): Lanjutkan
+- `i18n` L393 (text): Job
+- `i18n` L399 (text): Jeda
+- `i18n` L399 (text): Job
+- `i18n` L405 (text): Hentikan
+- `i18n` L405 (text): Job
+- `i18n` L412 (text): Mulai dari
+- `i18n` L412 (text): Baris
+- `i18n` L424 (text): Tool
+- `i18n` L424 (text): Nyala
+- `i18n` L427 (text): Router nyala (M3 S
+- `i18n` L429 (text): Spindle kecepatan variabel nyala (M3 Sxxx)
+- `unknown` L431 (text): Spindle nyala 5% RPM
+- `unknown` L432 (text): Spindle nyala 10% RPM
+- `unknown` L433 (text): Spindle nyala 25% RPM
+- `unknown` L434 (text): Spindle nyala 50% RPM
+- `unknown` L435 (text): Spindle nyala 75% RPM
+- `unknown` L436 (text): Spindle nyala 100% RPM
+- `i18n` L440 (text): Laser nyala (M3 Sxxx)
+- `unknown` L442 (text): Laser nyala daya 1%
+- `unknown` L443 (text): Laser nyala daya 5%
+- `unknown` L444 (text): Laser nyala daya 10%
+- `unknown` L445 (text): Laser nyala daya 25%
+- `unknown` L446 (text): Laser nyala daya 50%
+- `unknown` L447 (text): Laser nyala daya 75%
+- `unknown` L448 (text): Laser nyala daya 100%
+- `i18n` L452 (text): Plasma nyala (M3 S
+- `i18n` L454 (text): Kabut (mist) nyala (M7)
+- `i18n` L455 (text): Coolant nyala (M8)
+- `i18n` L470 (text): Tool
+- `i18n` L470 (text): Mati
+- `i18n` L473 (text): Router / Spindle / Laser / Plasma mati (M5)
+- `i18n` L475 (text): Coolant mati (M9)
+- `i18n` L497 (text): Cek
+- `i18n` L497 (text): Ukuran
+- `i18n` L499 (text): Jalankan Cek Ukuran
+- `i18n` L501 (text): Tinggi aman: Z kerja 5 mm (default)
+- `i18n` L502 (text): Tinggi aman: Z mesin maksimum (G53, perlu homing)
+- `i18n` L510 (text): Home
+- `i18n` L510 (text): Semua
+- `i18n` L513 (text): Kontrol
+- `i18n` L525 (text): Wizard
+- `i18n` L525 (text): & Alat
+- `i18n` L528 (text): Wizard Surfacing / Perataan
+- `i18n` L529 (text): Widget Jog di HP
+- `i18n` L531 (text): Kalibrasi Steps/mm Sumbu X
+- `i18n` L532 (text): Kalibrasi Steps/mm Sumbu Y
+- `i18n` L533 (text): Kalibrasi Steps/mm Sumbu Z
+- `i18n` L534 (text): Kalibrasi Servo Pena Naik/Turun
+- `i18n` L536 (text): Atur Shortcut Keyboard
+- `i18n` L538 (text): Flash Firmware UC-100 (flash.urbancreator.id)
+- `i18n` L540 (text): Log Job
+- `i18n` L542 (text): Mulai dari Baris... (juga setelah stop atau crash)
+- `i18n` L546 (text): Wizard
+- `i18n` L556 (text): Mode
+- `i18n` L556 (text): Gelap
+- `i18n` L559 (text): Tema
+- `i18n` L570 (text): Buka
+- `i18n` L570 (text): Kunci
+- `en` L579 (text): Abort
+- `i18n` L599 (text): Diagnostik
+- `i18n` L599 (text): Aplikasi
+- `i18n` L602 (text): Matikan 3D Viewer (untuk komputer lambat)
+- `i18n` L603 (text): Tampilkan info GPU
+- `i18n` L605 (text): Matikan interaksi 3D Viewer
+- `i18n` L606 (text): Matikan skybox/kabut 3D Viewer
+- `i18n` L607 (text): Matikan penanda posisi job realtime di 3D Viewer
+- `i18n` L608 (text): Matikan preview GCODE di 3D Viewer
+- `i18n` L610 (text): Matikan Serial Log
+- `i18n` L611 (text): Matikan update DRO/status
+- `unknown` L620 (text): Bahasa
+- `unknown` L620 (text): Language
+- `unknown` L623 (text): Bahasa Indonesia
+- `unknown` L624 (text): English
+- `i18n` L627 (text): Pengaturan
+- `i18n` L635 (text): Dokumentasi
+- `i18n` L635 (text): Urban Creator
+- `i18n` L644 (text): Forum
+- `i18n` L644 (text): Urban Creator
+- `i18n` L651 (text): Ekspor Log
+- `i18n` L651 (text): &amp; Info (.zip)
+- `i18n` L653 (text): Dukungan
+- `i18n` L664 (text): Buka
+- `i18n` L664 (text): Kunci
+- `en` L673 (text): Abort
+- `i18n` L715 (text): mode mm
+- `i18n` L716 (text): mode inch
+- `unknown` L727 (text): setzero
+- `i18n` L736 (text): KERJA
+- `id` L748 (text): Ke X0 (koordinat kerja)
+- `id` L749 (text): Ke X
+- `i18n` L749 (text): (koordinat mesin)
+- `en` L751 (text): Wizard Probe Nol X
+- `i18n` L752 (text): Wizard Probe Nol XYZ
+- `unknown` L763 (text): setzero
+- `i18n` L772 (text): KERJA
+- `id` L783 (text): Ke Y0 (koordinat kerja)
+- `id` L784 (text): Ke Y
+- `i18n` L784 (text): (koordinat mesin)
+- `en` L786 (text): Wizard Probe Nol Y
+- `i18n` L787 (text): Wizard Probe Nol XYZ
+- `unknown` L798 (text): setzero
+- `i18n` L807 (text): KERJA
+- `id` L818 (text): Ke Z0 (koordinat kerja)
+- `id` L819 (text): Ke Z
+- `i18n` L819 (text): (koordinat mesin)
+- `en` L822 (text): Wizard Probe Nol Z
+- `i18n` L823 (text): Wizard Probe Nol XYZ
+- `unknown` L835 (text): setzero
+- `i18n` L844 (text): KERJA
+- `unknown` L848 (text): A = Y2 (auto-square)
+- `id` L856 (text): Ke A0 (koordinat kerja)
+- `id` L857 (text): Ke A
+- `i18n` L857 (text): (koordinat mesin)
+- `i18n` L869 (text): $309 berubah — Restart controller untuk menerapkan
+- `unknown` L881 (text): setzero
+- `unknown` L894 (text): gotozero
+- `i18n` L899 (text): Ke nol (koordinat kerja) (G0 Z5, G0 X0 Y0, G0 Z0) (Z naik ke Z5 kerja dulu)
+- `i18n` L903 (text): Ke nol (Z koordinat mesin, XY koordinat kerja)
+- `i18n` L903 (text): (Z naik ke koordinat mesin dulu)
+- `i18n` L907 (text): Ke nol (koordinat mesin)
+- `i18n` L923 (text): Ke posisi tersimpan (G28)
+- `i18n` L924 (text): Ke posisi tersimpan (G30)
+- `i18n` L926 (text): Simpan posisi ini (G28.1)
+- `i18n` L927 (text): Simpan posisi ini (G30.1)
+- `unknown` L936 (text): Router
+- `unknown` L939 (text): Laser
+- `unknown` L956 (text): Hard Limit: OFF
+- `id` L957 (text): Homing: OFF
+- `i18n` L1017 (text): PENA
+- `i18n` L1018 (text): NAIK
+- `i18n` L1113 (text): PENA
+- `i18n` L1114 (text): TURUN
+- `i18n` L1130 (text): Langkah sumbu A
+- `i18n` L1181 (text): JOG KONTINU
+- `i18n` L1250 (text): Tampilan 3D
+- `i18n` L1251 (text): Log / Konsol Serial
+- `i18n` L1252 (text): Macro
+- `i18n` L1253 (text): Editor GCODE
+- `i18n` L1268 (text): Kirim
+- `i18n` L1281 (text): Perbarui 3D
+- `i18n` L1283 (text): Cari/Ganti
+- `i18n` L1284 (text): Pilih Semua
+- `i18n` L1285 (text): Urungkan
+- `i18n` L1286 (text): Ulangi
+- `i18n` L1290 (text): Kosongkan
+- `i18n` L1311 (text): Simulasi
+- `i18n` L1312 (text): Hentikan Sim
+- `i18n` L1313 (text): Reset Tampilan
+- `i18n` L1336 (text): Klik "Download Updates" di atas
+- `i18n` L1344 (text): Input / Endstop
+- `unknown` L1350 (text): PIN
+- `i18n` L1351 (text): Status
+- `i18n` L1356 (text): Aktifkan secara manual input yang ingin diuji
+- `unknown` L1359 (text): X-Limit
+- `unknown` L1363 (text): Y-Limit
+- `unknown` L1367 (text): Y2-Limit (Pn:A)
+- `unknown` L1371 (text): Z-Limit
+- `i18n` L1383 (text): Sensor Pintu
+- `i18n` L1387 (text): Tombol
+- `i18n` L1401 (text): Pengaturan Daya
+- `i18n` L1407 (text): Pengaturan
+- `i18n` L1408 (text): Status
+- `i18n` L1413 (text): Disarankan USB Selective Suspend dimatikan agar koneksi USB tidak terputus
+- `i18n` L1416 (text): USB Selective Suspend saat pakai adaptor
+- `i18n` L1420 (text): USB Selective Suspend saat pakai baterai
+- `i18n` L1521 (text): Komunikasi
+- `i18n` L1527 (text): Item
+- `i18n` L1528 (text): Status
+- `i18n` L1533 (text): Versi terpasang
+- `i18n` L1537 (text): Antrean backend tertahan
+- `i18n` L1541 (text): Status koneksi
+- `i18n` L1545 (text): Terhubung ke
+- `i18n` L1549 (text): Antrean serial
+- `i18n` L1553 (text): Status websocket
+- `en` L1557 (text): Firmware
+- `i18n` L1561 (text): Versi Electron
+- `i18n` L1565 (text): Komputer
+- `unknown` L1567 (text): Motherboard:
+- `unknown` L1568 (text): CPU:
+- `unknown` L1569 (text): GPU:
+- `i18n` L1570 (text): Memori:
+- `i18n` L1572 (text): Jaringan:
+- `i18n` L1586 (text): Tentang
+- `unknown` L1589 (text): Urban Creator CONTROL
+- `i18n` L1590 (text): Berbasis OpenBuilds CONTROL (GPL-3.0)
+- `i18n` L1591 (text): Perangkat lunak bebas di bawah GNU GPL versi 3: boleh dipakai, dipelajari, diubah dan dibagikan; versi turunannya wajib tetap GPL-3.0 beserta kode sumbernya. Ba
+- `i18n` L1592 (text): Kode sumber:
+- `unknown` L1592 (text): github.com/adebagus/urban-creator-control
+- `i18n` L1593 (text): Lisensi (GPL-3.0)
+- `i18n` L1599 (text): Changelog
+- `i18n` L1627 (text): Port: Tidak terhubung
+- `i18n` L1632 (text): Controller: Tidak terhubung
+- `i18n` L1637 (text): Antrean job: 0
+- `i18n` L1653 (text): Lanjutkan job dari baris:
+- `i18n` L1655 (text): Simulasikan dari baris
+- `i18n` L1669 (text): Update siap
+- `unknown` L1670 (text): Urban Creator CONTROL v
+- `i18n` L1671 (text): selesai diunduh dan siap dipasang!
+- `i18n` L1672 (text): Jika dilanjutkan, aplikasi akan:
+- `i18n` L1674 (text): Menghentikan job yang sedang berjalan
+- `i18n` L1675 (text): Menutup Urban Creator CONTROL ini
+- `i18n` L1676 (text): Menjalankan installer versi baru
+- `i18n` L1679 (text): Sebaiknya tunggu sampai mesin diam dan waktunya tepat sebelum melanjutkan
+- `id` L1681 (text): Rilis ini sudah diunduh
+- `unknown` L1681 (text): beberapa
+- `id` L1681 (text): kali sejak dirilis pada
+- `i18n` L1684 (text): Nanti saja
+- `i18n` L1685 (text): OK, lanjutkan update
+- `i18n` L1690 (text): Widget Jog
+- `i18n` L1700 (text): HP atau tablet bisa dipakai sebagai remote jog. Buka browser di HP (satu jaringan dengan komputer ini) lalu buka alamat
+- `en` L1700 (text): http://0.0.0.0:3000/jog.html
+- `i18n` L1700 (text): atau pindai kode QR di bawah
+- `i18n` L1716 (text): Tutup
+- `unknown` L1838 (text): inch
+- `i18n` L1978 (text): Selesai
+- `i18n` L1991 (text): Menyimpan Pengaturan Grbl
+- `i18n` L1994 (text): Menulis parameter yang berubah ke memori controller:
+- `unknown` L1999 (text): Parameter
+- `i18n` L2000 (text): Nilai baru
+- `i18n` L2015 (text): harap tunggu...
+- `i18n` L40 (title): Kecilkan
+- `i18n` L40 (title): ui:window.minimize
+- `i18n` L41 (title): Besarkan
+- `i18n` L41 (title): ui:window.maximize
+- `i18n` L42 (title): Layar penuh
+- `i18n` L42 (title): ui:window.fullscreen
+- `i18n` L43 (title): Tutup aplikasi
+- `i18n` L43 (title): ui:window.close
+- `i18n` L159 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
+- `i18n` L159 (title): ui:estop.bellTip
+- `i18n` L261 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
+- `i18n` L261 (title): ui:estop.bellTip
+- `i18n` L298 (data-prepend): &nbsp;<i class='fab fa-usb'></i>
+- `i18n` L327 (title): Buka file GCODE
+- `i18n` L327 (title): ui:file.openTip
+- `i18n` L346 (title): Buka file GCODE
+- `i18n` L346 (title): ui:file.openTip
+- `i18n` L371 (title): Jalankan job
+- `i18n` L371 (title): ui:job.runTip
+- `i18n` L379 (title): Jalankan job dengan ganti tool
+- `i18n` L379 (title): ui:job.runToolsTip
+- `i18n` L408 (title): Mulai dari Baris: mulai job dari baris mana saja - juga untuk melanjutkan setelah stop atau crash
+- `i18n` L408 (title): ui:job.fromLineTip
+- `i18n` L492 (title): Cek Ukuran: Z naik ke tinggi aman, keliling batas job, kembali ke posisi awal
+- `i18n` L492 (title): ui:checkSize.tip
+- `i18n` L538 (title): Membuka flash.urbancreator.id di browser
+- `i18n` L538 (title): ui:wizards.flashTip
+- `i18n` L565 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
+- `i18n` L565 (title): ui:estop.bellTip
+- `unknown` L616 (title): Bahasa / Language
+- `i18n` L647 (title): Simpan serial.log, versi app/Electron, firmware ($I), $$ terakhir dan info OS dalam satu file .zip untuk dikirim ke support
+- `i18n` L647 (title): ui:support.exportTip
+- `i18n` L659 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
+- `i18n` L659 (title): ui:estop.bellTip
+- `i18n` L698 (title): Lihat/ganti sistem koordinat kerja
+- `i18n` L698 (title): ui:dro.wcsTip
+- `i18n` L741 (title): Enter: ke posisi ini, Shift+Enter: set posisi ini
+- `i18n` L741 (title): ui:dro.inputTip
+- `i18n` L776 (title): Enter: ke posisi ini, Shift+Enter: set posisi ini
+- `i18n` L776 (title): ui:dro.inputTip
+- `i18n` L811 (title): Enter: ke posisi ini, Shift+Enter: set posisi ini
+- `i18n` L811 (title): ui:dro.inputTip
+- `i18n` L849 (title): Enter: ke posisi ini, Shift+Enter: set posisi ini
+- `i18n` L849 (title): ui:dro.inputTip
+- `i18n` L935 (title): Pindah ke profil Router: langsung mengirim $32=0 (mode Laser mati) dan $44=4 (homing cycle 1 = hanya Z) - tidak perlu Simpan ke Firmware.
+- `i18n` L935 (title): ui:profile.routerTip
+- `i18n` L938 (title): Pindah ke profil Laser: langsung mengirim $32=1 (mode Laser nyala) dan $44=0 (homing cycle 1 mati) - tidak perlu Simpan ke Firmware.
+- `i18n` L938 (title): ui:profile.laserTip
+- `i18n` L956 (title): Hard Limit ($21) - hanya tampilan, ubah di Pengaturan Grbl
+- `i18n` L956 (title): ui:profile.hardLimitTip
+- `i18n` L957 (title): Homing ($22) - hanya tampilan, ubah di Pengaturan Grbl
+- `i18n` L957 (title): ui:profile.homingTip
+- `i18n` L1040 (title): Batalkan gerak jog (jog-cancel realtime 0x85) tanpa E-stop/reset
+- `i18n` L1040 (title): ui:jog.stopTip
+- `i18n` L1229 (title): Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED).
+- `i18n` L1229 (title): ui:atc.atcTip
+- `i18n` L1232 (title): Set toolsetter ($TLS): jog ke toolsetter dulu, lalu klik - firmware menyimpan X/Y/Z saat ini sebagai acuan toolsetter untuk ganti tool otomatis.
+- `i18n` L1232 (title): ui:atc.tlsTip
+- `i18n` L1235 (title): Set Z aman ($TCZ): menyimpan Z saat ini sebagai tinggi aman untuk sesi ini. Hanya bisa dengan Homing OFF ($22=0) dan setelah $TLS - kalau tidak, firmware menamp
+- `i18n` L1235 (title): ui:atc.tczTip
+- `i18n` L1265 (title): Tip: tekan F6 di mana saja untuk langsung ke kolom ini
+- `i18n` L1265 (title): ui:console.tip
+- `i18n` L1265 (data-prepend): &nbsp;<i class='fas fa-terminal'></i>
+- `i18n` L1266 (placeholder): Ketik perintah GCODE/serial di sini untuk dikirim ke mesin
+- `i18n` L1266 (placeholder): ui:console.placeholder
+- `i18n` L1267 (title): Kirim perintah
+- `i18n` L1267 (title): ui:console.sendTip
+- `i18n` L1270 (title): Bersihkan layar log
+- `i18n` L1270 (title): ui:console.clearTip
+- `i18n` L1281 (title): Perbarui Tampilan 3D dengan GCODE yang diedit
+- `i18n` L1281 (title): ui:editor.updateTip
+- `i18n` L1282 (title): Simpan GCODE ke file
+- `i18n` L1282 (title): ui:editor.saveTip
+- `i18n` L1283 (title): Cari dan ganti
+- `i18n` L1283 (title): ui:editor.findTip
+- `i18n` L1284 (title): Pilih semua
+- `i18n` L1284 (title): ui:editor.selectAllTip
+- `i18n` L1285 (title): Urungkan
+- `i18n` L1285 (title): ui:editor.undoTip
+- `i18n` L1286 (title): Ulangi
+- `i18n` L1286 (title): ui:editor.redoTip
+- `i18n` L1287 (title): Ke akhir
+- `i18n` L1287 (title): ui:editor.endTip
+- `i18n` L1288 (title): Ke awal
+- `i18n` L1288 (title): ui:editor.startTip
+- `i18n` L1289 (title): Kosongkan editor
+- `i18n` L1289 (title): ui:editor.clearTip
+- `i18n` L1311 (title): Jalankan simulasi
+- `i18n` L1311 (title): ui:view.simTip
+- `i18n` L1312 (title): Hentikan simulasi
+- `i18n` L1312 (title): ui:view.stopSimTip
+- `i18n` L1313 (title): Kembalikan sudut kamera dan zoom
+- `i18n` L1313 (title): ui:view.resetTip
+- `i18n` L1592 (title): Buka di browser
+- `i18n` L1592 (title): ui:about.openTip
+- `i18n` L1593 (title): Buka di browser
+- `i18n` L1593 (title): ui:about.openTip
+- `i18n` L1617 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
+- `i18n` L1617 (title): ui:estop.bellTip
+- `i18n` L1833 (data-prepend): <img class='fa-fw' src='img/endmilldia.png' width='16px' height='16px'>
+- `i18n` L1852 (data-prepend): <i class='fas fa-ruler-vertical'></i>
+- `i18n` L1924 (data-prepend): <i class='fas fa-arrows-alt-h'></i>
+- `i18n` L1926 (data-prepend): <i class='fas fa-arrows-alt-v'></i>
+- `i18n` L1951 (title): wizards:probe.type.configure
+- `unknown` L1965 (data-prepend): X Offset
+- `unknown` L1966 (data-prepend): Y Offset
+- `unknown` L1967 (data-prepend): Z Offset
 
 ## app/wizards/calibration/calibrate.js
 
@@ -1020,16 +1020,6 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `en` L1030 (js:printLog): [ jog ] Please wait for machine to be Idle, before jogging
 - `en` L1032 (js:toast): Please wait for machine to be Idle, before jogging. Try again once it is Idle
 
-## app/wizards/jobstats/jobstats.js
-
-- `en` L80 (js:title:): Log: Jobs
-- `en` L86 (js:caption:): Close
-- `en` L93 (js:caption:): Cancel
-- `en` L40 (tpl): Status
-- `unknown` L41 (tpl): Date
-- `unknown` L42 (tpl): Name
-- `unknown` L43 (tpl): Time
-
 ## app/js/mobilejog.js
 
 - `en` L9 (js:title:): Fullscreen View
@@ -1042,6 +1032,16 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `en` L316 (js:printLog): [ 3D Viewer ] WebGL Support found! success: this application will work optimally on this device!
 - `en` L373 (js:printLog): [ ERROR ] No WebGL Support found on this computer! Disabled 3D Viewer - Sorry!
 - `en` L374 (js:printLog): [ ERROR ]
+
+## app/wizards/jobstats/jobstats.js
+
+- `en` L80 (js:title:): Log: Jobs
+- `en` L86 (js:caption:): Close
+- `en` L93 (js:caption:): Cancel
+- `i18n` L40 (tpl): Status
+- `unknown` L41 (tpl): Date
+- `unknown` L42 (tpl): Name
+- `unknown` L43 (tpl): Time
 
 ## app/js/grbl-settings-enum.js
 
@@ -1063,13 +1063,6 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 
 - `en` L55 (tpl): Run Complete Job
 
-## app/wizards/probe/probev2.js
-
-- `en` L5 (js:name:): XYZ Probe Plus
-- `unknown` L14 (js:name:): Z Touch Plate
-- `unknown` L22 (js:name:): Custom XYZ Touchplate
-- `unknown` L722 (js:name:): Custom Z Touchplate
-
 ## app/upload.html
 
 - `unknown` L3 (text): Upload
@@ -1088,3 +1081,10 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 ## app/js/widget.js
 
 - `unknown` L5 (js:.html): http://
+
+## app/wizards/probe/probev2.js
+
+- `i18n` L5 (js:name:): XYZ Probe Plus
+- `unknown` L14 (js:name:): Z Touch Plate
+- `unknown` L22 (js:name:): Custom XYZ Touchplate
+- `unknown` L722 (js:name:): Custom Z Touchplate
