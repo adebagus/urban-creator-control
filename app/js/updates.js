@@ -18,7 +18,7 @@ function checkUpdate() {
     setTimeout(function() {
       // console.log('checking for update')
       printLog("<span class='fg-darkRed'>[ update ] </span><span class='fg-darkGray'>Checking for Updates</span>")
-      $.getJSON("https://api.github.com/repos/OpenBuilds/OpenBuilds-CONTROL/releases/latest", {
+      $.getJSON("https://api.github.com/repos/adebagus/urban-creator-control/releases/latest", {
         crossDomain: true
       }).done(function(release) {
         if (release.name.indexOf("v") == 0) {

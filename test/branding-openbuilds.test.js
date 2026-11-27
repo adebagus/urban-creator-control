@@ -1,0 +1,88 @@
+// D1 (2.1.0): no OpenBuilds name or logo in what the user sees or what the
+// installer registers; no OpenBuilds store / affiliate / CAM links. The GPL
+// attribution stays (LICENSE, build/licence.txt, README, the About card) and
+// so do internal identifiers nobody sees (the fg/bg/bd-openbuilds colour
+// classes, the "openbuilds" socket event that opens urbancreator.id) and
+// comments describing the fork's history.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { SRC } = require('./helpers/index-src');
+
+const ROOT = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+
+// the visible text of an HTML file: tags, comments, class/id names and
+// onclick code stripped
+function visibleText(html) {
+  return html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]*>/g, ' ');
+}
+
+test('installer: no "OpenBuilds CAM Project" (.obc) file association, nothing OpenBuilds in package.json', () => {
+  const pkg = read('package.json');
+  assert.ok(!/openbuilds/i.test(pkg), 'package.json');
+  const assoc = JSON.parse(pkg).build.fileAssociations.map((a) => a.ext);
+  assert.deepEqual(assoc, ['gcode', 'gc', 'tap', 'nc', 'cnc']);
+});
+
+test('main window and mobile jog page: no visible "OpenBuilds" text', () => {
+  for (const f of ['app/index.html', 'app/jog/index.html']) {
+    const hits = visibleText(read(f)).split('\n').filter((l) => /openbuilds/i.test(l));
+    assert.deepEqual(hits, [], f);
+  }
+});
+
+test('no OpenBuilds CAM / store / affiliate links; Lightburn and Vectric go to the vendors', () => {
+  for (const gone of ['cam.openbuilds.com', 'openbuildspartstore', 'ref=openbuilds', 'ref=OpenBuilds', 'socket.on("opencam"',
+    'socket.on("carveco"', 'socket.on("fabber"', "app.get('/workspace'", "endsWith('.obc')"]) {
+    assert.ok(!SRC.includes(gone), gone);
+  }
+  assert.match(SRC, /socket\.on\("lightburn"[\s\S]{0,120}shell\.openExternal\('https:\/\/lightburnsoftware\.com\/'\)/);
+  assert.match(SRC, /socket\.on\("vectric"[\s\S]{0,120}shell\.openExternal\('https:\/\/www\.vectric\.com\/'\)/);
+  assert.ok(!/emit\('opencam'/.test(read('app/index.html')));
+});
+
+test('renderer code: no OpenBuilds URL or product name shown; probe and screw names neutral', () => {
+  assert.ok(!/openbuilds\.com/.test(read('app/js/main.js')), 'devtools console logo / update URLs');
+  assert.ok(!/repos\/OpenBuilds/.test(read('app/js/main.js') + read('app/js/updates.js')));
+  const probe = read('app/wizards/probe/probev2.js');
+  assert.match(probe, /name: "XYZ Probe Plus"/);
+  assert.match(probe, /name: "Z Touch Plate"/);
+  assert.ok(!/OpenBuilds (XYZ|Z) /.test(probe + read('app/index.html')));
+  assert.match(read('app/wizards/calibration/calibrate.js'), /<option value="8" selected>T8 lead 8 \(4 start\)/);
+});
+
+test('OpenBuilds logo files and dead OpenBuilds assets are gone', () => {
+  for (const f of ['app/img/openbuilds-logo.svg', 'app/img/openbuilds-white-logo.svg', 'app/img/openbuilds.png', 'app/img/openbuilds.svg',
+    'app/img/OpenBuildsCONTROL.svg', 'app/img/splash.png', 'app/img/splash.svg', 'app/splashicon.png', 'app/img/BlackBox_X32_SPIN_BLUE.mp4',
+    'app/img/blackbox-x32_spin.gif', 'app/img/interface', 'app/affiliates/carveco', 'app/affiliates/fabber', 'app/wizards/mailinglist_unused',
+    'app/jog/manifest.json_old', 'app/jog/assets', 'app/jog/images', 'build/favicon.ico', 'build/32x32.png', 'build/installerSidebarBackup.bmp']) {
+    assert.ok(!fs.existsSync(path.join(ROOT, f)), f);
+  }
+});
+
+// The jog page icons, app/favicon.ico, build/icons/* and the jog widget
+// screenshot (it read "OpenBuilds CONTROL v1.0.251") were regenerated from
+// the Urban Creator logo / the current jog page. The SHA-1s of the OpenBuilds
+// versions (as they were at c14cedd) must not come back.
+test('regenerated images are not the OpenBuilds originals', () => {
+  const crypto = require('node:crypto');
+  const sha = (f) => crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
+  const OPENBUILDS = {
+    'app/jog/android-chrome-192x192.png': '64c63001d7222b83e28f1a4a1bfd8de7f3dea640',
+    'app/jog/android-chrome-512x512.png': 'ac1b2b57fe8b2efa7b32689fc4c46907d555a132',
+    'app/jog/apple-touch-icon.png': 'c0a7dbeedd200c9ae761882332fb7054234d903d',
+    'app/jog/favicon-16x16.png': 'f7f76712ac8eecb37d1249553f86ae6c9f48e5c0',
+    'app/jog/favicon-32x32.png': '1540e8a0c482dde4074736b75cd0bff19c4d20bd',
+    'app/jog/favicon.ico': '9816a166857a12ce3df1e27d007a10e295feae1a',
+    'app/jog/mstile-150x150.png': '59b48a6582be9217108d71f638bfd458342a5d5e',
+    'app/img/widget.png': '833e0cd22b418bd16731065aa1a4e2bb3920693e',
+    'app/favicon.ico': 'ad869ef3e85c26318ad8a6617a33dcb420c078a4',
+    'build/icons/256x256.png': '189425440de82e209f506fbfc2e8ebea0362ce84',
+  };
+  for (const [f, old] of Object.entries(OPENBUILDS)) {
+    assert.notEqual(sha(f), old, f + ' is still the OpenBuilds original');
+  }
+});

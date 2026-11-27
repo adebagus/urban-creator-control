@@ -2,7 +2,7 @@ var xyzprobeplate = {
   xoffset: 10,
   yoffset: 10,
   zoffset: 9,
-  name: "OpenBuilds XYZ Probe Plus",
+  name: "XYZ Probe Plus",
   xyzmode: true
 }
 
@@ -11,7 +11,7 @@ var zprobeplate = {
   yoffset: 0,
   zoffset: 20,
   xyzmode: false,
-  name: "OpenBuilds Z Touchplate",
+  name: "Z Touch Plate",
 }
 
 var customprobeplate = {
@@ -107,7 +107,7 @@ function openProbeDialog() {
         $(".probetabxyz").removeClass("active")
         $("#probezplatetab").addClass("active")
       }, 100)
-    } else if (localStorage.getItem('probeType') == "xyz") { // OpenBuilds Probe Plus XYZ
+    } else if (localStorage.getItem('probeType') == "xyz") { // XYZ Probe Plus
       setTimeout(function() {
         probeautotab()
         $(".probetabxyz").removeClass("active")
@@ -383,7 +383,7 @@ function probetype(type) {
   if (type == "xyz") {
     $(".needsXYZProbe").show()
     probemode.probe = xyzprobeplate // customprobeplate, xyzprobeplate, zprobeplate
-    var template = `<span class="icon"><img src="/img/xyzprobe/xyztouch.png"/></span> OpenBuilds XYZ Probe Plus`;
+    var template = `<span class="icon"><img src="/img/xyzprobe/xyztouch.png"/></span> XYZ Probe Plus`;
     $("#probetypebtn").html(template)
     $(".probetabz").hide();
     $(".probetabxyz").show();
@@ -394,7 +394,7 @@ function probetype(type) {
   } else if (type == "z") {
     $(".needsXYZProbe").hide()
     probemode.probe = zprobeplate // customprobeplate, xyzprobeplate, zprobeplate
-    var template = `<span class="icon"><img src="/img/xyzprobe/ztouch.png"/></span>OpenBuilds Z Touch Plate`;
+    var template = `<span class="icon"><img src="/img/xyzprobe/ztouch.png"/></span>Z Touch Plate`;
     $("#probetypebtn").html(template)
     $(".probetabxyz").hide();
     $(".probetabz").show();

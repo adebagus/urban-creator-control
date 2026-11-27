@@ -82,12 +82,6 @@
     },
     "fileAssociations": [
       {
-        "ext": "obc",
-        "name": "OpenBuilds CAM Project",
-        "description": "OpenBuilds CAM Project",
-        "role": "Viewer"
-      },
-      {
         "ext": "gcode",
         "name": "GCODE File",
         "description": "GCODE File",

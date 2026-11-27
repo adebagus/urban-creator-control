@@ -98,13 +98,15 @@ test('P4: index.js loads the self-signed dev cert, not the old OpenBuilds filena
   assert.doesNotMatch(src, /readFileSync\(path\.join\(__dirname, 'privkey1\.pem'\)\)/);
 });
 
-test('P4: auto-update check is disabled at the source (early return before the OpenBuilds API call)', () => {
+test('P4: auto-update check is disabled at the source (early return before the releases API call)', () => {
   const src = read('app/js/updates.js');
   const fnStart = src.indexOf('function checkUpdate()');
-  const getJsonIdx = src.indexOf('api.github.com/repos/OpenBuilds');
-  assert.ok(fnStart !== -1 && getJsonIdx !== -1 && getJsonIdx > fnStart, 'expected to find checkUpdate() followed later by the OpenBuilds API URL');
+  // D1 (2.1.0): the URL now names this fork's repo, never OpenBuilds'
+  assert.ok(!src.includes('api.github.com/repos/OpenBuilds'), 'no OpenBuilds API URL left');
+  const getJsonIdx = src.indexOf('api.github.com/repos/adebagus/urban-creator-control');
+  assert.ok(fnStart !== -1 && getJsonIdx !== -1 && getJsonIdx > fnStart, 'expected to find checkUpdate() followed later by the releases API URL');
   const guardedRegion = src.slice(fnStart, getJsonIdx);
-  assert.match(guardedRegion, /return;/, 'checkUpdate() must return before reaching the getJSON call to OpenBuilds\' API');
+  assert.match(guardedRegion, /return;/, 'checkUpdate() must return before reaching the getJSON call');
 });
 
 test('P4: dev-app-update.yml no longer points at the real OpenBuilds/OpenBuilds-CONTROL repo', () => {

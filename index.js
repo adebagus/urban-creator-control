@@ -528,7 +528,6 @@ if (isElectron()) {
 var jobStartTime = false;
 var jobCompletedMsg = ""; // message sent when job is done
 var uploadedgcode = ""; // var to store uploaded gcode
-var uploadedworkspace = ""; // var to store uploaded OpenBuildsCAM Workspace
 
 mkdirp(uploadsDir).then(made =>
   debug_log('Created Uploads Temp Directory'))
@@ -874,10 +873,6 @@ app.get('/gcode', (req, res) => {
   }
 })
 
-app.get('/workspace', (req, res) => {
-  res.send(uploadedworkspace);
-})
-
 // http-post version of runJob
 
 
@@ -1116,46 +1111,18 @@ io.on("connection", function(socket) {
     shell.openExternal('https://flash.urbancreator.id')
   });
 
-  socket.on("openbuildspartstore", function(data) {
-    const {
-      shell
-    } = require('electron')
-    shell.openExternal('https://www.openbuildspartstore.com')
-  });
-
-  socket.on("carveco", function(data) {
-    const {
-      shell
-    } = require('electron')
-    shell.openExternal('https://carveco.com/carveco-software-range/?ref=openbuilds')
-  });
-
-  socket.on("fabber", function(data) {
-    const {
-      shell
-    } = require('electron')
-    shell.openExternal('https://www.getfabber.com/openbuilds?ref=OpenBuilds')
-  });
-
   socket.on("lightburn", function(data) {
     const {
       shell
     } = require('electron')
-    shell.openExternal('https://openbuildspartstore.com/lightburn/')
+    shell.openExternal('https://lightburnsoftware.com/')
   });
 
   socket.on("vectric", function(data) {
     const {
       shell
     } = require('electron')
-    shell.openExternal('https://openbuildspartstore.com/vectric/')
-  });
-
-  socket.on("opencam", function(data) {
-    const {
-      shell
-    } = require('electron')
-    shell.openExternal('https://cam.openbuilds.com')
+    shell.openExternal('https://www.vectric.com/')
   });
 
   socket.on("opendocs", function(data) {
@@ -2463,21 +2430,13 @@ function readFile(filePath) {
             uploadedgcode = "";
           }
           if (data) {
-            if (filePath.endsWith('.obc')) { // OpenBuildsCAM Workspace
-              uploadedworkspace = data;
-              const {
-                shell
-              } = require('electron')
-              shell.openExternal('https://cam.openbuilds.com')
-            } else { // GCODE
-              var payload = {
-                gcode: data,
-                filename: filename
-              }
-              io.sockets.emit('gcodeupload', payload);
-              uploadedgcode = data;
-              return data
+            var payload = {
+              gcode: data,
+              filename: filename
             }
+            io.sockets.emit('gcodeupload', payload);
+            uploadedgcode = data;
+            return data
           }
         });
     }
@@ -4002,7 +3961,7 @@ if (isElectron()) {
 
       function checkFileType(fileName) {
         var fileNameLC = fileName.toLowerCase();
-        if (fileNameLC.endsWith('.obc') || fileName.endsWith('.gcode') || fileName.endsWith('.gc') || fileName.endsWith('.tap') || fileName.endsWith('.nc') || fileName.endsWith('.cnc')) {
+        if (fileName.endsWith('.gcode') || fileName.endsWith('.gc') || fileName.endsWith('.tap') || fileName.endsWith('.nc') || fileName.endsWith('.cnc')) {
           return fileName;
         }
       }
@@ -4013,13 +3972,6 @@ if (isElectron()) {
       var openFilePath = commandLine.find(checkFileType);
       if (openFilePath !== "") {
         readFile(openFilePath);
-        if (openFilePath !== undefined) {
-          if (openFilePath.endsWith('.obc')) {
-            lauchGUI = false;
-          } else {
-            lauchGUI = true;
-          }
-        }
       }
 
       if (lauchGUI) {

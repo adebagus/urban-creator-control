@@ -16,7 +16,7 @@ var grblcalctemplate = `<div>
             <td>Leadscrew Type</td>
             <td>
               <select data-role="select" data-filter="false" id="leadscrewselect" data-on-change="processpreset();">
-                <option value="8" selected>Openbuilds ACME Screw (8mm pitch: 2mm x 4start)</option>
+                <option value="8" selected>T8 lead 8 (4 start) - 8 mm per putaran</option>
                 <option value="4">Ballscrew 1204/1604/2004 (4mm pitch)</option>
                 <option value="5">Ballscrew 1605/2005 (5mm pitch)</option>
                 <option value="10">Ballscrew 1610 (10mm pitch)</option>
