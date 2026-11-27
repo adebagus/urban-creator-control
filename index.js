@@ -71,7 +71,24 @@ var config = {};
 // alongside the original OpenBuilds CONTROL (which uses 3000/3020/3200/3220
 // + 3001 for TLS) without either one failing to bind or silently stealing
 // the other's port. Override with WEB_PORT/WEB_PORT_SSL env vars if needed.
-config.webPorts = [4000, 4020, 4200, 4220]
+// E1 (2.1.0): a dev run (`electron .`, not packaged) has a range of its own
+// too, so dev and an installed app never fight over a port - and each keeps a
+// fixed origin for its localStorage (the installed app: localhost:4000).
+var isDevRun = (function() {
+  try {
+    var e = require('electron'); // a path string under plain node: no .app
+    return !!(e && e.app && !e.app.isPackaged);
+  } catch (err) {
+    return false;
+  }
+})();
+
+function defaultWebPorts(devRun) {
+  return devRun ? { http: [4100, 4120, 4300, 4320], https: 4101 } :
+    { http: [4000, 4020, 4200, 4220], https: 4001 };
+}
+var defaultPorts = defaultWebPorts(isDevRun);
+config.webPorts = defaultPorts.http;
 config.webPortIdx = 0;
 config.nextWebPort = function() {
   config.webPort = config.webPorts[config.webPortIdx]
@@ -82,7 +99,7 @@ config.nextWebPort = function() {
   return config.webPort;
 }
 config.webPort = process.env.WEB_PORT || config.nextWebPort();
-config.webPortSsl = process.env.WEB_PORT_SSL || 4001;
+config.webPortSsl = process.env.WEB_PORT_SSL || defaultPorts.https;
 config.posDecimals = process.env.DRO_DECIMALS || 3;
 config.grblWaitTime = 0.5;
 

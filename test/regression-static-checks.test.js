@@ -60,9 +60,10 @@ test('P2: child-process tracking for firmware flashing (esptool) still exists', 
 // ---------------------------------------------------------------------------
 test('P3: default ports are DEV-specific, not the real app\'s 3000/3001', () => {
   const src = read('index.js');
-  assert.match(src, /config\.webPorts = \[4000, 4020, 4200, 4220\]/);
-  assert.match(src, /config\.webPortSsl = process\.env\.WEB_PORT_SSL \|\| 4001;/);
-  assert.doesNotMatch(src, /config\.webPorts = \[3000/);
+  // 2.1.0 (E1): installed 4000.. / 4001, dev run 4100.. / 4101 - see test/dev-web-ports.test.js
+  assert.match(src, /\{ http: \[4000, 4020, 4200, 4220\], https: 4001 \}/);
+  assert.match(src, /config\.webPortSsl = process\.env\.WEB_PORT_SSL \|\| defaultPorts\.https;/);
+  assert.doesNotMatch(src, /\[3000, 3020/);
 });
 
 test('P3: the origin allowlist is computed live (not a static array captured before port fallback)', () => {
