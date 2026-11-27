@@ -1,0 +1,557 @@
+{
+  "_meta": {
+    "bahasa": "id",
+    "versi": "draf-1 (27 Nov 2026)",
+    "catatan": "Nama & nilai setting tetap bahasa Inggris di UI. File ini hanya teks bantuan. 'rentang_wajar' dipakai untuk sorotan kuning (peringatan), BUKAN larangan. Semua angka saran adalah titik awal; sesuaikan dengan mesin.",
+    "field": {
+      "ringkas": "Tooltip satu kalimat (hover)",
+      "penjelasan": "Isi panel saat ikon (i) diklik",
+      "satuan": "Satuan nilai",
+      "saran": "Daftar contoh nilai / cara memilih",
+      "rentang_wajar": "[min, max] untuk sorotan kuning; null = tidak dicek",
+      "jika_terlalu_besar / jika_terlalu_kecil": "Gejala yang terlihat user",
+      "kalkulator": "Jenis kalkulator bantu (opsional)",
+      "khusus_mythos": "true = hanya tampil/berlaku di firmware GRBL Mythos"
+    }
+  },
+  "settings": {
+    "$0": {
+      "ringkas": "Lebar pulsa STEP yang dikirim ke driver motor.",
+      "penjelasan": "Lama sinyal STEP bertahan aktif setiap satu langkah. Driver dengan optocoupler lambat (TB6600, beberapa driver eksternal murah) butuh pulsa lebih lebar supaya setiap langkah terbaca. Pulsa terlalu sempit membuat langkah hilang diam-diam.",
+      "satuan": "mikrodetik (µs)",
+      "saran": [
+        "Driver modul DRV8825 / A4988 / TMC: 5",
+        "TB6600 dan driver opto eksternal: 10",
+        "Kalau ukuran masih meleset sedikit di TB6600: coba 10 lalu tambah $29 = 5"
+      ],
+      "rentang_wajar": [3, 20],
+      "jika_terlalu_besar": "Kecepatan maksimum ikut turun karena tiap langkah butuh waktu lebih lama.",
+      "jika_terlalu_kecil": "Langkah hilang, ukuran hasil potong meleset sedikit demi sedikit.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$1": {
+      "ringkas": "Berapa lama motor tetap dikunci setelah berhenti bergerak.",
+      "penjelasan": "Setelah gerakan selesai, motor ditahan (bertorsi) selama waktu ini lalu dilepas. Nilai 255 berarti motor selalu dikunci. Hanya berpengaruh bila kabel ENA driver tersambung ke controller.",
+      "satuan": "milidetik (ms)",
+      "saran": [
+        "Router / mesin dengan sumbu Z berat: 255 (selalu dikunci, sumbu tidak melorot)",
+        "Mesin ringan yang ingin motor dingin saat diam: 25–250"
+      ],
+      "rentang_wajar": [0, 255],
+      "jika_terlalu_besar": "Tidak ada masalah; motor hanya sedikit lebih hangat saat diam.",
+      "jika_terlalu_kecil": "Sumbu Z bisa turun sendiri saat motor dilepas, posisi bergeser.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$2": {
+      "ringkas": "Membalik polaritas sinyal STEP per sumbu (mask).",
+      "penjelasan": "Jarang perlu diubah. Dipakai bila driver membaca langkah di sisi pulsa yang terbalik. Nilai berupa jumlah bit: X=1, Y=2, Z=4, A=8.",
+      "satuan": "mask (jumlah bit)",
+      "saran": ["Biarkan 0 kecuali petunjuk driver menyebut harus dibalik"],
+      "rentang_wajar": [0, 15],
+      "jika_terlalu_besar": "Motor bergetar/kasar atau tidak bergerak normal.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": false
+    },
+    "$3": {
+      "ringkas": "Membalik arah putaran motor per sumbu (mask).",
+      "penjelasan": "Kalau tombol X+ justru membuat mesin bergerak ke kiri, balik arah sumbu itu di sini — tidak perlu membalik kabel motor. Nilai berupa jumlah bit: X=1, Y=2, Z=4, A=8. Contoh: membalik X dan Z = 1 + 4 = 5. Di Mythos mode auto-square ($309=1), bit A (8) membalik arah motor Y2 terhadap Y1.",
+      "satuan": "mask (jumlah bit)",
+      "saran": [
+        "Jog 1 mm ke arah plus tiap sumbu, lalu balik sumbu yang salah arah",
+        "Auto-square: kalau Y2 berputar berlawanan dengan Y1, tambahkan 8"
+      ],
+      "rentang_wajar": [0, 15],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": false
+    },
+    "$4": {
+      "ringkas": "Membalik logika sinyal ENABLE driver.",
+      "penjelasan": "Hanya berpengaruh bila kabel ENA driver tersambung. Kalau motor justru lepas (tidak bertorsi) saat mesin siap, ubah nilainya.",
+      "satuan": "0 / 1",
+      "saran": ["0 untuk kebanyakan driver; 1 bila motor tidak mau terkunci"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$5": {
+      "ringkas": "Membalik logika switch limit (NO/NC).",
+      "penjelasan": "Kalau status limit menyala padahal switch tidak ditekan, ubah nilai ini. Board UC-100 dirancang untuk switch NO (normally open) ke GND.",
+      "satuan": "0 / 1",
+      "saran": ["Switch NO: 0", "Cek dengan menekan switch: indikator limit harus menyala hanya saat ditekan"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Limit selalu terbaca aktif, homing langsung gagal.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$6": {
+      "ringkas": "Membalik logika input probe.",
+      "penjelasan": "Kalau indikator PROBE menyala padahal probe tidak disentuh, ubah nilai ini.",
+      "satuan": "0 / 1",
+      "saran": ["Probe plat + klip buaya (NO): 0", "Sentuhkan klip ke plat: indikator PROBE harus menyala"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Probe langsung dianggap tersentuh, siklus probe gagal di awal.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$10": {
+      "ringkas": "Isi laporan status yang dikirim ke aplikasi.",
+      "penjelasan": "Mengatur apakah posisi dilaporkan sebagai posisi mesin atau posisi kerja, dan apakah info buffer ikut dikirim. Aplikasi sudah menghitung sendiri, jadi biarkan default.",
+      "satuan": "mask",
+      "saran": ["Biarkan 1"],
+      "rentang_wajar": [0, 3],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$11": {
+      "ringkas": "Seberapa cepat mesin boleh melewati tikungan tanpa berhenti.",
+      "penjelasan": "Nilai kecil membuat mesin melambat lebih banyak di setiap belokan (lebih presisi, lebih lama). Nilai besar membuat tikungan dilewati lebih cepat (lebih halus geraknya, tapi sudut bisa sedikit membulat dan mesin lebih bergetar).",
+      "satuan": "mm",
+      "saran": ["Router DIY: 0,01–0,02", "Ukiran detail / mesin kurang kaku: 0,005–0,01"],
+      "rentang_wajar": [0.002, 0.05],
+      "jika_terlalu_besar": "Getaran di sudut, langkah bisa hilang di mesin ringan.",
+      "jika_terlalu_kecil": "Gerak tersendat-sendat di lengkungan, waktu kerja lebih lama.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$12": {
+      "ringkas": "Ketelitian pemecahan busur (G2/G3) menjadi garis pendek.",
+      "penjelasan": "Busur dipecah menjadi potongan lurus kecil. Nilai lebih kecil = busur lebih halus tapi lebih berat diproses.",
+      "satuan": "mm",
+      "saran": ["Biarkan 0,002"],
+      "rentang_wajar": [0.001, 0.01],
+      "jika_terlalu_besar": "Lingkaran terlihat bersegi.",
+      "jika_terlalu_kecil": "Controller bisa tersendat pada file dengan banyak busur.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$13": {
+      "ringkas": "Satuan laporan posisi: mm (0) atau inci (1).",
+      "penjelasan": "UC CONTROL membutuhkan laporan dalam mm. Pilihan tampilan inci diatur dari tombol mm/inch di aplikasi, bukan di sini.",
+      "satuan": "0 / 1",
+      "saran": ["Wajib 0 untuk UC CONTROL"],
+      "rentang_wajar": [0, 0],
+      "jika_terlalu_besar": "Angka posisi di aplikasi salah skala.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$20": {
+      "ringkas": "Batas lunak: menolak perintah yang keluar area kerja.",
+      "penjelasan": "Controller menolak gerakan yang melewati ukuran mesin ($130–$132). Hanya bekerja bila homing aktif ($22 = 1), karena controller perlu tahu titik nol mesin.",
+      "satuan": "0 / 1",
+      "saran": ["Mesin dengan homing: 1", "Tanpa limit switch: 0"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Tanpa homing, perintah gerak akan ditolak.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$21": {
+      "ringkas": "Batas keras: berhenti darurat saat switch limit tertekan.",
+      "penjelasan": "Begitu switch limit tersentuh saat bergerak, mesin langsung berhenti dan masuk ALARM. Butuh limit switch terpasang. Di Mythos auto-square, switch Y2 (PB14) ikut dipantau.",
+      "satuan": "0 / 1",
+      "saran": ["Ada limit switch dan kabel rapi: 1", "Tanpa limit switch: 0"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Kabel limit yang kena noise bisa memicu ALARM palsu.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$22": {
+      "ringkas": "Mengaktifkan homing (cari titik nol mesin pakai limit switch).",
+      "penjelasan": "Setelah aktif, mesin bisa diperintah $H untuk mencari posisi asal. Hanya aktifkan bila limit switch sudah terpasang dan teruji.",
+      "satuan": "0 / 1",
+      "saran": ["Limit switch terpasang: 1", "Tanpa limit switch: 0"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Tanpa switch, homing berjalan sampai ALARM:9.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$23": {
+      "ringkas": "Arah gerak saat homing per sumbu (mask).",
+      "penjelasan": "Menentukan ke ujung mana tiap sumbu mencari switch-nya. Nilai berupa jumlah bit: X=1, Y=2, Z=4. Bit aktif = homing ke arah minus.",
+      "satuan": "mask",
+      "saran": ["Switch X di kiri, Y di depan, Z di atas: biasanya 3", "Cek dengan mengamati arah gerak awal $H"],
+      "rentang_wajar": [0, 7],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": false
+    },
+    "$24": {
+      "ringkas": "Kecepatan pelan saat homing mendekati switch untuk kedua kalinya.",
+      "penjelasan": "Setelah switch tersentuh pertama kali, mesin mundur lalu mendekat lagi dengan kecepatan ini untuk posisi yang lebih akurat. Makin pelan, makin presisi titik nolnya.",
+      "satuan": "mm/menit",
+      "saran": ["25–50", "Auto-square presisi: 25"],
+      "rentang_wajar": [10, 200],
+      "jika_terlalu_besar": "Titik nol bergeser sedikit tiap homing.",
+      "jika_terlalu_kecil": "Homing lama.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$25": {
+      "ringkas": "Kecepatan homing saat mencari switch pertama kali.",
+      "penjelasan": "Kecepatan awal menuju switch. Terlalu cepat membuat mesin menabrak switch keras dan melewati titik picu.",
+      "satuan": "mm/menit",
+      "saran": ["Lead screw: 500–1000", "Belt: 1000–2000", "Percobaan pertama / auto-square: 300–500"],
+      "rentang_wajar": [100, 3000],
+      "jika_terlalu_besar": "Switch tertabrak keras, posisi nol kurang konsisten.",
+      "jika_terlalu_kecil": "Homing lama.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$26": {
+      "ringkas": "Waktu tunggu agar sinyal switch stabil (anti pantul).",
+      "penjelasan": "Switch mekanis bergetar sesaat saat ditekan. Controller menunggu selama waktu ini sebelum membaca ulang.",
+      "satuan": "milidetik (ms)",
+      "saran": ["Biarkan 250"],
+      "rentang_wajar": [10, 500],
+      "jika_terlalu_besar": "Homing sedikit lebih lama.",
+      "jika_terlalu_kecil": "Homing bisa gagal karena switch dibaca bergetar.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$27": {
+      "ringkas": "Jarak mundur dari switch setelah homing selesai.",
+      "penjelasan": "Setelah titik nol ditemukan, mesin mundur sejauh ini supaya switch tidak tetap tertekan (yang bisa memicu ALARM).",
+      "satuan": "mm",
+      "saran": ["1–3", "Auto-square: 1–2"],
+      "rentang_wajar": [0.5, 10],
+      "jika_terlalu_besar": "Area kerja berkurang sedikit.",
+      "jika_terlalu_kecil": "Switch masih tertekan setelah homing, ALARM saat bergerak.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$29": {
+      "ringkas": "Jeda singkat setelah arah motor berubah, sebelum langkah pertama.",
+      "penjelasan": "Beberapa driver (terutama TB6600) butuh waktu untuk membaca perubahan arah. Jeda ini hanya diberikan pada langkah pertama setelah arah berganti, jadi hampir tidak mengurangi kecepatan.",
+      "satuan": "mikrodetik (µs), 0–20",
+      "saran": ["Driver modul: 0", "TB6600 / driver opto: 5", "Pakai bersama $0 = 10"],
+      "rentang_wajar": [0, 20],
+      "jika_terlalu_besar": "Batas kecepatan maksimum sedikit turun.",
+      "jika_terlalu_kecil": "Ukuran meleset sedikit setiap kali arah berbalik (misalnya pada pocket bolak-balik).",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$30": {
+      "ringkas": "Nilai S yang dianggap putaran spindle penuh (PWM 100%).",
+      "penjelasan": "Perintah S di G-code dibandingkan dengan angka ini untuk menentukan kuat PWM. Samakan dengan nilai S maksimum yang dipakai di software CAM.",
+      "satuan": "RPM (atau skala bebas)",
+      "saran": ["Spindle/VFD: RPM maksimum spindle, mis. 24000", "Laser: 1000 (samakan dengan setting LightBurn)", "Trim router lewat relay: biarkan 1000"],
+      "rentang_wajar": [1, 100000],
+      "jika_terlalu_besar": "Spindle/laser lebih lemah dari yang diminta.",
+      "jika_terlalu_kecil": "Spindle/laser sudah penuh sebelum nilai S maksimum.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$31": {
+      "ringkas": "Putaran spindle minimum saat menyala.",
+      "penjelasan": "Nilai S di bawah angka ini tetap diberi PWM minimum. Berguna untuk spindle yang mati bila diberi daya terlalu kecil.",
+      "satuan": "RPM",
+      "saran": ["Biarkan 0 kecuali spindle butuh putaran minimum"],
+      "rentang_wajar": [0, 100000],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$32": {
+      "ringkas": "Mode laser: daya ikut kecepatan, tanpa berhenti di setiap baris.",
+      "penjelasan": "Saat aktif, mesin tidak berhenti untuk menunggu spindle setiap kali nilai S berubah, dan dengan M4 daya laser otomatis berkurang saat melambat di tikungan. Wajib aktif untuk laser, wajib mati untuk router/spindle.",
+      "satuan": "0 / 1",
+      "saran": ["Router / spindle: 0", "Laser: 1"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Router: spindle bisa belum berputar penuh saat mulai memotong.",
+      "jika_terlalu_kecil": "Laser: gerak tersendat dan hasil gosong di sudut.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$100": {
+      "ringkas": "Jumlah langkah motor untuk bergerak 1 mm di sumbu X.",
+      "penjelasan": "Setting terpenting untuk ketepatan ukuran. Rumus: (langkah per putaran motor × microstep) ÷ jarak per putaran. Motor stepper umumnya 200 langkah per putaran (1,8°).",
+      "satuan": "langkah/mm",
+      "saran": [
+        "Lead screw T8 lead 8 (4 start), microstep 1/16: 400",
+        "Lead screw T8 lead 2 (1 start), 1/16: 1600",
+        "Ballscrew SFU1605 (5 mm), 1/16: 640",
+        "Ballscrew SFU1610 (10 mm), 1/16: 320",
+        "Belt GT2 pulley 20 gigi, 1/16: 80",
+        "Belt HTD3M pulley 20 gigi, 1/16: 53,333",
+        "Belt HTD5M pulley 15 gigi, 1/16: 42,667",
+        "Setelah diisi: perintahkan gerak 100 mm, ukur hasil nyata, koreksi: nilai baru = nilai lama × 100 ÷ hasil ukur"
+      ],
+      "rentang_wajar": [5, 5000],
+      "jika_terlalu_besar": "Mesin bergerak lebih jauh dari perintah; hasil potong kebesaran.",
+      "jika_terlalu_kecil": "Mesin bergerak kurang dari perintah; hasil potong kekecilan.",
+      "kalkulator": "steps_per_mm",
+      "khusus_mythos": false
+    },
+    "$101": {
+      "ringkas": "Jumlah langkah motor untuk bergerak 1 mm di sumbu Y.",
+      "penjelasan": "Sama seperti $100, untuk sumbu Y. Pada mesin dual Y, kedua motor Y harus memakai lead screw/pulley dan microstep yang sama.",
+      "satuan": "langkah/mm",
+      "saran": ["Lihat contoh di $100"],
+      "rentang_wajar": [5, 5000],
+      "jika_terlalu_besar": "Hasil potong arah Y kebesaran.",
+      "jika_terlalu_kecil": "Hasil potong arah Y kekecilan.",
+      "kalkulator": "steps_per_mm",
+      "khusus_mythos": false
+    },
+    "$102": {
+      "ringkas": "Jumlah langkah motor untuk bergerak 1 mm di sumbu Z.",
+      "penjelasan": "Sama seperti $100, untuk sumbu Z. Salah nilai di sini membuat kedalaman potong meleset.",
+      "satuan": "langkah/mm",
+      "saran": ["Lihat contoh di $100", "Ukur dengan menurunkan Z 10 mm dan cek pakai jangka sorong"],
+      "rentang_wajar": [5, 5000],
+      "jika_terlalu_besar": "Potongan lebih dalam dari rencana.",
+      "jika_terlalu_kecil": "Potongan lebih dangkal dari rencana.",
+      "kalkulator": "steps_per_mm",
+      "khusus_mythos": false
+    },
+    "$103": {
+      "ringkas": "Jumlah langkah motor untuk berputar 1 derajat di sumbu A (rotary).",
+      "penjelasan": "Rumus: (200 × microstep × rasio gear) ÷ 360. Di Mythos mode auto-square ($309=1) sumbu A dipakai untuk motor Y2, jadi setting ini tidak berpengaruh.",
+      "satuan": "langkah/derajat",
+      "saran": [
+        "Rotary langsung 1:1, microstep 1/16: 8,889",
+        "Rotary dengan gear (mis. Sienci): ikuti dokumentasi rotary, contoh 19,75308642",
+        "Rotary gear 1:3, 1/16: 26,667"
+      ],
+      "rentang_wajar": [1, 500],
+      "jika_terlalu_besar": "Benda kerja berputar lebih jauh dari perintah.",
+      "jika_terlalu_kecil": "Benda kerja berputar kurang dari perintah.",
+      "kalkulator": "steps_per_degree",
+      "khusus_mythos": false
+    },
+    "$110": {
+      "ringkas": "Kecepatan maksimum sumbu X.",
+      "penjelasan": "Batas tertinggi untuk gerak cepat (G0) dan gerak potong. Di Mythos, ada batas pulsa 45.000 langkah/detik per sumbu; nilai di atas batas itu akan dipotong otomatis dan muncul pesan peringatan. Rumus batas: 45.000 ÷ langkah/mm × 60.",
+      "satuan": "mm/menit",
+      "saran": [
+        "Lead screw T8 lead 8 (4 start) (400 langkah/mm): 2000–4000 (batas Mythos 6750)",
+        "Ballscrew SFU1605 (640 langkah/mm): 2000–4000 (batas Mythos ±4218)",
+        "Belt GT2 (80 langkah/mm): 5000–10000",
+        "Naikkan bertahap sampai motor mulai tersendat, lalu turunkan 20%"
+      ],
+      "rentang_wajar": [100, 20000],
+      "jika_terlalu_besar": "Motor kehilangan langkah atau berdengung tanpa bergerak saat G0.",
+      "jika_terlalu_kecil": "Gerak cepat terasa lambat.",
+      "kalkulator": "max_rate_mythos",
+      "khusus_mythos": false
+    },
+    "$111": {
+      "ringkas": "Kecepatan maksimum sumbu Y.",
+      "penjelasan": "Sama seperti $110, untuk sumbu Y. Gantry Y biasanya paling berat, jadi sering perlu nilai lebih rendah dari X.",
+      "satuan": "mm/menit",
+      "saran": ["Lihat $110; untuk gantry berat mulai 20% lebih rendah dari X"],
+      "rentang_wajar": [100, 20000],
+      "jika_terlalu_besar": "Langkah hilang di sumbu Y, gantry bisa miring pada mesin dual Y.",
+      "jika_terlalu_kecil": "Gerak cepat terasa lambat.",
+      "kalkulator": "max_rate_mythos",
+      "khusus_mythos": false
+    },
+    "$112": {
+      "ringkas": "Kecepatan maksimum sumbu Z.",
+      "penjelasan": "Sumbu Z biasanya memakai lead screw halus dan membawa spindle, jadi kecepatannya lebih rendah dari X/Y.",
+      "satuan": "mm/menit",
+      "saran": ["Lead screw: 500–1500"],
+      "rentang_wajar": [50, 10000],
+      "jika_terlalu_besar": "Z kehilangan langkah, kedalaman potong berubah selama kerja.",
+      "jika_terlalu_kecil": "Naik-turun Z lambat, waktu kerja bertambah.",
+      "kalkulator": "max_rate_mythos",
+      "khusus_mythos": false
+    },
+    "$113": {
+      "ringkas": "Kecepatan putar maksimum sumbu A (rotary).",
+      "penjelasan": "Batas kecepatan putar rotary dalam derajat per menit.",
+      "satuan": "derajat/menit",
+      "saran": ["Rotary 1:1: 1800–3600", "Benda kerja besar/berat: lebih rendah"],
+      "rentang_wajar": [100, 50000],
+      "jika_terlalu_besar": "Rotary kehilangan langkah, pola ukiran bergeser.",
+      "jika_terlalu_kecil": "Rotary berputar lambat.",
+      "kalkulator": "max_rate_mythos",
+      "khusus_mythos": false
+    },
+    "$120": {
+      "ringkas": "Akselerasi sumbu X (seberapa cepat mencapai kecepatan).",
+      "penjelasan": "Nilai tinggi membuat mesin cepat mencapai kecepatan dan cepat berhenti, tapi lebih menghentak. Mesin ringan dan kaku bisa lebih tinggi; mesin berat atau kurang kaku harus lebih rendah.",
+      "satuan": "mm/detik²",
+      "saran": ["Mesin DIY: 100–300", "Mesin kaku dengan ballscrew/rel: 300–500", "Mulai rendah, naikkan bertahap"],
+      "rentang_wajar": [10, 2000],
+      "jika_terlalu_besar": "Langkah hilang saat mulai/berhenti, mesin bergetar keras.",
+      "jika_terlalu_kecil": "Gerak terasa lamban, ukiran detail jadi lama.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$121": {
+      "ringkas": "Akselerasi sumbu Y.",
+      "penjelasan": "Sama seperti $120, untuk sumbu Y. Gantry Y yang berat biasanya perlu nilai lebih rendah.",
+      "satuan": "mm/detik²",
+      "saran": ["Lihat $120; gantry berat 100–200"],
+      "rentang_wajar": [10, 2000],
+      "jika_terlalu_besar": "Langkah hilang di Y, gantry dual Y bisa miring.",
+      "jika_terlalu_kecil": "Gerak lamban.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$122": {
+      "ringkas": "Akselerasi sumbu Z.",
+      "penjelasan": "Sama seperti $120, untuk sumbu Z yang membawa spindle.",
+      "satuan": "mm/detik²",
+      "saran": ["50–150"],
+      "rentang_wajar": [10, 1000],
+      "jika_terlalu_besar": "Z kehilangan langkah, kedalaman berubah.",
+      "jika_terlalu_kecil": "Naik-turun Z lamban.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$123": {
+      "ringkas": "Akselerasi putar sumbu A (rotary).",
+      "penjelasan": "Percepatan putar rotary dalam derajat per detik².",
+      "satuan": "derajat/detik²",
+      "saran": ["50–200"],
+      "rentang_wajar": [10, 2000],
+      "jika_terlalu_besar": "Rotary kehilangan langkah.",
+      "jika_terlalu_kecil": "Rotary lamban.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$130": {
+      "ringkas": "Panjang langkah maksimum sumbu X (ukuran area kerja).",
+      "penjelasan": "Dipakai untuk batas lunak ($20) dan jarak maksimum pencarian saat homing (1,5 × nilai ini). Isi sesuai jarak gerak nyata, bukan ukuran rangka.",
+      "satuan": "mm",
+      "saran": ["Ukur jarak gerak nyata dari ujung ke ujung, kurangi 2–5 mm"],
+      "rentang_wajar": [10, 5000],
+      "jika_terlalu_besar": "Batas lunak tidak melindungi; mesin bisa menabrak ujung.",
+      "jika_terlalu_kecil": "Gerak sah ditolak; homing bisa gagal (ALARM:9) sebelum switch tercapai.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$131": {
+      "ringkas": "Panjang langkah maksimum sumbu Y.",
+      "penjelasan": "Sama seperti $130, untuk sumbu Y.",
+      "satuan": "mm",
+      "saran": ["Ukur jarak gerak nyata, kurangi 2–5 mm"],
+      "rentang_wajar": [10, 5000],
+      "jika_terlalu_besar": "Batas lunak tidak melindungi.",
+      "jika_terlalu_kecil": "Gerak sah ditolak; homing bisa gagal.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$132": {
+      "ringkas": "Panjang langkah maksimum sumbu Z.",
+      "penjelasan": "Sama seperti $130, untuk sumbu Z.",
+      "satuan": "mm",
+      "saran": ["Ukur jarak naik-turun nyata, kurangi 2–5 mm"],
+      "rentang_wajar": [10, 1000],
+      "jika_terlalu_besar": "Batas lunak tidak melindungi.",
+      "jika_terlalu_kecil": "Gerak sah ditolak; homing Z bisa gagal.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$133": {
+      "ringkas": "Batas putar maksimum sumbu A.",
+      "penjelasan": "Untuk rotary yang berputar terus, nilai ini jarang berpengaruh kecuali batas lunak aktif.",
+      "satuan": "derajat",
+      "saran": ["Biarkan 360 untuk rotary umum"],
+      "rentang_wajar": [1, 100000],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "Putaran rotary bisa ditolak bila batas lunak aktif.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$309": {
+      "ringkas": "Mode auto-square: 0 = 4 sumbu normal, 1 = pin A menjadi motor Y2.",
+      "penjelasan": "Untuk mesin dengan dua motor Y. Saat 1, motor Y2 dipasang di konektor A dan switch Y2 di input LIM A/Y2 (PB14). Setiap homing, kedua sisi gantry berhenti di switch masing-masing sehingga gantry selalu siku. Sumbu A tidak bisa dipakai selama mode ini. Baru berlaku setelah reset.",
+      "satuan": "0 / 1",
+      "saran": [
+        "Mesin 4 sumbu / rotary / dual Y tanpa auto-square: 0",
+        "Dual Y dengan auto-square: 1 — pindahkan motor Y2 ke konektor A, kosongkan soket Y2",
+        "PENTING: setelah upgrade firmware, nilai kembali ke default. Cek ulang sebelum jog sumbu Y"
+      ],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Rotary di konektor A ikut berputar setiap Y bergerak.",
+      "jika_terlalu_kecil": "Jika motor Y2 sudah di konektor A: Y2 diam saat Y1 bergerak, gantry terpelintir.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$319": {
+      "ringkas": "Jarak maksimum yang boleh ditempuh satu sisi gantry untuk mengejar sisi lain saat squaring.",
+      "penjelasan": "Pengaman auto-square. Setelah switch sisi pertama tersentuh, sisi kedua hanya boleh bergerak sejauh ini untuk mencari switch-nya. Kalau switch tidak ditemukan (kabel lepas/switch rusak), homing berhenti dengan ALARM:9 supaya gantry tidak terpelintir.",
+      "satuan": "mm",
+      "saran": ["Percobaan pertama: 2", "Pemakaian normal: 5", "Tidak perlu lebih dari kemiringan terbesar yang wajar di mesinmu"],
+      "rentang_wajar": [0.5, 20],
+      "jika_terlalu_besar": "Saat switch Y2 rusak, gantry bisa terpelintir jauh sebelum ALARM.",
+      "jika_terlalu_kecil": "Gantry yang awalnya agak miring tidak sempat disikukan; ALARM:9.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$329": {
+      "ringkas": "Koreksi kesikuan gantry setelah homing (offset Y2).",
+      "penjelasan": "Kalau setelah auto-square gantry masih sedikit tidak siku, isi selisihnya di sini. Nilai positif memundurkan motor Y2 dari switch-nya, nilai negatif memundurkan Y1. Sama dengan $171 di grblHAL. Kebalikan tanda M666 di Marlin.",
+      "satuan": "mm (±10, ketelitian 0,01)",
+      "saran": [
+        "Mulai dari 0",
+        "Ukur dengan penggaris siku atau metode 3 lubang; sisi yang lubangnya lebih dekat ke switch harus dimundurkan",
+        "Iterasi: makin parah = balik tanda; membaik tapi kurang = tambah; jadi miring sebaliknya = kebanyakan",
+        "Catat nilainya — upgrade firmware menghapus setting"
+      ],
+      "rentang_wajar": [-3, 3],
+      "jika_terlalu_besar": "Gantry miring ke arah sebaliknya.",
+      "jika_terlalu_kecil": "Gantry masih belum siku.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$341": {
+      "ringkas": "Mode ganti tool (M6).",
+      "penjelasan": "0: M6 menjeda job seperti M0 — ganti mata bit manual, lalu tekan Cycle Start. 1 dan 3: mode tool change otomatis dengan toolsetter (eksperimental).",
+      "satuan": "0 / 1 / 3",
+      "saran": ["Pemakaian umum: 0", "Dengan toolsetter terpasang dan teruji: 1 atau 3"],
+      "rentang_wajar": [0, 3],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$347": {
+      "ringkas": "Posisi X tempat mesin berhenti untuk ganti mata bit, relatif ke toolsetter.",
+      "penjelasan": "Saat tool change otomatis, mesin pindah ke posisi ini supaya mata bit mudah diganti. Positif = ke kanan dari toolsetter, negatif = ke kiri. Berguna bila toolsetter dipasang di sisi kanan mesin.",
+      "satuan": "mm",
+      "saran": ["0 = tepat di atas toolsetter", "Toolsetter di kanan dan ingin ganti bit agak ke tengah: nilai negatif, mis. -80"],
+      "rentang_wajar": [-500, 500],
+      "jika_terlalu_besar": "Posisi ganti bit terlalu jauh dari toolsetter.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$394": {
+      "ringkas": "Jeda tunggu spindle setelah dinyalakan kembali (M3 setelah ganti tool).",
+      "penjelasan": "Waktu tunggu agar spindle/trim router mencapai putaran penuh sebelum mesin mulai memotong lagi.",
+      "satuan": "detik",
+      "saran": ["Trim router (langsung penuh): 2–4", "Spindle VFD: 5–8", "0 bila tidak ingin jeda"],
+      "rentang_wajar": [0, 30],
+      "jika_terlalu_besar": "Waktu kerja bertambah.",
+      "jika_terlalu_kecil": "Mata bit masuk material sebelum spindle berputar penuh — bit bisa patah.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    }
+  },
+  "kalkulator": {
+    "steps_per_mm": "Input: jenis penggerak (lead screw/ballscrew = lead (mm per putaran); belt = pitch belt × jumlah gigi pulley), langkah motor per putaran (default 200), microstep (1/2–1/32). Rumus: (langkah × microstep) ÷ jarak per putaran. Tombol 'Terapkan' mengisi nilai.",
+    "steps_per_degree": "Input: langkah motor (200), microstep, rasio gear (default 1). Rumus: (langkah × microstep × rasio) ÷ 360.",
+    "max_rate_mythos": "Tampilkan batas kecepatan Mythos = 45000 ÷ langkah/mm × 60 (mm/menit) berdasarkan nilai $100–$103 saat ini; sorot bila nilai melebihi batas.",
+    "mask_axis": "Kotak centang X, Y, Z, A → nilai mask otomatis (X=1, Y=2, Z=4, A=8)."
+  }
+}
