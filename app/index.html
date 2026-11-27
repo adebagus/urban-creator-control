@@ -490,12 +490,21 @@
                 </button>
 
 
-                <button id="chkSize" class="ribbon-button">
-                  <span class="icon">
-                    <i class="far fa-square"></i>
-                  </span>
-                  <span class="caption">Check<br>Size</span>
-                </button>
+                <!-- C10: the icon runs Check Size; the caption opens its options (app/js/check-size.js) -->
+                <div class="ribbon-split-button" id="chkSizeGroup">
+                  <button id="chkSize" class="ribbon-main" title="Check Size: Z naik ke tinggi aman, keliling batas job, kembali ke posisi awal">
+                    <span class="icon">
+                      <i class="far fa-square"></i>
+                    </span>
+                  </button>
+                  <span class="ribbon-split dropdown-toggle" onclick="showCheckSizeSafeZMode()">Check<br>Size</span>
+                  <ul class="ribbon-dropdown chk-size-menu" data-role="dropdown" data-duration="100">
+                    <li onclick="if (!$('#chkSize').attr('disabled')) runCheckSize()"><a href="#"><span class="far fa-square icon"></span>Jalankan Check Size</a></li>
+                    <li class="divider fg-gray"></li>
+                    <li id="chkSizeSafeWork" onclick="setCheckSizeSafeZMode('work')"><a href="#"><span class="fas fa-check chk-mark icon"></span>Tinggi aman: Z kerja 5 mm (default)</a></li>
+                    <li id="chkSizeSafeG53" onclick="if (!$(this).hasClass('disabled')) setCheckSizeSafeZMode('g53')"><a href="#"><span class="fas fa-check chk-mark icon"></span>Tinggi aman: Z mesin maksimum (G53, perlu homing)</a></li>
+                  </ul>
+                </div>
 
                 <button id="homeBtn" class="ribbon-button">
                   <span class="icon">
@@ -2057,6 +2066,7 @@
   <script type="text/javascript" src="js/mythos.js"></script>
   <script type="text/javascript" src="js/pin-indicators.js"></script>
   <script type="text/javascript" src="js/settings-help.js"></script>
+  <script type="text/javascript" src="js/check-size.js"></script>
 
   <script type="text/javascript" src="js/websocket.js"></script>
 

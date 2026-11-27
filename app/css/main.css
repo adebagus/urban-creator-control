@@ -839,3 +839,12 @@ td.settings-out-of-range {
 .settings-help-calc-result button {
   margin-left: 10px;
 }
+
+/* C10 (2.1.0): Check Size is a split button (icon = run, caption = options);
+   keep it the height of the plain ribbon buttons next to it, menu text left. */
+#chkSizeGroup .ribbon-split {
+  line-height: 14px;
+}
+.chk-size-menu a {
+  text-align: left !important;
+}
