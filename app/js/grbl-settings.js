@@ -164,6 +164,11 @@ function grblSettings(data) {
 
   syncLimitStatusBadges();
 
+  // C7: a new $309 changes the Mythos A = Y2 mode (mythos.js)
+  if (typeof applyMythosMode === 'function') {
+    applyMythosMode();
+  }
+
   if (grblParams['$22'] > 0) {
     $('#gotozeroMPos').removeClass('disabled')
     $('#homeBtn').attr('disabled', false)

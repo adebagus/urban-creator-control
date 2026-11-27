@@ -370,6 +370,9 @@ $(document).ready(function() {
 
   // A Axis DRO entry
   $("#aPosDro").click(function() {
+    if (mythosALocked()) {
+      return; // C7: A = Y2 (auto-square), see mythos.js
+    }
     $("#aPos").hide()
     $("#aPosDro").addClass("drop-shadow");
     $("#aPosInput").show().focus().val(laststatus.machine.position.work.a)
@@ -383,6 +386,9 @@ $(document).ready(function() {
   });
 
   $('#aPosInput').on('keypress', function(e) {
+    if (mythosALocked()) {
+      return; // C7: A = Y2 (auto-square)
+    }
     if (e.which === 13) {
       //Disable textbox to prevent multiple submit
       $(this).attr("disabled", "disabled");
@@ -768,6 +774,10 @@ $(document).ready(function() {
   bindDiagonalJog('.xMyM', -1, -1); // SW: X-, Y-
 
   $('.aM').on('touchstart mousedown', function(ev) {
+    if (mythosALocked()) { // C7: A = Y2 (auto-square) - the keyboard shortcut lands here too
+      ev.preventDefault();
+      return
+    }
     if (ev.which > 1) { // Ignore middle and right click
       return
     }
@@ -818,6 +828,10 @@ $(document).ready(function() {
   });
 
   $('.aP').on('touchstart mousedown', function(ev) {
+    if (mythosALocked()) { // C7: A = Y2 (auto-square) - the keyboard shortcut lands here too
+      ev.preventDefault();
+      return
+    }
     if (ev.which > 1) { // Ignore middle and right click
       return
     }

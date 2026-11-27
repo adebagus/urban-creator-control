@@ -863,7 +863,8 @@ function initSocket() {
     }
 
 
-    $("#firmwareversionstatus").html(status.machine.firmware.platform + " " + status.machine.firmware.version + " (" + status.machine.firmware.date + ")");
+    // C6: names GRBL Mythos and its variant (mythos.js); text - it comes from the controller
+    $("#firmwareversionstatus").text(firmwareStatusLabel(status.machine.firmware));
 
     // Grbl Pins Input Status
     $('.pinstatus').removeClass('alert').addClass('success').html('OFF')
@@ -885,6 +886,9 @@ function initSocket() {
             // console.log('PIN: Z-LIMIT');
             $('.zpin').removeClass('success').addClass('alert').html('TRIGGERED')
             break;
+          case 'A':
+            $('.y2pin').removeClass('success').addClass('alert').html('TRIGGERED')
+            break; // Mythos $309=1: the Y2 switch (C7)
           case 'P':
             // console.log('PIN: PROBE');
             $('.prbpin').removeClass('success').addClass('alert').html('TRIGGERED')
@@ -901,6 +905,7 @@ function initSocket() {
           case 'R':
             // console.log('PIN: SOFTRESET');
             $('.resetpin').removeClass('success').addClass('alert').html('RST:ON')
+            $('.estoppin').removeClass('success').addClass('alert').html('TRIGGERED') // Mythos: E-stop (C7)
             break;
           case 'S':
             // console.log('PIN: CYCLESTART');
@@ -999,6 +1004,11 @@ function initSocket() {
       $(".4thaxis-active").show();
     } else {
       $(".4thaxis-active").hide();
+    }
+
+    // C6/C7: GRBL Mythos mode - Inputs panel rows, A = Y2 (mythos.js)
+    if (typeof applyMythosMode === 'function') {
+      applyMythosMode(status);
     }
 
 

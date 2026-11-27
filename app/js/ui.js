@@ -381,6 +381,10 @@ function setJogPanel(val, status) {
     $('#zPos').html('0.00');
 
   }
+  // C7: Mythos with $309=1 - A drives Y2, its buttons stay disabled (mythos.js)
+  if (typeof applyMythosALock === 'function') {
+    applyMythosALock(status);
+  }
 }
 
 function setConsole(val, status) {

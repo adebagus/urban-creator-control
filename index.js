@@ -784,6 +784,8 @@ var status = {
       variant: "", // "mythos" for GRBL Mythos (UC-100), else ""
       version: "",
       date: "",
+      build: "", // Mythos: build id from $I, e.g. "53AS"
+      axes: "", // Mythos: axis variant from $I - "3A", "4A" or "4A-AS"
       buffer: [],
       features: [],
       blockBufferSize: 0,
@@ -1674,6 +1676,11 @@ io.on("connection", function(socket) {
             io.sockets.emit("machinename", ver.name);
             if (/mythos/i.test(ver.name)) {
               status.machine.firmware.variant = 'mythos'; // a native-USB board may never print its banner
+            }
+            if (status.machine.firmware.variant === 'mythos') {
+              var mythosBuild = parseMythosBuild(data); // shown in Troubleshooting (C6)
+              status.machine.firmware.build = mythosBuild.build;
+              status.machine.firmware.axes = mythosBuild.axes;
             }
           }
 
@@ -3299,6 +3306,26 @@ function parseVersionLine(line) {
   };
 }
 
+// GRBL Mythos: what follows the date in [VER:] - the build id and the axis
+// variant tag (GRBL_AXIS_TAG: 3A / 4A / 4A-AS), plus any other suffix
+// (ISRDIAG) kept with the build:
+//   "[VER:1.1f.20261126.53AS.4A-AS:Grbl Mythos ]" -> build "53AS", axes "4A-AS"
+//   "[VER:1.1f.20261126.53AS.4A.ISRDIAG:...]"     -> build "53AS.ISRDIAG", axes "4A"
+//   "[VER:1.1f.20260807.31f:...]" (before FIXED35) -> build "31f", axes ""
+function parseMythosBuild(line) {
+  var end = line.lastIndexOf(']');
+  var body = line.slice(5, end === -1 ? line.length : end);
+  var colon = body.indexOf(':');
+  var parts = (colon === -1 ? body : body.slice(0, colon)).split('.').slice(3);
+  var axes = '';
+  var build = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (!axes && /^\d+A(-AS)?$/.test(parts[i])) axes = parts[i];
+    else if (parts[i]) build.push(parts[i]);
+  }
+  return { build: build.join('.'), axes: axes };
+}
+
 function isSpontaneousMessage(line) {
   if (line.indexOf('Grbl') === 0 || line.indexOf('ALARM') === 0) return true; // banner, alarm
   for (var i = 0; i < SPONTANEOUS_MESSAGES.length; i++) {
@@ -3366,6 +3393,8 @@ function stopPort() {
   status.machine.firmware.variant = "";
   status.machine.firmware.version = ""; // get version
   status.machine.firmware.date = "";
+  status.machine.firmware.build = "";
+  status.machine.firmware.axes = "";
   status.machine.firmware.buffer = "";
 
   if (typeof port === 'undefined' || !port) {

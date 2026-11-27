@@ -804,7 +804,7 @@
 
                     <tr class="4thaxis-active" style="display: none;">
                       <td>
-                        <button class="button light jogbtn" onclick="sendGcode( 'G10 P0 L20 A0')" style="width: 60px;" data-role="ripple" data-ripple-color="#1ba1e2">
+                        <button class="button light jogbtn a-axis-ctl" id="aSetZeroBtn" onclick="sendGcode( 'G10 P0 L20 A0')" style="width: 60px;" data-role="ripple" data-ripple-color="#1ba1e2">
                           <span class="fa-layers fa-fw">
                             <i class="fas fa-crosshairs fg-openbuilds" data-fa-transform="shrink-2 down-8 left-12"></i>
                             <span class="fa-layers-text fg-orange" data-fa-transform="down-9 right-8" style="font-weight:900; font-family: Arial; font-size: 12px;">A</span>
@@ -821,12 +821,13 @@
                             </span>
                           </div>
                           <div class="float-right fg-orange" id="aPos" data-editable>0.000</div>
+                          <div class="float-right fg-orange" id="aY2Label" style="display: none; font-size: 12px; line-height: 32px; white-space: nowrap;">A = Y2 (auto-square)</div>
                           <input id="aPosInput" class="m-0 p-0 droInput float-right fg-orange" data-editable="true" title="Enter to Go, Shift+Enter to Set" />
                         </div>
                       </td>
                       <td>
                         <div class="pos-relative">
-                          <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
+                          <button class="button light jogbtn a-axis-ctl" id="aGotoMenuBtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
                             <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 A0')"><span class="fas fa-chart-line fg-orange icon"></span>Goto A0 (Work Coord) (G0 Z0)</a></li>
                             <li id="gotoAzeroMpos"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span>Goto A<span class="PullOffMPos">0</span> (Machine Coord) (G53 G0 A0)</a></li>
@@ -936,7 +937,7 @@
                     <tr>
 
                       <td class="4thaxis-active" style="display: none;">
-                        <button class="button light square xlarge m-0 jogbtn aP jogcursorbtn" id="aP" data-role="ripple" data-ripple-color="#fa6800">
+                        <button class="button light square xlarge m-0 jogbtn aP jogcursorbtn a-axis-ctl" id="aP" data-role="ripple" data-ripple-color="#fa6800">
                           <span class="fa-layers fa-fw">
                             <i class="fas fa-redo fg-orange" data-fa-transform="shrink-2 down-8.5"></i>
                             <span class="fa-layers-text fg-orange" data-fa-transform="shrink-5 up-8" style="font-weight:600">A+</span>
@@ -1033,7 +1034,7 @@
                     <tr>
 
                       <td class="4thaxis-active" style="display: none;">
-                        <button class="button light square xlarge m-0 jogbtn aM jogcursorbtn" id="aM" data-role="ripple" data-ripple-color="#fa6800">
+                        <button class="button light square xlarge m-0 jogbtn aM jogcursorbtn a-axis-ctl" id="aM" data-role="ripple" data-ripple-color="#fa6800">
                           <span class="fa-layers fa-fw">
                             <i class="fas fa-undo fg-orange" data-fa-transform="shrink-2 down-8.5"></i>
                             <span class="fa-layers-text fg-orange" data-fa-transform="shrink-5 up-8" style="font-weight:600">A-</span>
@@ -1328,8 +1329,12 @@
                           <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus xpin">NOCOMM</span></td>
                         </tr>
                         <tr>
-                          <td class="pt-1 mt-0 pb-0 pt-0">Y-Limit</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0" id="inputYLabel">Y-Limit</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus ypin">NOCOMM</span></td>
+                        </tr>
+                        <tr id="inputRowY2" style="display: none;">
+                          <td class="pt-1 mt-0 pb-0 pt-0">Y2-Limit (Pn:A)</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus y2pin">NOCOMM</span></td>
                         </tr>
                         <tr>
                           <td class="pt-1 mt-0 pb-0 pt-0">Z-Limit</td>
@@ -1339,7 +1344,11 @@
                           <td class="pt-1 mt-0 pb-0 pt-0">Probe</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus prbpin">NOCOMM</span></td>
                         </tr>
-                        <tr>
+                        <tr id="inputRowEstop" style="display: none;">
+                          <td class="pt-1 mt-0 pb-0 pt-0">E-stop</td>
+                          <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus estoppin">NOCOMM</span></td>
+                        </tr>
+                        <tr id="inputRowDoor">
                           <td class="pt-1 mt-0 pb-0 pt-0">Door Sensor</td>
                           <td class="pt-1 mt-0 pb-0 pt-0"><span class="tally alert pinstatus doorpin">NOCOMM</span></td>
                         </tr>
@@ -2037,6 +2046,7 @@
   <script type="text/javascript" src="js/grbl-settings-templates.js"></script>
   <script type="text/javascript" src="js/grbl-settings-enum.js"></script>
   <script type="text/javascript" src="js/grbl-settings.js"></script>
+  <script type="text/javascript" src="js/mythos.js"></script>
 
   <script type="text/javascript" src="js/websocket.js"></script>
 

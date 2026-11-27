@@ -67,7 +67,7 @@ const FUNCTIONS = [
   // added by the reliability work - skipped when absent (pre-fix code)
   'resetSenderState', 'resetController', 'isRealtimeCommand', 'dropUnsentLines', 'reportDroppedLines',
   'commandRejection', 'rejectCommand', 'queueOperatorLine', 'onAlarmReported', 'noteAnswerAfterAlarm', 'onFirmwareBanner', 'isSpontaneousMessage',
-  'parseVersionLine', 'portIsOpen', 'onPortWriteDone', 'onPortLost', 'statusTick', 'resetWhy', 'operatorLines',
+  'parseVersionLine', 'parseMythosBuild', 'portIsOpen', 'onPortWriteDone', 'onPortLost', 'statusTick', 'resetWhy', 'operatorLines',
   'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind',
   'isHomingCommand', 'homingInFlight', 'homingTimeoutMs', 'noteControllerSetting', 'watchdogLimitMs',
 ];
