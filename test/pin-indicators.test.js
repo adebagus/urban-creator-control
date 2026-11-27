@@ -274,6 +274,36 @@ test('wiring: index.html has the row under ATC/TLS/TCZ and the $309 note; websoc
   assert.match(read('app/css/main.css'), /\.pin-ind\.pin-on\s*\{/);
 });
 
+// C10 review: the 4th chip and the A DRO come from the same $309 and change
+// together - c10-menu.png showed "A" on the chip next to "A = Y2 (auto-square)"
+// (the chip waited for the next status report). The REAL grblSettings() (what
+// every $$ line and every accepted "$309=" goes through) with mythos.js and
+// pin-indicators.js, no status report in between.
+test('a $$ line $309=1 -> chip Y2 and DRO "A = Y2" together; $309=0 -> A and the DRO back, together', () => {
+  const dom = makeDom();
+  const ctx = {
+    $: dom.$, jQuery: dom.$, console: { log() {} }, setTimeout, clearTimeout,
+    grblParams: {},
+    laststatus: st(MYTHOS, []),
+    localStorage: { getItem: () => null }, jogOverride() {}, updateToolOnSValues() {},
+    document: { getElementById: () => null },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(read('app/js/grbl-settings.js'), ctx);
+  vm.runInContext(read('app/js/mythos.js'), ctx);
+  vm.runInContext(read('app/js/pin-indicators.js'), ctx);
+  const chips = () => (dom.el('#pinIndicators').html || '').match(/>([A-Z0-9-]+)<\/span>/g).map((s) => s.slice(1, -7));
+  ctx.grblSettings('$309=0');
+  assert.deepEqual(chips(), ['X', 'Y', 'Z', 'A', 'PROBE', 'E-STOP']);
+  assert.equal(dom.el('#aY2Label').shown, false);
+  ctx.grblSettings('$309=1');
+  assert.deepEqual(chips(), ['X', 'Y', 'Z', 'Y2', 'PROBE', 'E-STOP']);
+  assert.equal(dom.el('#aY2Label').shown, true);
+  ctx.grblSettings('$309=0');
+  assert.equal(chips()[3], 'A');
+  assert.equal(dom.el('#aY2Label').shown, false);
+});
+
 // C11 review: readable from 1-2 m - chips ~1.5x (28 px high, 13-14 px
 // letters) and the row as wide as the ATC/TLS/TCZ row (its column).
 test('C11 size: the row fills the column (flex), chips 28 px high with 13-14 px bold letters', () => {

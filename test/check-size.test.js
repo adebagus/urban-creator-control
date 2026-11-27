@@ -96,6 +96,8 @@ test('wiring: the button runs runCheckSize - runCommand, jog speeds, no F5000, n
   const html = read('app/index.html');
   assert.match(html, /src="js\/check-size\.js"/);
   assert.match(html, /id="chkSizeSafeWork"/);
+  // review: "run" is an action, not an on/off option - a play icon, not a box
+  assert.match(html, /<span class="fas fa-play icon[^"]*"><\/span>Jalankan Check Size/);
   assert.match(html, /id="chkSizeSafeG53"/);
 });
 
