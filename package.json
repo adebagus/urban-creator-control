@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.0",
-    "electron": "^43.7.5",
+    "electron": "^45.5.0",
     "electron-builder": "^26.15.3",
     "electron-builder-notarize": "^1.5.2",
     "ncp": "^2.0.0"
