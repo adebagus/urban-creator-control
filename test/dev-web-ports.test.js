@@ -35,6 +35,40 @@ test('dev run: its own range, sharing no port with the installed app (nor OpenBu
   }
 });
 
+// The fallback walk: each busy port moves on to the next one; only when the
+// LAST one (4220 / 4320) is also busy does it give up. Before 2.1.0 the
+// throw came one step early, so the last fallback port was never tried.
+function walk(list) {
+  const start = SRC.indexOf('config.nextWebPort = function() {');
+  assert.ok(start !== -1, 'config.nextWebPort defined');
+  let depth = 0, end = -1;
+  for (let i = SRC.indexOf('{', start); i < SRC.length; i++) {
+    if (SRC[i] === '{') depth++;
+    else if (SRC[i] === '}' && --depth === 0) { end = i + 1; break; }
+  }
+  const ctx = { config: { webPorts: list, webPortIdx: 0 } };
+  vm.createContext(ctx);
+  vm.runInContext(SRC.slice(start, end), ctx);
+  const tried = [];
+  let error = null;
+  for (let n = 0; n < list.length + 1; n++) {
+    try { tried.push(ctx.config.nextWebPort()); } catch (e) { error = e; break; }
+  }
+  return { tried, error, config: ctx.config };
+}
+
+for (const devRun of [false, true]) {
+  test('nextWebPort (' + (devRun ? 'dev' : 'installed') + '): tries every port, the last one included, then gives up', () => {
+    const list = ports(devRun).http;
+    const { tried, error, config } = walk(list);
+    assert.deepEqual(tried, [...list], 'all ' + list.length + ' ports are tried in order');
+    assert.equal(config.webPort, list[list.length - 1]);
+    assert.ok(error, 'the call after the last port throws');
+    assert.match(error.message, /No ports were available/);
+    assert.match(error.message, new RegExp(list.join(',')));
+  });
+}
+
 test('index.js: the ports come from defaultWebPorts(isDevRun); a plain-node run counts as not dev; env overrides kept', () => {
   assert.match(SRC, /var defaultPorts = defaultWebPorts\(isDevRun\);/);
   assert.match(SRC, /config\.webPorts = defaultPorts\.http;/);

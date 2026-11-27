@@ -91,11 +91,12 @@ var defaultPorts = defaultWebPorts(isDevRun);
 config.webPorts = defaultPorts.http;
 config.webPortIdx = 0;
 config.nextWebPort = function() {
-  config.webPort = config.webPorts[config.webPortIdx]
-  config.webPortIdx++
-  if (config.webPortIdx == config.webPorts.length) {
+  // give up only after the LAST port was tried too (it used to throw one step early)
+  if (config.webPortIdx >= config.webPorts.length) {
     throw new Error(`No ports were available to start the http server.\r\rWe tried ports ${config.webPorts.join(",")}.`);
   }
+  config.webPort = config.webPorts[config.webPortIdx]
+  config.webPortIdx++
   return config.webPort;
 }
 config.webPort = process.env.WEB_PORT || config.nextWebPort();
