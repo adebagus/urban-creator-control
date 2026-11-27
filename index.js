@@ -176,7 +176,7 @@ const {
 
 // P9: every socket event this server exposes can move the machine
 // (serialInject writes straight to the port, runCommand streams gcode,
-// flashGrblHal reflashes the controller, writeInterfaceUsbDrive writes files,
+// flashGrblHal reflashes the controller,
 // quit kills the app mid-job). Until now the handshake was completely
 // unauthenticated and unvalidated. allowRequest is engine.io's only hook that
 // runs for BOTH transports - polling AND the WebSocket upgrade - so this is
@@ -282,7 +282,7 @@ app.use(function rejectCrossOriginStateChanges(req, res, next) {
 });
 
 
-// Interface firmware flash
+// Custom firmware upload for the (OpenBuilds) flashing backend
 app.post('/uploadCustomFirmware', (req, res) => {
   // 'firmwareBin' is the name of our file input field in the HTML form
   let upload = multer({
@@ -304,7 +304,7 @@ app.post('/uploadCustomFirmware', (req, res) => {
     res.send(req.file.path);
   });
 });
-// end Interface Firmware flash
+// end custom firmware upload
 
 
 // P4: this used to load OpenBuilds' own Let's Encrypt key/cert for
@@ -817,14 +817,6 @@ var status = {
     },
     alarm: ""
   },
-  interface: {
-    diskdrive: false,
-      firmware: {
-        availVersion: "",
-        installedVersion: "",
-      },
-      connected: false
-  }
 };
 
 // P9: server-side "Recover Job" persistence (see jobRecovery.js for the why).
@@ -859,11 +851,6 @@ async function findPorts() {
   }
 }
 findPorts()
-
-// async function findDisks() {
-//   const drives = await drivelist.list();
-//   status.interface.diskdrives = drives;
-// } // removed in 1.0.350 due to Drivelist stability issues
 
 var PortCheckinterval = setInterval(function() {
   if (status.comms.connectionStatus == 0) {
@@ -1011,8 +998,8 @@ app.on('certificate-error', function(event, webContents, url, error,
 });
 
 // Native file dialogs. Since Electron 43 a dialog without a defaultPath opens in the Downloads folder
-// instead of where it was last used. So each kind of dialog ("gcode": Open GCODE, "interface": the
-// Interface USB drive) starts in the folder the user picked last time - remembered across restarts in
+// instead of where it was last used. So each kind of dialog ("gcode": Open GCODE; the Interface USB
+// drive dialog is gone since C8) starts in the folder the user picked last time - remembered across restarts in
 // userData/dialog-dirs.json - and in Documents when there is none (or it no longer exists).
 var dialogDirs = null;
 
@@ -1138,27 +1125,19 @@ io.on("connection", function(socket) {
     })
   })
 
-  socket.on("openInterfaceDir", function(data) {
-    dialog.showOpenDialog(jogWindow, {
-      properties: ['openDirectory'],
-      title: "Select the USB Flashdrive you want to use with Interface",
-      defaultPath: dialogStartDir('interface')
-    }).then(result => {
-      console.log(result.canceled)
-      console.log(result.filePaths)
-      if (!result.canceled && result.filePaths[0]) rememberDialogDir('interface', result.filePaths[0]);
-      io.sockets.emit("interfaceDrive", result.filePaths[0]);
-      status.interface.diskdrive = result.filePaths[0]
-    }).catch(err => {
-      console.log(err)
-    })
-  })
-
   socket.on("openbuilds", function(data) {
     const {
       shell
     } = require('electron')
     shell.openExternal('https://urbancreator.id')
+  });
+
+  // C8: Wizards & Tools > firmware flashing is the UC-100 web flasher (fixed URL)
+  socket.on("openFlasher", function(data) {
+    const {
+      shell
+    } = require('electron')
+    shell.openExternal('https://flash.urbancreator.id')
   });
 
   socket.on("openbuildspartstore", function(data) {
@@ -1372,16 +1351,6 @@ io.on("connection", function(socket) {
     flashGrblHal(data)
   })
 
-  socket.on("flashInterface", function(data) {
-    if (status.comms.connectionStatus > 0) {
-      debug_log('WARN: Closing Port ' + port);
-      stopPort();
-    } else {
-      debug_log('ERROR: Machine connection not open!');
-    }
-    flashInterface(data)
-  })
-
   socket.on("flashBLOX", function(data) {
     if (status.comms.connectionStatus > 0) {
       debug_log('WARN: Closing Port ' + port);
@@ -1391,176 +1360,6 @@ io.on("connection", function(socket) {
     }
     flashBLOX(data)
   })
-
-  socket.on("writeInterfaceUsbDrive", function(data) {
-
-    debug_log(data)
-    //data.controller = type of controller
-    if (data.controller == "blackbox4x" || data.controller == "genericgrbl") {
-      var probesrc = path.join(__dirname, './app/wizards/interface/PROBE/');
-      var profilesrc = path.join(__dirname, './app/wizards/interface/PROFILESGRBL/');
-    } else if (data.controller == "blackboxx32" || data.controller == "genericgrblhal") {
-      var probesrc = path.join(__dirname, './app/wizards/interface/PROBE/');
-      var profilesrc = path.join(__dirname, './app/wizards/interface/PROFILESHAL/');
-    }
-
-    // P9: data.drive used to be taken straight from the client and fed into
-    // path.join() + ncp + fs.mkdir({recursive:true}) + fs.writeFile, so any
-    // socket client could have this handler create folders and write files
-    // anywhere the app has permission - e.g. the Windows Startup folder, for
-    // persistence, plus the user's WiFi PSK in plaintext wherever it liked.
-    //
-    // The client was never the source of truth for this path anyway: the
-    // wizard asks the SERVER to open a native directory picker
-    // (socket.on("openInterfaceDir") above), and the server stores what the
-    // user picked in status.interface.diskdrive. copyFilesToUsb() in
-    // app/wizards/interface/usbprep.js then just echoes that same value back.
-    // So use the server's own record and ignore the echo entirely - there is
-    // no path string from the client left to validate or sanitise.
-    var drive = status.interface.diskdrive;
-
-    if (!drive || typeof drive !== 'string') {
-      serialLog('warn', 'writeInterfaceUsbDrive rejected: no USB drive has been picked via the native dialog yet');
-      io.sockets.emit('data', {
-        'command': 'Interface USB Drive',
-        'response': 'No USB drive selected. Click "Select USB Flashdrive" and choose the drive first.',
-        'type': 'error'
-      });
-      return;
-    }
-
-    // The drive may have been unplugged between picking it and pressing the
-    // button - fail with a clear message instead of silently recreating the
-    // directory tree somewhere stale.
-    try {
-      if (!fs.existsSync(drive) || !fs.statSync(drive).isDirectory()) {
-        throw new Error('not a directory');
-      }
-    } catch (e) {
-      serialLog('warn', 'writeInterfaceUsbDrive rejected: selected drive is not available (' + drive + ')');
-      io.sockets.emit('data', {
-        'command': 'Interface USB Drive',
-        'response': 'Selected drive ' + drive + ' is no longer available. Re-select the USB flashdrive and try again.',
-        'type': 'error'
-      });
-      return;
-    }
-
-    var probedest = path.join(drive, "/PROBE/");
-    var profiledest = path.join(drive, "/PROFILES/");
-
-    var ncp = require('ncp').ncp;
-    ncp.limit = 16;
-
-    var output = {
-      'command': 'Interface USB Drive',
-      'response': "Starting to copy data to " + drive,
-      'type': 'info'
-    }
-    io.sockets.emit('data', output);
-
-    var errorCount = 0;
-
-    if (data.ssid && data.psk) {
-
-
-      const folderPath = path.join(drive, "CONFIG");
-
-      // Create the subfolder if it doesn't exist and then write the file
-      fs.mkdir(folderPath, {
-        recursive: true
-      }, (err) => {
-        if (err) {
-          var output = {
-            'command': 'Interface USB Drive',
-            'response': `Failed to create folder ${folderPath}! Error: ${err}`,
-            'type': 'error'
-          };
-          io.sockets.emit('data', output);
-        } else {
-          var fileContent = `${data.ssid}\n${data.psk}`;
-
-          fs.writeFile(path.join(folderPath, "wifi.cfg"), fileContent, (err) => {
-            if (err) {
-              errorCount++;
-              var output = {
-                'command': 'Interface USB Drive',
-                'response': `Failed to create Wifi Configuration file in ${folderPath}! Error: ${err}`,
-                'type': 'error'
-              };
-              io.sockets.emit('data', output);
-            } else {
-              var output = {
-                'command': 'Interface USB Drive',
-                'response': `Created Wifi Configuration file in ${folderPath} successfully!`,
-                'type': 'success'
-              };
-              io.sockets.emit('data', output);
-            }
-          });
-        }
-      });
-
-    }
-
-    ncp(probesrc, probedest, function(err) {
-      if (err) {
-        var output = {
-          'command': 'Interface USB Drive',
-          'response': "Failed to copy PROBE macros to " + probedest + ":  " + JSON.stringify(err),
-          'type': 'error'
-        }
-        io.sockets.emit('data', output);
-        errorCount++
-      } else {
-        var output = {
-          'command': 'Interface USB Drive',
-          'response': "Copied PROBE macros to " + probedest + " succesfully!",
-          'type': 'success'
-        }
-        io.sockets.emit('data', output);
-      }
-    });
-
-
-    ncp(profilesrc, profiledest, function(err) {
-      if (err) {
-        var output = {
-          'command': 'Interface USB Drive',
-          'response': "Failed to copy MACHINE PROFILES to " + profiledest + ":  " + JSON.stringify(err),
-          'type': 'error'
-        }
-        io.sockets.emit('data', output);
-        errorCount++
-      } else {
-        var output = {
-          'command': 'Interface USB Drive',
-          'response': "Copied MACHINE PROFILES to " + profiledest + " succesfully!",
-          'type': 'success'
-        }
-        io.sockets.emit('data', output);
-      }
-    });
-
-
-
-    setTimeout(function() {
-      if (errorCount == 0) {
-        var output = {
-          'command': 'Interface USB Drive',
-          'response': "Finished copying supporting files to Drive " + drive,
-          'type': 'success'
-        }
-        io.sockets.emit('data', output);
-        var output = {
-          'command': 'Interface USB Drive',
-          'response': "Please Eject the drive (Safely Remove) and insert it into your Interface's USB port",
-          'type': 'info'
-        }
-        io.sockets.emit('data', output);
-      }
-    }, 500);
-  });
 
   socket.on("connectTo", function(data) { // If a user picks a port to connect to, open a Node SerialPort Instance to it
 
@@ -1813,36 +1612,6 @@ io.on("connection", function(socket) {
 
           if (data.indexOf("[GC:") === 0) {
             gotModals(data)
-          }
-
-          if (data.indexOf("[INTF:") === 0) {
-            var output = {
-              'command': 'connect',
-              'response': "Detected an OpenBuilds Interface on port " + port.path,
-              'type': 'success'
-            }
-            io.sockets.emit('data', output);
-            status.interface.connected = true;
-            if (data.split(":")[1].indexOf("ver") == 0) {
-              var installedVersion = parseFloat(data.split(":")[1].split("]")[0].split("-")[1])
-              status.interface.firmware.installedVersion = installedVersion
-              var output = {
-                'command': 'connect',
-                'response': "OpenBuilds Interface Firmware Version: v" + installedVersion,
-                'type': 'info'
-              }
-              io.sockets.emit('data', output);
-              if (installedVersion < status.interface.firmware.availVersion) {
-                var output = {
-                  'command': 'connect',
-                  'response': "OpenBuilds Interface Firmware OUTDATED: v" + installedVersion + " can be upgraded to v" + status.interface.firmware.availVersion,
-                  'type': 'error'
-                }
-                io.sockets.emit('data', output);
-                io.sockets.emit('interfaceOutdated', status);
-              }
-            }
-            io.sockets.emit("status", status);
           }
 
           // Machine Identification
@@ -2192,18 +1961,10 @@ io.on("connection", function(socket) {
           // Close port if we don't detect supported firmware after 2s.
           if (status.machine.firmware.type.length < 1) {
             debug_log("No supported firmware detected. Closing port " + port.path);
-            if (status.interface.connected) {
-              var output = {
-                'command': 'connect',
-                'response': `ERROR!:  Connection established to INTERFACE, but no response from Grbl on the upstream controller. Check that the controller is powered on and properly connected to the Interface. Closing port ` + port.path,
-                'type': 'error'
-              }
-            } else {
-              var output = {
-                'command': 'connect',
-                'response': `ERROR!:  No Response from Controller. Check that it is powered on, the USB cable is connected, and the correct port is selected. Closing port ` + port.path,
-                'type': 'error'
-              }
+            var output = {
+              'command': 'connect',
+              'response': `ERROR!:  No Response from Controller. Check that it is powered on, the USB cable is connected, and the correct port is selected. Closing port ` + port.path,
+              'type': 'error'
             }
             io.sockets.emit('data', output);
             stopPort();
@@ -3473,7 +3234,7 @@ function stopPort() {
 // (CH340/FTDI/CP210x/etc). All quit call sites now route through here.
 var isQuitting = false;
 
-// Firmware flashing (flashBLOX/flashInterface/flashGrblHal) spawns an
+// Firmware flashing (flashBLOX/flashGrblHal) spawns an
 // esptool child process that opens the COM port itself, entirely outside
 // node's `port`/serialport handle. If the app quit/crashed mid-flash with
 // nothing tracking that child, it survives as an orphan holding the port
@@ -4829,58 +4590,8 @@ function startChrome() {
   }
 }
 
-// Interface Programming
-
-
-// grab latest firmware.bin for Interface on startup
-
-var file = fs.createWriteStream(path.join(uploadsDir, "firmware.bin"));
-https.get("https://raw.githubusercontent.com/OpenBuilds/firmware/main/interface/firmware.bin", function(response) {
-  response.pipe(file);
-  file.on('finish', function() {
-    file.close(function() {
-
-      const options = {
-        hostname: 'raw.githubusercontent.com',
-        port: 443,
-        path: '/OpenBuilds/firmware/main/interface/version.txt',
-        method: 'GET'
-      }
-
-      const req = https.request(options, res => {
-        console.log(`statusCode: ${res.statusCode}`)
-
-        res.on('data', d => {
-          status.interface.firmware.availVersion = parseFloat(d.toString())
-
-          var output = {
-            'command': 'interface firmware update tool',
-            'response': "Downloaded firmware.bin v" + status.interface.firmware.availVersion,
-            'type': 'info'
-          }
-          io.sockets.emit('data', output);
-          debug_log(JSON.stringify(output));
-
-        })
-      })
-
-      req.on('error', error => {
-        var output = {
-          'command': 'interface firmware update tool',
-          'response': "Unable to download latest firmware.bin",
-          'type': 'error'
-        }
-        io.sockets.emit('data', output);
-      })
-
-      req.end()
-
-
-    });
-  });
-})
-
-
+// C8: the OpenBuilds Interface firmware.bin is no longer downloaded at every start
+// (it raised an uncaughtException ENOENT on a fresh profile); the Interface feature is gone.
 
 var firmwareImagePath = path.join(uploadsDir, './firmware.bin');
 var spawn = require('child_process').spawn;
@@ -5002,101 +4713,6 @@ function flashBLOX(data) {
 }
 // end BLOX Programming
 
-function flashInterface(data) {
-  status.comms.connectionStatus = 6;
-
-  var port = data.port;
-  var file = data.file;
-  var erase = data.erase
-
-  console.log("Flashing Interface on " + port + " with file: " + file)
-  // var data = {
-  //   'port': port,
-  //   'string': debugString
-  // }
-  // io.sockets.emit("progStatus", data);
-  //
-
-  //for (let i = 0; i < ports.length; i++) {
-
-  var data = {
-    'port': port,
-    'string': "[Starting...]"
-  }
-  io.sockets.emit("progStatus", data);
-
-  var esptool_opts = [
-    '--chip', 'esp32',
-    '--port', port,
-    '--baud', '921600',
-    '--before', 'default_reset',
-    '--after', 'hard_reset',
-    'write_flash',
-    '-z',
-    '--flash_mode', 'dio',
-    '--flash_freq', '80m',
-    '--flash_size', 'detect',
-    '0xe000', path.join(__dirname, "./boot_app0.bin").replace('app.asar', 'app.asar.unpacked'),
-    '0x1000', path.join(__dirname, "./bootloader_qio_80m.bin").replace('app.asar', 'app.asar.unpacked'),
-    '0x10000', path.resolve(firmwareImagePath).replace('app.asar', 'app.asar.unpacked'),
-    '0x8000', path.join(__dirname, "./firmware.partitions.bin").replace('app.asar', 'app.asar.unpacked')
-  ];
-
-  if (erase == true) {
-    esptool_opts.push('--erase-all');
-  }
-
-  if (process.platform == 'linux') {
-    //path.join(__dirname, "..", "lib", "resources", "vad.onnx"),
-    fs.chmodSync(path.join(__dirname, "./esptool-linux").replace('app.asar', 'app.asar.unpacked'), 0o755);
-    var child = spawn(path.join(__dirname, "./esptool-linux").replace('app.asar', 'app.asar.unpacked'), esptool_opts);
-  } else if (process.platform == 'win32') {
-    var child = spawn(path.join(__dirname, "./esptool.exe").replace('app.asar', 'app.asar.unpacked'), esptool_opts);
-  } else if (process.platform == 'darwin') {
-    fs.chmodSync(path.join(__dirname, "./esptool-mac").replace('app.asar', 'app.asar.unpacked'), 0o755);
-    var child = spawn(path.join(__dirname, "./esptool-mac").replace('app.asar', 'app.asar.unpacked'), esptool_opts);
-  }
-  trackChildProcess(child, 'esptool (Interface flash)');
-
-
-
-
-  child.stdout.on('data', function(data) {
-    var debugString = data.toString();
-    console.log(debugString)
-    var data = {
-      'port': port,
-      'string': debugString
-    }
-    io.sockets.emit("progStatus", data);
-    status.comms.connectionStatus = 6;
-
-  });
-
-  child.stderr.on('data', function(data) {
-    var debugString = data.toString();
-    console.log(debugString)
-    var data = {
-      'port': port,
-      'string': debugString
-    }
-    io.sockets.emit("progStatus", data);
-    status.comms.connectionStatus = 6;
-
-  });
-
-  child.on('close', (code) => {
-    var data = {
-      'port': port,
-      'string': `[exit:` + code + `]`,
-      'code': code
-    }
-    io.sockets.emit("progStatus", data);
-    status.comms.connectionStatus = 0;
-
-  });
-}
-// end Interface Programming
 
 function flashGrblHal(data) {
 

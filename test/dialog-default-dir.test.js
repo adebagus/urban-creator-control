@@ -1,6 +1,6 @@
 // Since Electron 43 a native dialog without a defaultPath opens in the Downloads folder instead of where it was last
-// used. The two dialogs of the app (Open GCODE: socket "openFile", and the Interface USB drive: "openInterfaceDir")
-// now pass a defaultPath: the folder picked last time (kept in userData/dialog-dirs.json, so it survives a restart),
+// used. The dialog of the app (Open GCODE: socket "openFile"; the Interface USB drive dialog "openInterfaceDir" went
+// with the Interface feature in C8, 2.1.0) passes a defaultPath: the folder picked last time (kept in userData/dialog-dirs.json, so it survives a restart),
 // else Documents. These tests run the REAL handlers and helpers from index.js in a vm with a fake dialog and a real
 // temporary folder tree.
 'use strict';
@@ -50,7 +50,6 @@ function boot() {
   vm.createContext(ctx);
   vm.runInContext('var dialogDirs = null;\n' + ['dialogDirsFile', 'loadDialogDirs', 'dialogStartDir', 'rememberDialogDir'].map(grabFunction).join('\n'), ctx);
   env.openFile = vm.runInContext(grabHandler('openFile'), ctx);
-  env.openInterface = vm.runInContext(grabHandler('openInterfaceDir'), ctx);
   env.ctx = ctx;
   env.pick = (files) => { env.answer = () => ({ canceled: false, filePaths: files }); };
   env.cancel = () => { env.answer = () => ({ canceled: true, filePaths: [] }); };
@@ -62,16 +61,13 @@ function boot() {
 }
 const mkdir = (env, ...parts) => { const d = path.join(env.root, ...parts); fs.mkdirSync(d, { recursive: true }); return d; };
 
-test('first use: both dialogs start in Documents, not in Downloads', async () => {
+test('first use: Open GCODE starts in Documents, not in Downloads', async () => {
   const e = boot();
   e.cancel();
   e.openFile({}); await e.settle();
-  e.openInterface({}); await e.settle();
-  assert.equal(e.calls.length, 2);
+  assert.equal(e.calls.length, 1);
   assert.equal(e.calls[0].defaultPath, e.documents);
-  assert.equal(e.calls[1].defaultPath, e.documents);
   assert.equal(e.calls[0].properties[0], 'openFile');
-  assert.equal(e.calls[1].properties[0], 'openDirectory');
 });
 
 test('Open GCODE remembers the folder of the file that was picked, and starts there next time', async () => {
@@ -83,19 +79,6 @@ test('Open GCODE remembers the folder of the file that was picked, and starts th
   e.cancel();
   e.openFile({}); await e.settle();
   assert.equal(e.calls[1].defaultPath, jobs);
-});
-
-test('the Interface drive dialog remembers the drive/folder picked, separately from Open GCODE', async () => {
-  const e = boot();
-  const jobs = mkdir(e, 'Jobs'); const usb = mkdir(e, 'USB-DRIVE');
-  e.pick([path.join(jobs, 'a.nc')]); e.openFile({}); await e.settle();
-  e.pick([usb]); e.openInterface({}); await e.settle();
-  assert.deepEqual(e.emitted, [['interfaceDrive', usb]], 'the drive is still reported as before');
-  e.cancel();
-  e.openFile({}); await e.settle();
-  e.openInterface({}); await e.settle();
-  assert.equal(e.calls[e.calls.length - 2].defaultPath, jobs, 'Open GCODE keeps its own folder');
-  assert.equal(e.calls[e.calls.length - 1].defaultPath, usb, 'the Interface dialog keeps its own');
 });
 
 test('the remembered folder survives a restart (stored in userData/dialog-dirs.json)', async () => {
@@ -119,20 +102,6 @@ test('cancelling never changes the remembered folder', async () => {
   e.cancel();
   e.openFile({}); await e.settle();
   assert.equal(e.calls[e.calls.length - 1].defaultPath, jobs);
-  e.pick([]); // nothing chosen, not flagged as cancelled
-  e.openInterface({}); await e.settle();
-  e.cancel(); e.openInterface({}); await e.settle();
-  assert.equal(e.calls[e.calls.length - 1].defaultPath, e.documents);
-});
-
-test('cancelling the Interface dialog never changes ITS remembered folder either, even if the answer carried a path', async () => {
-  const e = boot();
-  const usb = mkdir(e, 'USB'); const other = mkdir(e, 'Other');
-  e.pick([usb]); e.openInterface({}); await e.settle();
-  e.answer = () => ({ canceled: true, filePaths: [other] });
-  e.openInterface({}); await e.settle();
-  e.cancel(); e.openInterface({}); await e.settle();
-  assert.equal(e.calls[e.calls.length - 1].defaultPath, usb);
 });
 
 test('a remembered folder that no longer exists (removed drive, deleted folder) falls back to Documents', async () => {
@@ -157,9 +126,7 @@ test('a missing, corrupt or odd dialog-dirs.json never breaks the dialogs', asyn
     fs.writeFileSync(e.savedFile(), content);
     e.cancel();
     e.openFile({}); await e.settle();
-    e.openInterface({}); await e.settle();
     assert.equal(e.calls[0].defaultPath, e.documents, JSON.stringify(content));
-    assert.equal(e.calls[1].defaultPath, e.documents, JSON.stringify(content));
   }
 });
 
@@ -175,19 +142,17 @@ test('failing to write the state file is logged and the dialog result still work
   assert.equal(e.calls[e.calls.length - 1].defaultPath, jobs, 'and it is still remembered for this session');
 });
 
-test('behaviour that must not change: a cancelled Open GCODE opens nothing; the drive event is sent as before', async () => {
+test('behaviour that must not change: a cancelled Open GCODE opens nothing', async () => {
   const e = boot();
   e.cancel();
   e.openFile({}); await e.settle();
   assert.ok(e.read.every((p) => !p), 'no file is read for a cancelled dialog (the handler passes undefined, which readFile ignores - unchanged)');
-  e.openInterface({}); await e.settle();
-  assert.deepEqual(e.emitted, [['interfaceDrive', undefined]], 'unchanged (the client already copes with it)');
 });
 
 test('structure: every showOpenDialog in the app passes a defaultPath from dialogStartDir', () => {
   const calls = SRC.match(/dialog\.showOpenDialog\(jogWindow, \{[^}]*\}/g) || [];
-  assert.equal(calls.length, 2, 'exactly the two known dialogs');
-  for (const c of calls) assert.match(c, /defaultPath: dialogStartDir\('(gcode|interface)'\)/, c);
+  assert.equal(calls.length, 1, 'exactly the one known dialog (Open GCODE)');
+  for (const c of calls) assert.match(c, /defaultPath: dialogStartDir\('gcode'\)/, c);
   assert.match(SRC, /rememberDialogDir\('gcode', path\.dirname\(openFilePath\)\)/);
-  assert.match(SRC, /rememberDialogDir\('interface', result\.filePaths\[0\]\)/);
+  assert.ok(!SRC.includes('openInterfaceDir'), 'the Interface drive dialog is gone (C8)');
 });

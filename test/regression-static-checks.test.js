@@ -51,7 +51,8 @@ test('P2: child-process tracking for firmware flashing (esptool) still exists', 
   assert.match(src, /var activeChildProcesses = \[\];/);
   assert.match(src, /function killActiveChildProcesses\(\)/);
   assert.match(src, /trackChildProcess\(child, 'esptool \(BLOX flash\)'\)/);
-  assert.match(src, /trackChildProcess\(child, 'esptool \(Interface flash\)'\)/);
+  // the Interface flash went with the Interface feature (C8, 2.1.0)
+  assert.ok(!src.includes("'esptool (Interface flash)'"));
   assert.match(src, /trackChildProcess\(child, 'esptool \(grblHAL\/BlackBoxX32 flash\)'\)/);
 });
 

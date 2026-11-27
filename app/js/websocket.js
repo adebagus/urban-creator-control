@@ -161,16 +161,6 @@ function initSocket() {
     $("#websocketstatus").html("Connected")
   });
 
-  socket.on('interfaceDrive', function(data) {
-    console.log(data)
-    if (data.length > 1) {
-      $("#interfaceDriveLetterBtn").html("<i class='fab fa-usb'></i> Selected: " + data)
-      if ($("#profileTargetController").val() != "") {
-        $(".interfaceCopyBtn").removeClass('disabled');
-      }
-    }
-  })
-
   socket.on('gcodeupload', function(data) {
     var icon = ''
     var source = "api"
@@ -1099,10 +1089,6 @@ function initSocket() {
           break;
       }
     }
-  })
-
-  socket.on("interfaceOutdated", function(status) {
-    console.log("interfaceOutdated", status)
   })
 
   $('#sendCommand').on('click', function() {
