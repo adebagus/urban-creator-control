@@ -366,7 +366,8 @@ const electronApp = electron.app;
 const userDataLocationModule = require('./userDataLocation');
 const userDataLocation = userDataLocationModule.resolveUserData({
   appData: electronApp.getPath('appData'),
-  isPackaged: electronApp.isPackaged
+  isPackaged: electronApp.isPackaged,
+  userDataDirSwitch: electronApp.commandLine.getSwitchValue('user-data-dir')
 });
 electronApp.setPath('userData', userDataLocation.dir)
 
@@ -4463,7 +4464,7 @@ if (isElectron()) {
       // After a user-data copy (or a fallback): how many macros and Grbl
       // settings backups the localStorage in use holds - once, into serial.log.
       var migration = userDataLocation.migration;
-      if (migration && migration.status !== 'fresh' && !userDataCountsLogged) {
+      if (migration && migration.status !== 'fresh' && migration.status !== 'override' && !userDataCountsLogged) {
         userDataCountsLogged = true;
         jogWindow.webContents.once('did-finish-load', function() {
           jogWindow.webContents.executeJavaScript(userDataLocationModule.COUNT_SCRIPT).then(function(counts) {

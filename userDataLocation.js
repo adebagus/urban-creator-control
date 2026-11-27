@@ -52,6 +52,12 @@ function resolveUserData(opts) {
   const devDir = path.join(opts.appData, DEV_DIR_NAME);
   const releaseDir = path.join(opts.appData, RELEASE_DIR_NAME);
 
+  // --user-data-dir=<folder>: used exactly as given, no migration - how every
+  // test of a packaged build must run, so it never opens the release folder.
+  if (opts.userDataDirSwitch) {
+    const dir = path.resolve(opts.userDataDirSwitch);
+    return { dir: dir, migration: { status: 'override', from: null, to: dir, items: [], jobRecovery: 'n/a' } };
+  }
   if (!opts.isPackaged) return { dir: devDir, migration: null };
   if (exists(fs, releaseDir)) return { dir: releaseDir, migration: null };
   if (!exists(fs, devDir)) {
@@ -89,6 +95,8 @@ function resolveUserData(opts) {
 function migrationLogLine(m) {
   if (!m) return null;
   switch (m.status) {
+    case 'override':
+      return 'User data: --user-data-dir ' + m.to + ' - no migration';
     case 'fresh':
       return 'User data: new install - no earlier data found, starting in ' + m.to;
     case 'copied':

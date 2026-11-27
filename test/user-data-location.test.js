@@ -150,10 +150,45 @@ test('index.js: userData comes from resolveUserData(isPackaged) before anything 
   assert.doesNotMatch(SRC, /setPath\('userData', path\.join\(electronApp\.getPath\('appData'\), 'UrbanCreatorCONTROL-dev'\)\)/);
   const set = SRC.indexOf("electronApp.setPath('userData', userDataLocation.dir)");
   assert.ok(set > 0);
-  assert.match(SRC, /const userDataLocation = userDataLocationModule\.resolveUserData\(\{\s*appData: electronApp\.getPath\('appData'\),\s*isPackaged: electronApp\.isPackaged\s*\}\)/);
+  assert.match(SRC, /const userDataLocation = userDataLocationModule\.resolveUserData\(\{\s*appData: electronApp\.getPath\('appData'\),\s*isPackaged: electronApp\.isPackaged,\s*userDataDirSwitch: [^\n]*\s*\}\)/);
   for (const use of ["getPath('userData')", 'requestSingleInstanceLock', 'function serialLog']) {
     assert.ok(SRC.indexOf(use) > set, use + ' comes after the userData decision');
   }
   assert.match(SRC, /migrationLogLine\(userDataLocation\.migration\)/);
   assert.match(SRC, /webContents\.executeJavaScript\(userDataLocationModule\.COUNT_SCRIPT\)/);
+});
+
+// ------------------------------------------------------------ --user-data-dir
+// Every test of a packaged build runs with --user-data-dir=<temp folder> and
+// must never open %APPDATA%\UrbanCreatorCONTROL (27 Nov: a test build ignored
+// a temp APPDATA and opened the real release folder - Electron takes AppData
+// from Windows, and index.js used to override the switch with its own setPath).
+
+test('--user-data-dir: that folder is used as given - packaged or dev - and nothing is copied or created elsewhere', () => {
+  for (const isPackaged of [true, false]) {
+    const root = appData();
+    const dev = seed2_0_0(root);
+    const before = snapshot(dev);
+    const override = path.join(root, 'test-profile');
+    const r = U.resolveUserData({ appData: root, isPackaged, userDataDirSwitch: override });
+    assert.equal(r.dir, override);
+    assert.equal(r.migration.status, 'override');
+    assert.ok(!fs.existsSync(path.join(root, 'UrbanCreatorCONTROL')), 'the release folder is not created');
+    assert.ok(!fs.existsSync(path.join(root, 'UrbanCreatorCONTROL.migrating')));
+    assert.deepEqual(snapshot(dev), before, '-dev not touched');
+    assert.match(U.migrationLogLine(r.migration), /^User data: --user-data-dir .*test-profile - no migration$/);
+  }
+});
+
+test('--user-data-dir relative or empty: a relative path is made absolute; an empty switch is ignored', () => {
+  const root = appData();
+  const r = U.resolveUserData({ appData: root, isPackaged: true, userDataDirSwitch: 'rel-profile' });
+  assert.ok(path.isAbsolute(r.dir));
+  const r2 = U.resolveUserData({ appData: root, isPackaged: true, userDataDirSwitch: '' });
+  assert.equal(r2.dir, path.join(root, 'UrbanCreatorCONTROL'));
+});
+
+test('index.js passes the --user-data-dir switch to resolveUserData, and skips the counts line for it', () => {
+  assert.match(SRC, /userDataDirSwitch: electronApp\.commandLine\.getSwitchValue\('user-data-dir'\)/);
+  assert.match(SRC, /migration\.status !== 'fresh' && migration\.status !== 'override'/);
 });
