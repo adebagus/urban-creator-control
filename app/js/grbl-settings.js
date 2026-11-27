@@ -168,6 +168,10 @@ function grblSettings(data) {
   if (typeof applyMythosMode === 'function') {
     applyMythosMode();
   }
+  // ...and the A/Y2 indicator chip (pin-indicators.js) - not only at the next status
+  if (typeof applyPinIndicators === 'function' && typeof laststatus !== 'undefined') {
+    applyPinIndicators(laststatus);
+  }
 
   if (grblParams['$22'] > 0) {
     $('#gotozeroMPos').removeClass('disabled')

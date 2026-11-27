@@ -267,6 +267,10 @@ test('wiring: index.html has the row under ATC/TLS/TCZ and the $309 note; websoc
   const scripts = [...html.matchAll(/src="js\/([a-z-]+)\.js"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf('pin-indicators') > scripts.indexOf('mythos'), 'pin-indicators.js after mythos.js');
   assert.match(read('app/js/websocket.js'), /applyPinIndicators\(status\)/);
+  // a $$ line with $309 changes the 4th chip at once, like the A DRO label
+  const gs = read('app/js/grbl-settings.js');
+  const settings = gs.slice(gs.indexOf('function grblSettings('), gs.indexOf("if (grblParams['$22'] > 0) {", gs.indexOf('function grblSettings(')));
+  assert.match(settings, /applyPinIndicators\(laststatus\)/);
   assert.match(read('app/css/main.css'), /\.pin-ind\.pin-on\s*\{/);
 });
 
