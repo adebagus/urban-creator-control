@@ -126,6 +126,9 @@ test('C6: Troubleshooting names Mythos and its variant; other firmware keeps the
   // banner seen, $I not answered yet
   assert.equal(ctx.firmwareStatusLabel({ ...MYTHOS_4AAS, date: '', build: '', axes: '' }), 'GRBL Mythos 1.1f');
   assert.equal(ctx.firmwareStatusLabel(PLAIN), 'gnea 1.1h (20190825)');
+  // not connected / not identified: a dash, not "  ()"
+  assert.equal(ctx.firmwareStatusLabel({ type: '', platform: '', version: '', date: '' }), '-');
+  assert.equal(ctx.firmwareStatusLabel(null), '-');
 });
 
 test('C7: auto-square (A = Y2) is on only for Mythos with $309=1', () => {

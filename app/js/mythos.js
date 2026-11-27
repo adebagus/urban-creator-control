@@ -41,7 +41,7 @@ function mythosALocked(st) {
 
 // Troubleshooting > Firmware. Other firmware keeps its old text.
 function firmwareStatusLabel(fw) {
-  if (!fw) return '';
+  if (!fw || !fw.type) return '-'; // not identified (not connected) - it read "()"
   if (isMythosFirmware(fw)) {
     var s = 'GRBL Mythos ' + fw.version;
     if (fw.axes) s += ' · ' + fw.axes;
