@@ -645,6 +645,7 @@ function initSocket() {
   });
 
   socket.on('sysinfo', function(sysinfo) {
+    if (!sysinfo) return; // not gathered yet - keep the last one (E4)
     console.log(sysinfo)
     lastsysinfo = sysinfo;
 

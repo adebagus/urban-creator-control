@@ -1013,11 +1013,18 @@ function rememberDialogDir(kind, dir) {
   }
 }
 
+// "sysinfo" only once getSystemInfo() has gathered it (async at start; it
+// sends it itself when ready) - an empty one threw in the renderer (E4).
+function emitSysinfo() {
+  if (!systemInformation) return;
+  io.sockets.emit("sysinfo", systemInformation);
+}
+
 io.on("connection", function(socket) {
 
   debug_log("New IO Connection ");
 
-  io.sockets.emit("sysinfo", systemInformation);
+  emitSysinfo();
 
   iosocket = socket;
 
@@ -1035,7 +1042,7 @@ io.on("connection", function(socket) {
 
   clearInterval(sysinfoUpdateLoop);
   sysinfoUpdateLoop = setInterval(function() {
-    io.sockets.emit("sysinfo", systemInformation);
+    emitSysinfo();
   }, 1000 * 60);
 
   // P9: an unfinished job left over from an earlier run (crash, USB pulled,
@@ -5364,7 +5371,7 @@ async function getSystemInfo() {
   debug_log(JSON.stringify(systemInformation, null, 2));
 
   // Return the systemInformation object (if needed for further use)
-  io.sockets.emit("sysinfo", systemInformation);
+  emitSysinfo();
 
   return systemInformation;
 }
