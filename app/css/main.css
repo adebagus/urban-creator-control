@@ -758,3 +758,84 @@ select {
 .theme_dark .pin-ind.pin-locked {
   background: #2b2b2b;
 }
+
+/* C12 (2.1.0): Grbl settings help - app/js/settings-help.js */
+.settings-help-icon {
+  margin-left: 4px;
+  color: #1ba1e2;
+  cursor: pointer;
+}
+.settings-help-icon:hover {
+  color: #0b6fa4;
+}
+td.settings-out-of-range {
+  background-color: #fff3b0 !important;
+}
+.settings-range-note {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 14px;
+  color: #7a5b00;
+  white-space: normal;
+}
+.settings-help-panel {
+  max-height: calc(100vh - 260px);
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.45;
+  padding-right: 6px;
+}
+.settings-help-panel p {
+  margin: 0 0 8px 0;
+}
+.settings-help-h {
+  margin: 12px 0 4px 0;
+  font-weight: bold;
+}
+.settings-help-list {
+  margin: 0 0 8px 18px;
+  padding: 0;
+}
+.settings-help-calc {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 8px 10px;
+  background: #f7f7f7;
+}
+.settings-help-calc-row {
+  display: flex;
+  align-items: center;
+  margin: 4px 0;
+}
+.settings-help-calc-row > label {
+  width: 230px;
+  flex: 0 0 230px;
+}
+.settings-help-calc-row input[type="number"] {
+  width: 90px;
+  height: 32px;
+  padding: 0 6px;
+  font-size: 14px;
+}
+.settings-help-select {
+  height: 32px;
+  padding: 0 6px;
+  font-size: 14px;
+  line-height: 30px;
+  max-width: 320px;
+}
+.settings-help-axis {
+  margin-right: 12px;
+}
+.settings-help-calc-note {
+  font-size: 12px;
+  color: #666;
+  margin: 2px 0 4px 0;
+}
+.settings-help-calc-result {
+  margin-top: 8px;
+  font-size: 15px;
+}
+.settings-help-calc-result button {
+  margin-left: 10px;
+}

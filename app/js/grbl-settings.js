@@ -800,6 +800,12 @@ function setup_settings_table() {
   displayDirInvert()
   displayProbeDirInvert()
 
+  // C12: (i) help icons + out-of-range highlights (settings-help.js); the table
+  // redraws its rows (search), so this runs on every draw
+  if (typeof decorateSettingsHelp === 'function') {
+    decorateSettingsHelp();
+  }
+
   console.log("Updated")
 }
 
