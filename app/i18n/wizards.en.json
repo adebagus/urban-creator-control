@@ -1,0 +1,98 @@
+{
+  "_meta": {
+    "language": "en",
+    "note": "Probe and steps/mm calibration wizard texts. wizards.id.json is the source: any text missing here is shown in Indonesian. {axis}, {key}, {dist} are filled in by the app. *_html texts may contain simple markup."
+  },
+  "probe": {
+    "title": "Probing Wizard",
+    "tab": {
+      "auto": "Automatic",
+      "xyz": "XYZ Zero",
+      "x": "X Zero",
+      "y": "Y Zero",
+      "z": "Z Zero",
+      "zplate": "Z Touch Plate"
+    },
+    "what": {
+      "auto": "Automatic probe: finds the X, Y and Z origins and measures the endmill diameter.",
+      "xyz": "XYZ probe: finds the X, Y and Z origins.",
+      "x": "X probe: finds the X origin.",
+      "y": "Y probe: finds the Y origin.",
+      "z": "Z probe: finds the Z origin.",
+      "endmill": "Endmill probe: measures the endmill diameter."
+    },
+    "how": {
+      "hole_html": "Position the endmill above the hole in the probe block as shown, just above the block. Clip the magnet to the collet, then click <span class=\"fg-grayBlue\">Confirm Probe Position</span> or touch the probe to enable the <span class=\"fg-grayBlue\">Probe</span> button.",
+      "left_html": "Position the endmill to the left of the probe block as shown. Clip the magnet to the collet, then click <span class=\"fg-grayBlue\">Confirm Probe Position</span> or touch the probe to enable the <span class=\"fg-grayBlue\">Probe</span> button.",
+      "front_html": "Position the endmill in front of the probe block as shown. Clip the magnet to the collet, then click <span class=\"fg-grayBlue\">Confirm Probe Position</span> or touch the probe to enable the <span class=\"fg-grayBlue\">Probe</span> button.",
+      "above_html": "Position the endmill above the probe block as shown. Clip the magnet to the collet or the alligator clip to the bit, then click <span class=\"fg-grayBlue\">Confirm Probe Position</span> or touch the probe to enable the <span class=\"fg-grayBlue\">Probe</span> button."
+    },
+    "endmillNote_html": "This runs an XYZ probe to find the block, then uses the hole in the block to measure and calculate the endmill diameter and shows it on screen.<br>It does NOT set any work coordinates!",
+    "legend_html": "<b>T</b> = probe block thickness &middot; <b>Ø</b> = hole diameter &middot; orange = touch point &middot; arrows = touch direction (X red, Y green, Z blue)",
+    "jogHint": "Or jog with the keyboard",
+    "endmillDiameter": "Endmill diameter",
+    "advanced": "Advanced",
+    "plateThickness": "Plate thickness",
+    "datum": {
+      "question": "Where is the XY zero (origin) of your CAM setup, relative to the front-left corner being probed?",
+      "center": "CENTER",
+      "front": "FRONT",
+      "rear": "REAR",
+      "left": "LEFT",
+      "right": "RIGHT",
+      "stockNote": "If the origin is not Front-Left (the default), enter the stock size so the X0, Y0 offset is calculated correctly:",
+      "width": "Width",
+      "length": "Length"
+    },
+    "type": {
+      "label": "Probe type:",
+      "xyz": "XYZ Probe Plus",
+      "z": "Z Touch Plate",
+      "custom": "Custom XYZ Probe",
+      "configure": "Configure custom probe parameters"
+    },
+    "cancel": "Cancel",
+    "confirm": "Confirm Probe Position",
+    "touched": "Touched",
+    "run": "Probe",
+    "complete": "Probe complete: remove the probe clip and the probe block before continuing...",
+    "custom": {
+      "title": "Edit Custom Probe",
+      "xOffset": "X offset",
+      "yOffset": "Y offset",
+      "zOffset": "Z offset",
+      "save": "Save"
+    }
+  },
+  "calibrate": {
+    "title": "Calibrate steps/mm for the {axis} axis ({key})",
+    "legend_html": "<b>1</b>, <b>2</b> = marks on the machine &middot; arrow = the requested move &middot; <b>?</b> = the measured distance",
+    "step1": {
+      "title": "Step 1: Mark the start position",
+      "intro": "This wizard fine-tunes the steps/mm of the {axis} axis.",
+      "jog": "First, jog the {axis} axis until it is near the {axis}- end.",
+      "mark": "Then put a physical mark on the machine where the {axis} carriage is now.",
+      "next_html": "I've made my 1<sup>st</sup> mark, continue..."
+    },
+    "step2": {
+      "title": "Step 2: Mark the second position",
+      "text_html": "Click the button below to move the {axis} axis in the {axis}+ direction by a theoretical <span class=\"calMoveDist\">{dist}</span> mm (what the machine thinks it moves). Then put a physical mark where the {axis} carriage stops.",
+      "distance": "Move distance:",
+      "move_html": "Move {axis}+ <span class=\"calMoveDist\">{dist}</span> mm",
+      "next_html": "I've made my 2<sup>nd</sup> mark, continue..."
+    },
+    "step3": {
+      "title": "Step 3: Measure the actual movement",
+      "text": "Measure the actual distance between your two marks as accurately as possible and enter it below. It is used to calculate the new steps/mm value.",
+      "enter": "Enter the distance the machine actually moved",
+      "formula": "current steps/mm × (requested distance ÷ actual distance) = new steps/mm",
+      "current": "current steps/mm",
+      "requested": "requested distance",
+      "actual": "actual distance",
+      "newValue": "new steps/mm",
+      "apply": "Apply the new value to Grbl"
+    },
+    "back": "Back",
+    "cancel": "Cancel"
+  }
+}

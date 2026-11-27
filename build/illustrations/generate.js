@@ -177,7 +177,8 @@ function calib(axis, step) {
   if (step >= 2) g += markAt(end, '2');
   // the move (step 2: the requested 100 mm) / the measurement (step 3)
   if (step === 2) {
-    g += vertical ? arrow([320, 470 - start + 50], [320, 470 - end + 50], k, 4) + text([330, 470 - end + 30], '100 mm', col, 22) :
+    // the wizard's default move: X/Y 100 mm, Z 50 mm (calibrate-axis.js CAL_AXES)
+    g += vertical ? arrow([320, 470 - start + 50], [320, 470 - end + 50], k, 4) + text([330, 470 - end + 30], '50 mm', col, 22) :
       arrow([start - 50, 410], [end - 50, 410], k, 4) + text([(start + end) / 2 - 50, 450], '100 mm', col);
   }
   if (step === 3) {

@@ -94,13 +94,12 @@ test('wizard illustrations: brand-free SVGs through one table; the OpenBuilds re
   for (const k of ['probe-auto', 'probe-xyz', 'probe-x', 'probe-y', 'probe-z', 'probe-endmill', 'probe-xyz-icon']) {
     assert.match(html, new RegExp('data-illustration="' + k + '"'));
   }
-  for (const a of ['x', 'y', 'z']) {
-    const w = read('app/wizards/calibration/calibrate-' + a + '.js');
-    for (const s of [1, 2, 3]) assert.match(w, new RegExp("\\$\\{illustration\\('calibrate-" + a + s + "'\\)\\}"));
-  }
+  // C9: one calibration wizard for X/Y/Z (calibrate-axis.js)
+  const w = read('app/wizards/calibration/calibrate-axis.js');
+  for (const s of [1, 2, 3]) assert.match(w, new RegExp("illustration\\('calibrate-' \\+ a \\+ '" + s + "'\\)"));
   assert.match(read('app/wizards/probe/probev2.js'), /\$\{illustration\('probe-xyz-icon'\)\}/);
   const scripts = [...html.matchAll(/src="((?:js|wizards)\/[^"]+\.js)"/g)].map((m) => m[1]);
-  assert.ok(scripts.indexOf('js/illustrations.js') < scripts.indexOf('wizards/calibration/calibrate-x.js'), 'table loaded before the wizards');
+  assert.ok(scripts.indexOf('js/illustrations.js') < scripts.indexOf('wizards/calibration/calibrate-axis.js'), 'table loaded before the wizards');
   for (const f of ['xyz', 'auto', 'x', 'y', 'z', 'endmill', 'xyztouch']) assert.ok(!fs.existsSync(path.join(ROOT, 'app/img/xyzprobe', f + '.png')), f + '.png');
   for (const a of ['x', 'y', 'z']) assert.ok(!fs.existsSync(path.join(ROOT, 'app/img/calibrate', a)), 'img/calibrate/' + a);
 });

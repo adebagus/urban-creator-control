@@ -84,12 +84,12 @@ $("#probeunitxyz").change(function() {
 
 function initProbeDialog() {
   Metro.dialog.open("#xyzProbeWindow");
-  $('#confirmNewProbeBtn')[0].innerHTML = "Confirm Probe Position";
+  $('#confirmNewProbeBtn').text(t('wizards:probe.confirm'));
 
   probemode.interval = setInterval(() => {
     if (laststatus.machine.inputs.contains("P")) {
       $('#confirmNewProbeBtn').addClass("disabled");
-      $('#confirmNewProbeBtn')[0].innerHTML = "Touched";
+      $('#confirmNewProbeBtn').text(t('wizards:probe.touched'));
       $('#runNewProbeBtn').removeClass("disabled").focus();
       clearInterval(probemode.interval);
       probemode.interval = undefined;
@@ -383,7 +383,7 @@ function probetype(type) {
   if (type == "xyz") {
     $(".needsXYZProbe").show()
     probemode.probe = xyzprobeplate // customprobeplate, xyzprobeplate, zprobeplate
-    var template = `<span class="icon"><img src="${illustration('probe-xyz-icon')}" width="16"/></span> XYZ Probe Plus`;
+    var template = `<span class="icon"><img src="${illustration('probe-xyz-icon')}" width="16"/></span> ${t('wizards:probe.type.xyz')}`;
     $("#probetypebtn").html(template)
     $(".probetabz").hide();
     $(".probetabxyz").show();
@@ -394,7 +394,7 @@ function probetype(type) {
   } else if (type == "z") {
     $(".needsXYZProbe").hide()
     probemode.probe = zprobeplate // customprobeplate, xyzprobeplate, zprobeplate
-    var template = `<span class="icon"><img src="/img/xyzprobe/ztouch.png"/></span>Z Touch Plate`;
+    var template = `<span class="icon"><img src="/img/xyzprobe/ztouch.png"/></span> ${t('wizards:probe.type.z')}`;
     $("#probetypebtn").html(template)
     $(".probetabxyz").hide();
     $(".probetabz").show();
@@ -405,7 +405,7 @@ function probetype(type) {
   } else if (type == "custom") {
     $(".needsXYZProbe").show()
     probemode.probe = customprobeplate // customprobeplate, xyzprobeplate, zprobeplate
-    var template = `<span class="icon"><img src="/img/xyzprobe/custom.png"/></span> Custom XYZ Probe`;
+    var template = `<span class="icon"><img src="/img/xyzprobe/custom.png"/></span> ${t('wizards:probe.type.custom')}`;
     $("#probetypebtn").html(template)
     $(".probetabz").hide();
     $(".probetabxyz").show();
@@ -438,7 +438,7 @@ function resetJogModeAfterProbe() {
 
 
 function runProbeNew() {
-  $('#confirmNewProbeBtn')[0].innerHTML = "Confirm Probe Position";
+  $('#confirmNewProbeBtn').text(t('wizards:probe.confirm'));
   resetJogModeAfterProbe()
   $("#consoletab").click()
   probemode.stock.x = $("#stockwidth").val();
@@ -530,7 +530,7 @@ function runProbeNew() {
     socket.emit('runJob', {
       data: xmacro,
       isJob: false,
-      completedMsg: "Probe Complete: Remove the Probe Clip and Probe Plate before continuing... ",
+      completedMsg: t('wizards:probe.complete'), // C9: app language
       fileName: ""
     });
 
@@ -555,7 +555,7 @@ function runProbeNew() {
     socket.emit('runJob', {
       data: ymacro,
       isJob: false,
-      completedMsg: "Probe Complete: Remove the Probe Clip and Probe Plate before continuing... ",
+      completedMsg: t('wizards:probe.complete'), // C9: app language
       fileName: ""
     });
   }
@@ -578,7 +578,7 @@ function runProbeNew() {
     socket.emit('runJob', {
       data: zmacro,
       isJob: false,
-      completedMsg: "Probe Complete: Remove the Probe Clip and Probe Plate before continuing... ",
+      completedMsg: t('wizards:probe.complete'), // C9: app language
       fileName: ""
     });
 
@@ -607,7 +607,7 @@ function runProbeNew() {
     socket.emit('runJob', {
       data: zmacro,
       isJob: false,
-      completedMsg: "Probe Complete: Remove the Probe Clip and Probe Plate before continuing... ",
+      completedMsg: t('wizards:probe.complete'), // C9: app language
       fileName: ""
     });
 
@@ -662,7 +662,7 @@ function runProbeNew() {
     socket.emit('runJob', {
       data: xyzmacro,
       isJob: false,
-      completedMsg: "Probe Complete: Remove the Probe Clip and Probe Plate before continuing... ",
+      completedMsg: t('wizards:probe.complete'), // C9: app language
       fileName: ""
     });
 

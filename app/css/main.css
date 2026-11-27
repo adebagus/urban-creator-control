@@ -848,3 +848,15 @@ td.settings-out-of-range {
 .chk-size-menu a {
   text-align: left !important;
 }
+
+/* C9 (2.1.0): what the symbols in a wizard drawing mean, in the app language
+   (the drawings themselves carry symbols only) */
+.illustration-legend {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #666;
+  margin-top: 6px;
+}
+.theme_dark .illustration-legend {
+  color: #aaa;
+}

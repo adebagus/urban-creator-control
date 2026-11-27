@@ -612,6 +612,19 @@
                     <li onclick="disableDROupdates = !disableDROupdates; saveDiagnostics(); location.reload();" id="disableDROupdatesTick"><a href="#"><i class="fas fa-fw fa-list-ol"></i> Disable DRO/Status Updates</a></li>
                     <li class="divider"></li>
                 </div>
+                <!-- C9: UI language (js/i18n.js) - the same in both languages, so it can always be found -->
+                <div>
+                  <button id="langBtn" class="ribbon-button dropdown-toggle" title="Bahasa / Language" onclick="showI18nLang()">
+                    <span class="icon">
+                      <i class="fas fa-language"></i>
+                    </span>
+                    <span class="caption">Bahasa<br>Language</span>
+                  </button>
+                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
+                    <li class="i18n-lang-item" data-lang="id" onclick="i18nSetLang('id')"><a href="#"><span class="fas fa-check chk-mark icon"></span>Bahasa Indonesia</a></li>
+                    <li class="i18n-lang-item" data-lang="en" onclick="i18nSetLang('en')"><a href="#"><span class="fas fa-check chk-mark icon"></span>English</a></li>
+                  </ul>
+                </div>
                 <span class="title">Settings</span>
               </div>
 
@@ -1709,16 +1722,16 @@
 
       <!-- XYZ Probe -->
       <div class="dialog dark" id="xyzProbeWindow" data-role="dialog" data-overlay-click-close="false" data-to-top="true" data-width="800">
-        <div class="dialog-title">Probing Wizard</div>
+        <div class="dialog-title" data-i18n="wizards:probe.title"></div>
         <div class="dialog-content" style="max-height: calc(100vh - 100px);overflow-y: auto; overflow-x: hidden;">
           <nav data-role="ribbonmenu">
             <ul class="tabs-holder">
-              <li onclick="probeautotab();" class="probetabxyz" id="probeautotab"><a href="#">Automatic</a></li>
-              <li onclick="probexyztab();" class="probetabxyz" id="probexyztab"><a href="#">XYZ&nbsp;Zero</a></li>
-              <li onclick="probextab();" class="probetabxyz" id="probextab"><a href="#">X&nbsp;Zero</a></li>
-              <li onclick="probeytab();" class="probetabxyz" id="probeytab"><a href="#">Y&nbsp;Zero</a></li>
-              <li onclick="probeztab();" class="probetabxyz" id="probeztab"><a href="#">Z&nbsp;Zero</a></li>
-              <li onclick="probezplatetab();" class="probetabz" id="probezplatetab" style="display: none;"><a href="#">Z&nbsp;Touch&nbsp;Plate</a></li>
+              <li onclick="probeautotab();" class="probetabxyz" id="probeautotab"><a href="#" data-i18n="wizards:probe.tab.auto"></a></li>
+              <li onclick="probexyztab();" class="probetabxyz" id="probexyztab"><a href="#" data-i18n="wizards:probe.tab.xyz"></a></li>
+              <li onclick="probextab();" class="probetabxyz" id="probextab"><a href="#" data-i18n="wizards:probe.tab.x"></a></li>
+              <li onclick="probeytab();" class="probetabxyz" id="probeytab"><a href="#" data-i18n="wizards:probe.tab.y"></a></li>
+              <li onclick="probeztab();" class="probetabxyz" id="probeztab"><a href="#" data-i18n="wizards:probe.tab.z"></a></li>
+              <li onclick="probezplatetab();" class="probetabz" id="probezplatetab" style="display: none;"><a href="#" data-i18n="wizards:probe.tab.zplate"></a></li>
             </ul>
           </nav>
 
@@ -1735,53 +1748,44 @@
                   <img src="./img/xyzprobe/zplate.png" alt="probe-zplate" height="450" id="img-probe-zplate" class="img-probe" style="display: none;">
                   <img src="" data-illustration="probe-endmill" alt="probe-endmill" height="450" id="img-probe-endmill" class="img-probe" style="display: none;">
                 </div>
+                <!-- C9: what the symbols in the drawings mean, in the app language -->
+                <div class="illustration-legend" style="max-width: 300px;" data-i18n-html="wizards:probe.legend_html"></div>
 
               </td>
 
               <td style="padding: 4px; padding-left: 15px; vertical-align: top;">
 
                 <div id="probe-auto" class="probe-tab-content" style="display: none;">
-                  <small>Automatic Probe Routine: This routine is used to find the XYZ origins, as well as automatically
-                    determine endmill diameter. </small>
+                  <small data-i18n="wizards:probe.what.auto"></small>
                   <hr>
-                  <small>Position the endmill above the hole in the probe plate as shown, just above the plate, clip
-                    the magnet to the collet, then click the <span class="fg-grayBlue">Confirm Probe Position</span> button or touch the probe to enable the <span class="fg-grayBlue">Probe</span> button.</small>
+                  <small data-i18n-html="wizards:probe.how.hole_html"></small>
                 </div>
                 <div id="probe-xyz" class="probe-tab-content">
-                  <small>XYZ Probe Routine: This routine is used to find the XYZ origins</small>
+                  <small data-i18n="wizards:probe.what.xyz"></small>
                   <hr>
-                  <small>Position the endmill above the hole in the probe plate as shown, just above the plate, clip
-                    the magnet to the collet, then click the <span class="fg-grayBlue">Confirm Probe Position</span> button or touch the probe to enable the <span class="fg-grayBlue">Probe</span> button.</small>
+                  <small data-i18n-html="wizards:probe.how.hole_html"></small>
                 </div>
                 <div id="probe-x" class="probe-tab-content" style="display: none;">
-                  <small>X Probe Routine: This routine is used to find the X origin</small>
+                  <small data-i18n="wizards:probe.what.x"></small>
                   <hr>
-                  <small>Position the endmill to the left of the probe plate as shown, clip the magnet to the collet,
-                    then click the <span class="fg-grayBlue">Confirm Probe Position</span> button or touch the probe to enable the <span class="fg-grayBlue">Probe</span> button.</small>
+                  <small data-i18n-html="wizards:probe.how.left_html"></small>
                 </div>
                 <div id="probe-y" class="probe-tab-content" style="display: none;">
-                  <small>Y Probe Routine: This routine is used to find the Y origin</small>
+                  <small data-i18n="wizards:probe.what.y"></small>
                   <hr>
-                  <small>Position the endmill in front of the probe plate as shown, clip the magnet to the collet, then
-                    click the <span class="fg-grayBlue">Confirm Probe Position</span> button or touch the probe to enable the <span class="fg-grayBlue">Probe</span> button.</small>
+                  <small data-i18n-html="wizards:probe.how.front_html"></small>
                 </div>
                 <div id="probe-z" class="probe-tab-content" style="display: none;">
-                  <small>Z Probe Routine: This routine is used to find the Z origin</small>
+                  <small data-i18n="wizards:probe.what.z"></small>
                   <hr>
-                  <small>Position the endmill above the probe plate as shown, clip the magnet to the collet or the alligator clip to the bit, then click
-                    the <span class="fg-grayBlue">Confirm Probe Position</span> button or touch the probe to enable the <span class="fg-grayBlue">Probe</span> button.</small>
+                  <small data-i18n-html="wizards:probe.how.above_html"></small>
                 </div>
                 <div id="probe-endmill" class="probe-tab-content" style="display: none;">
-                  <small>Endmill Probe Routine: This routine is used to find the Endmill Diameter</small>
+                  <small data-i18n="wizards:probe.what.endmill"></small>
                   <hr>
-                  <small>Position the endmill above the hole in the probe plate as shown, just above the plate, clip
-                    the magnet to the collet, then click the <span class="fg-grayBlue">Confirm Probe Position</span> button or touch the probe to enable the <span class="fg-grayBlue">Probe</span> button.</small>
+                  <small data-i18n-html="wizards:probe.how.hole_html"></small>
                   <hr>
-                  <small>
-                    This operation will perform an XYZ probe to establish the plate position, then using the hole in the plate,
-                    it will measure and calculate the Endmill Diameter and display it onscreen. <br>This operation will NOT set
-                    any work-coordinates!
-                  </small>
+                  <small data-i18n-html="wizards:probe.endmillNote_html"></small>
                 </div>
                 <div id="probeJogWindow">
                   <hr>
@@ -1817,7 +1821,7 @@
                     <tr>
                       <td colspan="4">
                         <center>
-                          <span class="text-small">Or use the Keyboard to Jog</span>
+                          <span class="text-small" data-i18n="wizards:probe.jogHint"></span>
                         </center>
                       </td>
                     </tr>
@@ -1825,7 +1829,7 @@
                 </div>
                 <hr>
                 <div id="endmilldiameterform">
-                  <label>Endmill Diameter</label>
+                  <label data-i18n="wizards:probe.endmillDiameter"></label>
 
                   <div class="row">
                     <div class="cell-sm-7">
@@ -1842,19 +1846,18 @@
 
                 </div>
                 <hr>
-                <button class="button" id="toggle-probe-advanced"><i class="fas fa-fw fa-cogs"></i> Advanced</button>
+                <button class="button" id="toggle-probe-advanced"><i class="fas fa-fw fa-cogs"></i> <span data-i18n="wizards:probe.advanced"></span></button>
                 <div class="pos-relative">
                   <div data-role="collapse" data-toggle-element="#toggle-probe-advanced" data-collapsed="true" id="toggle-probe-advanced-content">
 
                     <div id="zplatesettings" class="probe-tab-content">
-                      <label>Plate Thickness</label>
+                      <label data-i18n="wizards:probe.plateThickness"></label>
                       <input id="z0platethickness" type="number" value="20" data-role="input" data-append="mm" data-prepend="<i class='fas fa-ruler-vertical'></i>" data-clear-button="false">
                     </div>
 
                     <div id="xyzdatum" class="probe-tab-content">
 
-                      <small>Where is the XY Zero Datum / Origin in your CAM setup, relative to the front-left corner we are
-                        probing? </small>
+                      <small data-i18n="wizards:probe.datum.question"></small>
                       <br>
 
                       <svg xmlns="http://www.w3.org/2000/svg" width="300" height="180" viewBox="0 0 79.375 47.625">
@@ -1892,38 +1895,37 @@
                           <g transform="matrix(.24595 -.020313 .020313 .24595 108.29 -158.287)">
                             <rect class="probe-label" id="probe-c" rx="5.925" height="16.422" width="59.717" y="682.21" x="-368.93" stroke-width=".987" class="B" />
                             <text id="probe-c-text" xml:space="preserve" letter-spacing="0" font-size="2.229" y="694.532" x="-339.852" class="C E F G H">
-                              <tspan y="694.532" x="-330.852" class="I">CENTER</tspan>
+                              <tspan y="694.532" x="-330.852" class="I" data-i18n="wizards:probe.datum.center"></tspan>
                             </text>
                             <rect class="probe-label areaactive" id="probe-fl" rx="6.543" height="30.532" width="43.617" y="742.64" x="-423.17" class="B M" />
                             <text id="probe-fl-text" xml:space="preserve" letter-spacing="0" y="755.631" x="-401.459" class="C E F G H I">
-                              <tspan y="755.631" x="-350">FRONT</tspan>
-                              <tspan y="768.172" x="-350">LEFT</tspan>
+                              <tspan y="755.631" x="-350" data-i18n="wizards:probe.datum.front"></tspan>
+                              <tspan y="768.172" x="-350" data-i18n="wizards:probe.datum.left"></tspan>
                             </text>
                             <rect class="probe-label" id="probe-fr" rx="6.543" height="30.532" width="43.617" y="733.68" x="-239.82" class="B M" />
                             <text id="probe-fr-text" xml:space="preserve" letter-spacing="0" y="746.284" x="-217.439" class="C E F G H I">
-                              <tspan y="746.284" x="-166">FRONT</tspan>
-                              <tspan y="758.824" x="-169">RIGHT</tspan>
+                              <tspan y="746.284" x="-166" data-i18n="wizards:probe.datum.front"></tspan>
+                              <tspan y="758.824" x="-169" data-i18n="wizards:probe.datum.right"></tspan>
                             </text>
                             <rect class="probe-label" id="probe-rr" rx="6.543" height="30.532" width="43.617" y="621.52" x="-312.72" class="B M" />
                             <text id="probe-rr-text" xml:space="preserve" letter-spacing="0" y="633.759" x="-290.442" class="C E F G H I">
-                              <tspan y="633.759" x="-239.442">REAR</tspan>
-                              <tspan y="646.3" x="-242.442">RIGHT</tspan>
+                              <tspan y="633.759" x="-239.442" data-i18n="wizards:probe.datum.rear"></tspan>
+                              <tspan y="646.3" x="-242.442" data-i18n="wizards:probe.datum.right"></tspan>
                             </text>
                             <rect class="probe-label" id="probe-rl" rx="6.543" height="30.532" width="43.617" y="616.07" x="-476.33" class="B M" />
                             <text id="probe-rl-text" xml:space="preserve" letter-spacing="0" y="628.815" x="-455.49" class="C E F G H I">
-                              <tspan y="628.815" x="-404">REAR</tspan>
-                              <tspan y="641.356" x="-404">LEFT</tspan>
+                              <tspan y="628.815" x="-404" data-i18n="wizards:probe.datum.rear"></tspan>
+                              <tspan y="641.356" x="-404" data-i18n="wizards:probe.datum.left"></tspan>
                             </text></g>
                         </g>
                       </svg>
 
                       <br>
-                      <small>If the origin is not Front, Left (Default): Then provide stock dimensions to calculate correct
-                        offset of X0, Y0:</small>
+                      <small data-i18n="wizards:probe.datum.stockNote"></small>
                       <br>
-                      <label>Width</label>
+                      <label data-i18n="wizards:probe.datum.width"></label>
                       <input id="stockwidth" type="number" value="200" data-role="input" data-append="mm" data-prepend="<i class='fas fa-arrows-alt-h'></i>" data-clear-button="false">
-                      <label>Length</label>
+                      <label data-i18n="wizards:probe.datum.length"></label>
                       <input id="stocklength" type="number" value="200" data-role="input" data-append="mm" data-prepend="<i class='fas fa-arrows-alt-v'></i>" data-clear-button="false">
 
                     </div>
@@ -1937,23 +1939,23 @@
         <div class="dialog-actions">
 
           <div class="pos-relative">
-            <label>Probe Type: </label>
+            <label data-i18n="wizards:probe.type.label"></label>
 
-            <a class="button" id="context_toggle"><span id="probetypebtn"><span class="icon"><img src="" data-illustration="probe-xyz-icon" width="16" /></span> XYZ Probe Plus</a>
+            <a class="button" id="context_toggle"><span id="probetypebtn"><span class="icon"><img src="" data-illustration="probe-xyz-icon" width="16" /></span> <span data-i18n="wizards:probe.type.xyz"></span></span></a>
             <ul class="d-menu context" data-role="dropdown" data-toggle-element="#context_toggle">
-              <li onclick="probetype('xyz');"><a href="#"><span class="icon"><img src="" data-illustration="probe-xyz-icon" width="16" /></span> XYZ Probe Plus</a></li>
-              <li onclick="probetype('z');"><a href="#"><span class="icon"><img src="./img/xyzprobe/ztouch.png" /></span>Z Touch Plate</a></li>
-              <li onclick="probetype('custom');"><a href="#"><span class="icon"><img src="./img/xyzprobe/custom.png" /></span> Custom XYZ Probe</a></li>
+              <li onclick="probetype('xyz');"><a href="#"><span class="icon"><img src="" data-illustration="probe-xyz-icon" width="16" /></span> <span data-i18n="wizards:probe.type.xyz"></span></a></li>
+              <li onclick="probetype('z');"><a href="#"><span class="icon"><img src="./img/xyzprobe/ztouch.png" /></span> <span data-i18n="wizards:probe.type.z"></span></a></li>
+              <li onclick="probetype('custom');"><a href="#"><span class="icon"><img src="./img/xyzprobe/custom.png" /></span> <span data-i18n="wizards:probe.type.custom"></span></a></li>
 
               <li class="divider"></li>
               <!-- li  onclick="probetype('custom');"><a href="#">Custom</a></li -->
             </ul>
           </div>
-          <button title="Configure Custom Probe parameters" class="button" onclick="editCustomProbe();" id="editCustomProbeBtn" style="display: none;"><i class="fas fa-cogs"></i></button>
+          <button data-i18n-title="wizards:probe.type.configure" class="button" onclick="editCustomProbe();" id="editCustomProbeBtn" style="display: none;"><i class="fas fa-cogs"></i></button>
           <span style="padding-left: 50px;" id="ProbeButtonBarSpacer"></span>
-          <button class="button alert js-dialog-close" onclick="resetJogModeAfterProbe(); Metro.dialog.close('#xyzProbeWindow');">Cancel</button>
-          <button class="button primary" onclick="confirmProbeInPlace();" id="confirmNewProbeBtn">Confirm Probe Position</button>
-          <button class="button success js-dialog-close disabled" onclick="runProbeNew();" id="runNewProbeBtn">Probe</button>
+          <button class="button alert js-dialog-close" onclick="resetJogModeAfterProbe(); Metro.dialog.close('#xyzProbeWindow');" data-i18n="wizards:probe.cancel"></button>
+          <button class="button primary" onclick="confirmProbeInPlace();" id="confirmNewProbeBtn" data-i18n="wizards:probe.confirm"></button>
+          <button class="button success js-dialog-close disabled" onclick="runProbeNew();" id="runNewProbeBtn" data-i18n="wizards:probe.run"></button>
 
         </div>
       </div>
@@ -1961,15 +1963,15 @@
 
       <!-- Edit Custom Probe -->
       <div class="dialog dark" data-role="dialog" id="editCustomProbeDialog" data-role="dialog" data-overlay-click-close="false">
-        <div class="dialog-title"><i class="fas fa-cogs"></i> Edit Custom Probe</div>
+        <div class="dialog-title"><i class="fas fa-cogs"></i> <span data-i18n="wizards:probe.custom.title"></span></div>
         <div class="dialog-content">
-          <input type="text" data-role="input" class="mb-1" data-prepend="X Offset" data-append="mm" id="customProbeXOffset">
-          <input type="text" data-role="input" class="mb-1" data-prepend="Y Offset" data-append="mm" id="customProbeYOffset">
-          <input type="text" data-role="input" class="mb-1" data-prepend="Z Offset" data-append="mm" id="customProbeZOffset">
+          <input type="text" data-role="input" class="mb-1" data-prepend="X Offset" data-i18n-prepend="wizards:probe.custom.xOffset" data-append="mm" id="customProbeXOffset">
+          <input type="text" data-role="input" class="mb-1" data-prepend="Y Offset" data-i18n-prepend="wizards:probe.custom.yOffset" data-append="mm" id="customProbeYOffset">
+          <input type="text" data-role="input" class="mb-1" data-prepend="Z Offset" data-i18n-prepend="wizards:probe.custom.zOffset" data-append="mm" id="customProbeZOffset">
         </div>
         <div class="dialog-actions ">
-          <button class="button js-dialog-close" onclick="resetJogModeAfterProbe()">Cancel</button>
-          <button class="button primary js-dialog-close" onclick="saveEditCustomProbe();">Save</button>
+          <button class="button js-dialog-close" onclick="resetJogModeAfterProbe()" data-i18n="wizards:probe.cancel"></button>
+          <button class="button primary js-dialog-close" onclick="saveEditCustomProbe();" data-i18n="wizards:probe.custom.save"></button>
         </div>
       </div>
       <!-- End Edit Custom Probe -->
@@ -2080,6 +2082,7 @@
   <script type="text/javascript" src="js/grbl-settings-templates.js"></script>
   <script type="text/javascript" src="js/grbl-settings-enum.js"></script>
   <script type="text/javascript" src="js/grbl-settings.js"></script>
+  <script type="text/javascript" src="js/i18n.js"></script>
   <script type="text/javascript" src="js/illustrations.js"></script>
   <script type="text/javascript" src="js/mythos.js"></script>
   <script type="text/javascript" src="js/pin-indicators.js"></script>
@@ -2100,9 +2103,7 @@
 
   <!-- Wizards -->
   <script type="text/javascript" src="wizards/calibration/calibrate.js"></script>
-  <script type="text/javascript" src="wizards/calibration/calibrate-x.js"></script>
-  <script type="text/javascript" src="wizards/calibration/calibrate-y.js"></script>
-  <script type="text/javascript" src="wizards/calibration/calibrate-z.js"></script>
+  <script type="text/javascript" src="wizards/calibration/calibrate-axis.js"></script>
   <script type="text/javascript" src="wizards/calibration/calibrate-servo.js"></script>
 
   <script type="text/javascript" src="wizards/probe/probev2.js"></script>

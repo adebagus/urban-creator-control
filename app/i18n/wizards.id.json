@@ -1,0 +1,98 @@
+{
+  "_meta": {
+    "bahasa": "id",
+    "catatan": "Teks wizard Probe dan Kalibrasi steps/mm. Bahasa Indonesia adalah sumber utama: teks yang belum ada di wizards.en.json tampil dalam bahasa Indonesia. {axis}, {key}, {dist} diisi aplikasi. Teks *_html boleh berisi markup sederhana."
+  },
+  "probe": {
+    "title": "Wizard Probe",
+    "tab": {
+      "auto": "Otomatis",
+      "xyz": "Nol XYZ",
+      "x": "Nol X",
+      "y": "Nol Y",
+      "z": "Nol Z",
+      "zplate": "Pelat Sentuh Z"
+    },
+    "what": {
+      "auto": "Probe otomatis: mencari titik nol X, Y dan Z sekaligus mengukur diameter mata bit.",
+      "xyz": "Probe XYZ: mencari titik nol X, Y dan Z.",
+      "x": "Probe X: mencari titik nol X.",
+      "y": "Probe Y: mencari titik nol Y.",
+      "z": "Probe Z: mencari titik nol Z.",
+      "endmill": "Probe mata bit: mengukur diameter mata bit."
+    },
+    "how": {
+      "hole_html": "Posisikan mata bit di atas lubang blok probe seperti pada gambar, sedikit di atas blok. Jepitkan klip magnet ke collet, lalu klik <span class=\"fg-grayBlue\">Konfirmasi Posisi Probe</span> atau sentuhkan probe untuk mengaktifkan tombol <span class=\"fg-grayBlue\">Probe</span>.",
+      "left_html": "Posisikan mata bit di sebelah kiri blok probe seperti pada gambar. Jepitkan klip magnet ke collet, lalu klik <span class=\"fg-grayBlue\">Konfirmasi Posisi Probe</span> atau sentuhkan probe untuk mengaktifkan tombol <span class=\"fg-grayBlue\">Probe</span>.",
+      "front_html": "Posisikan mata bit di depan blok probe seperti pada gambar. Jepitkan klip magnet ke collet, lalu klik <span class=\"fg-grayBlue\">Konfirmasi Posisi Probe</span> atau sentuhkan probe untuk mengaktifkan tombol <span class=\"fg-grayBlue\">Probe</span>.",
+      "above_html": "Posisikan mata bit di atas blok probe seperti pada gambar. Jepitkan klip magnet ke collet atau klip buaya ke mata bit, lalu klik <span class=\"fg-grayBlue\">Konfirmasi Posisi Probe</span> atau sentuhkan probe untuk mengaktifkan tombol <span class=\"fg-grayBlue\">Probe</span>."
+    },
+    "endmillNote_html": "Langkah ini menjalankan probe XYZ untuk menentukan posisi blok, lalu memakai lubang blok untuk mengukur dan menghitung diameter mata bit dan menampilkannya di layar.<br>Langkah ini TIDAK mengubah koordinat kerja!",
+    "legend_html": "<b>T</b> = tebal blok probe &middot; <b>Ø</b> = diameter lubang &middot; oranye = titik sentuh &middot; panah = arah sentuh (X merah, Y hijau, Z biru)",
+    "jogHint": "Atau jog dengan keyboard",
+    "endmillDiameter": "Diameter mata bit",
+    "advanced": "Lanjutan",
+    "plateThickness": "Tebal pelat",
+    "datum": {
+      "question": "Di mana titik nol XY (origin) pada setup CAM Anda, dilihat dari sudut depan-kiri yang di-probe?",
+      "center": "TENGAH",
+      "front": "DEPAN",
+      "rear": "BELAKANG",
+      "left": "KIRI",
+      "right": "KANAN",
+      "stockNote": "Jika origin bukan Depan-Kiri (bawaan): isi ukuran benda kerja agar offset X0, Y0 dihitung dengan benar:",
+      "width": "Lebar",
+      "length": "Panjang"
+    },
+    "type": {
+      "label": "Jenis probe:",
+      "xyz": "XYZ Probe Plus",
+      "z": "Pelat Sentuh Z",
+      "custom": "Probe XYZ Kustom",
+      "configure": "Atur parameter probe kustom"
+    },
+    "cancel": "Batal",
+    "confirm": "Konfirmasi Posisi Probe",
+    "touched": "Tersentuh",
+    "run": "Probe",
+    "complete": "Probe selesai: lepaskan klip probe dan blok probe sebelum melanjutkan...",
+    "custom": {
+      "title": "Ubah Probe Kustom",
+      "xOffset": "Offset X",
+      "yOffset": "Offset Y",
+      "zOffset": "Offset Z",
+      "save": "Simpan"
+    }
+  },
+  "calibrate": {
+    "title": "Kalibrasi steps/mm sumbu {axis} ({key})",
+    "legend_html": "<b>1</b>, <b>2</b> = tanda di mesin &middot; panah = gerak yang diminta &middot; <b>?</b> = jarak yang diukur",
+    "step1": {
+      "title": "Langkah 1: Tandai posisi awal",
+      "intro": "Wizard ini membantu menyetel steps/mm sumbu {axis} dengan teliti.",
+      "jog": "Mula-mula, jog sumbu {axis} sampai dekat posisi {axis}-.",
+      "mark": "Lalu beri tanda fisik di mesin pada posisi kereta (carriage) {axis} saat ini.",
+      "next_html": "Tanda ke-1 sudah dibuat, lanjut..."
+    },
+    "step2": {
+      "title": "Langkah 2: Tandai posisi kedua",
+      "text_html": "Klik tombol di bawah untuk menggerakkan sumbu {axis} ke arah {axis}+ sejauh <span class=\"calMoveDist\">{dist}</span> mm menurut mesin. Lalu beri tanda fisik di posisi kereta {axis} berhenti.",
+      "distance": "Jarak gerak:",
+      "move_html": "Gerak {axis}+ <span class=\"calMoveDist\">{dist}</span> mm",
+      "next_html": "Tanda ke-2 sudah dibuat, lanjut..."
+    },
+    "step3": {
+      "title": "Langkah 3: Ukur gerak sebenarnya",
+      "text": "Ukur jarak sebenarnya antara kedua tanda seteliti mungkin, lalu isi di bawah. Nilai ini dipakai untuk menghitung steps/mm yang baru.",
+      "enter": "Isi jarak yang benar-benar ditempuh mesin",
+      "formula": "steps/mm sekarang × (jarak diminta ÷ jarak sebenarnya) = steps/mm baru",
+      "current": "steps/mm sekarang",
+      "requested": "jarak diminta",
+      "actual": "jarak sebenarnya",
+      "newValue": "steps/mm baru",
+      "apply": "Terapkan nilai baru ke Grbl"
+    },
+    "back": "Kembali",
+    "cancel": "Batal"
+  }
+}
