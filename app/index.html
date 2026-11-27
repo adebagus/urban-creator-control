@@ -1562,6 +1562,20 @@
                   </div>
                 </div>
 
+                <!-- D1: GPL-3.0 attribution and the source code (links: socket openAboutLink, fixed URLs in index.js) -->
+                <div class="card" id="aboutCard">
+                  <div class="card-header  p-1 m-0">
+                    <i class="fas fa-fw fa-info-circle"></i>&nbsp;Tentang
+                  </div>
+                  <div class="card-content p-2">
+                    <b>Urban Creator CONTROL</b> <span id="aboutVersion"></span><br>
+                    Berbasis OpenBuilds CONTROL (GPL-3.0)<br>
+                    <small>Perangkat lunak bebas di bawah GNU GPL versi 3: boleh dipakai, dipelajari, diubah dan dibagikan; versi turunannya wajib tetap GPL-3.0 beserta kode sumbernya. Bagian asli &copy; OpenBuilds dan para kontributornya.</small><br>
+                    Kode sumber: <a href="#" onclick="socket.emit('openAboutLink', 'source'); return false;" title="Buka di browser">github.com/adebagus/urban-creator-control</a>
+                    &middot; <a href="#" onclick="socket.emit('openAboutLink', 'license'); return false;" title="Buka di browser">Lisensi (GPL-3.0)</a>
+                  </div>
+                </div>
+
                 <div class="card">
                   <div class="card-header  p-1 m-0">
                     <i class="fas fa-fw fa-history"></i>&nbsp;Changelog

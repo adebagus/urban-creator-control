@@ -1103,6 +1103,19 @@ io.on("connection", function(socket) {
     shell.openExternal('https://urbancreator.id')
   });
 
+  // D1: the About card's links - only these fixed URLs, picked by key
+  socket.on("openAboutLink", function(which) {
+    var links = {
+      source: 'https://github.com/adebagus/urban-creator-control',
+      license: 'https://github.com/adebagus/urban-creator-control/blob/master/LICENSE'
+    };
+    if (typeof which !== 'string' || !Object.prototype.hasOwnProperty.call(links, which)) return;
+    const {
+      shell
+    } = require('electron')
+    shell.openExternal(links[which])
+  });
+
   // C8: Wizards & Tools > firmware flashing is the UC-100 web flasher (fixed URL)
   socket.on("openFlasher", function(data) {
     const {

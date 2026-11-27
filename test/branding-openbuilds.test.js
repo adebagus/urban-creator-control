@@ -27,9 +27,16 @@ test('installer: no "OpenBuilds CAM Project" (.obc) file association, nothing Op
   assert.deepEqual(assoc, ['gcode', 'gc', 'tap', 'nc', 'cnc']);
 });
 
-test('main window and mobile jog page: no visible "OpenBuilds" text', () => {
+test('main window and mobile jog page: no visible "OpenBuilds" text (but the About card\'s GPL attribution)', () => {
   for (const f of ['app/index.html', 'app/jog/index.html']) {
-    const hits = visibleText(read(f)).split('\n').filter((l) => /openbuilds/i.test(l));
+    let html = read(f);
+    const about = html.indexOf('id="aboutCard"');
+    if (about !== -1) {
+      const card = html.slice(about, html.indexOf('id="changelog"', about));
+      assert.match(card, /Berbasis OpenBuilds CONTROL \(GPL-3\.0\)/);
+      html = html.replace(card, '');
+    }
+    const hits = visibleText(html).split('\n').filter((l) => /openbuilds/i.test(l));
     assert.deepEqual(hits, [], f);
   }
 });

@@ -850,7 +850,7 @@ function initSocket() {
       }
     }
 
-    $('#driverver').html("v" + status.driver.version);
+    $('#driverver, #aboutVersion').html("v" + status.driver.version);
     if (!status.machine.firmware.type) {
       $('#firmwarever').html("NOCOMM");
     } else {
