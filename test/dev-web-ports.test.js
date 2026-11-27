@@ -69,6 +69,28 @@ for (const devRun of [false, true]) {
   });
 }
 
+// A fallback port is listened on the same host as the first one (0.0.0.0).
+// Without a host Node binds '::' (IPv6 dual-stack), and Windows lets that
+// share a port another process already holds on 0.0.0.0 - seen live 27 Nov:
+// with 4100+4120 busy the dev app "started" on 4120 next to the other owner.
+test('httpServerError: the fallback port is listened on 0.0.0.0, like the first one', () => {
+  assert.match(SRC, /const httpserver = http\.listen\(config\.webPort, '0\.0\.0\.0', httpServerSuccess\)/);
+  const src = grab('httpServerError');
+  assert.ok(src, 'httpServerError defined');
+  const calls = [];
+  const ctx = {
+    console: { error() {} },
+    config: { nextWebPort: () => 4120 },
+    httpserver: { listen: (...a) => calls.push(a) }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  ctx.httpServerError(new Error('listen EADDRINUSE'));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 4120);
+  assert.equal(calls[0][1], '0.0.0.0');
+});
+
 test('index.js: the ports come from defaultWebPorts(isDevRun); a plain-node run counts as not dev; env overrides kept', () => {
   assert.match(SRC, /var defaultPorts = defaultWebPorts\(isDevRun\);/);
   assert.match(SRC, /config\.webPorts = defaultPorts\.http;/);

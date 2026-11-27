@@ -355,7 +355,9 @@ function httpServerSuccess() {
 function httpServerError(error) {
   // If unable to start (port in use) - try next port in array from config.nextWebPort()
   console.error(error.message);
-  httpserver.listen(config.nextWebPort());
+  // same host as the first listen: without it Node binds '::' and Windows lets
+  // that share a port another process already holds on 0.0.0.0
+  httpserver.listen(config.nextWebPort(), '0.0.0.0');
 }
 
 io.attach(httpserver);
