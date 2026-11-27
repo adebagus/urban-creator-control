@@ -76,3 +76,49 @@ test('checkAsar: folders are not reported as files (an empty-looking folder entr
   await asar.createPackage(src, archive);
   assert.doesNotThrow(() => check.checkAsar(archive, new Set(['app/affiliates/carveco/logo.png'])));
 });
+
+// ------------------------------------------------- node_modules completeness
+
+test('productionPackageNames: every non-dev lock entry by name (nested too); dev, links and uninstalled optionals left out', () => {
+  const lock = { packages: {
+    '': { name: 'urban-creator-control' },
+    'node_modules/express': { version: '4.22.1' },
+    'node_modules/body-parser': { version: '1.20.4' },
+    'node_modules/send/node_modules/mime': { version: '1.6.0' },
+    'node_modules/@serialport/bindings-cpp': { version: '13.0.0' },
+    'node_modules/electron': { version: '45.5.0', dev: true },
+    'node_modules/fsevents': { version: '2.3.3', optional: true },
+    'node_modules/local': { link: true },
+  } };
+  const names = check.productionPackageNames(lock, () => false);
+  assert.deepEqual([...names].sort(), ['@serialport/bindings-cpp', 'body-parser', 'express', 'mime']);
+  assert.ok(check.productionPackageNames(lock, () => true).has('fsevents'), 'an installed optional counts');
+});
+
+test('findMissingPackages: by name anywhere in the archive (electron-builder hoists); a package that is absent is reported', () => {
+  const names = new Set(['express', 'body-parser', 'mime', '@serialport/bindings-cpp']);
+  const packed = ['node_modules/express/package.json', 'node_modules/express/lib/router/package.json',
+    'node_modules/mime/package.json', 'node_modules/@serialport/bindings-cpp/package.json', 'index.js'];
+  assert.deepEqual(check.findMissingPackages(names, packed), ['body-parser']);
+  assert.deepEqual(check.findMissingPackages(names, packed.concat('node_modules/raw-body/node_modules/body-parser/package.json')), []);
+});
+
+test('checkAsar fails when a production package is missing (the 27 Nov junction build: only direct deps packed)', async () => {
+  const asar = require('@electron/asar');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uc-asar-'));
+  const src = path.join(dir, 'app');
+  fs.mkdirSync(path.join(src, 'node_modules', 'express'), { recursive: true });
+  fs.writeFileSync(path.join(src, 'node_modules', 'express', 'package.json'), '{}');
+  fs.writeFileSync(path.join(src, 'index.js'), '//');
+  const archive = path.join(dir, 'app.asar');
+  await asar.createPackage(src, archive);
+  assert.throws(() => check.checkAsar(archive, new Set(['index.js']), new Set(['express', 'body-parser'])), /1 production package\(s\) missing[\s\S]*body-parser/);
+  assert.doesNotThrow(() => check.checkAsar(archive, new Set(['index.js']), new Set(['express'])));
+});
+
+test('the real lock file: the main runtime packages are among the production names', () => {
+  const lock = JSON.parse(read('package-lock.json'));
+  const names = check.productionPackageNames(lock, () => true);
+  for (const n of ['express', 'body-parser', 'socket.io', 'serialport', '@serialport/bindings-cpp', 'electron-updater']) assert.ok(names.has(n), n);
+  assert.ok(!names.has('electron') && !names.has('electron-builder'), 'build tools are dev');
+});

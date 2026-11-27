@@ -34,11 +34,43 @@ function findUnexpected(packedFiles, tracked) {
   });
 }
 
-function checkAsar(asarPath, tracked) {
-  const bad = findUnexpected(listAsar(asarPath), tracked);
+// Names of the packages the app needs at runtime: every non-dev entry of
+// package-lock.json (an optional one only if it is installed).
+function productionPackageNames(lock, isInstalled) {
+  const names = new Set();
+  for (const [key, entry] of Object.entries(lock.packages || {})) {
+    if (!key.startsWith('node_modules/') || entry.dev || entry.devOptional || entry.link) continue;
+    if (entry.optional && !isInstalled(key)) continue;
+    names.add(key.slice(key.lastIndexOf('node_modules/') + 'node_modules/'.length));
+  }
+  return names;
+}
+
+// Production packages with no copy at all in the archive. electron-builder
+// lays node_modules out its own way (it hoists nested versions), so the check
+// is by name, not by path. 27 Nov: a build from a worktree whose node_modules
+// was a junction packed only the 23 direct dependencies - the app died at
+// start on "Cannot find module 'body-parser'".
+function findMissingPackages(prodNames, packedFiles) {
+  const packed = new Set();
+  for (const f of packedFiles) {
+    const m = /(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)\/package\.json$/.exec(f);
+    if (m) packed.add(m[1]);
+  }
+  return [...prodNames].filter((n) => !packed.has(n)).sort();
+}
+
+function checkAsar(asarPath, tracked, prodNames) {
+  const files = listAsar(asarPath);
+  const bad = findUnexpected(files, tracked);
   if (bad.length) {
     throw new Error('checkPackagedFiles: ' + bad.length + ' unexpected file(s) in ' + asarPath +
       ' (not tracked by git, or a log) - commit them or keep them out of build.files:\n  ' + bad.join('\n  '));
+  }
+  const missing = prodNames ? findMissingPackages(prodNames, files) : [];
+  if (missing.length) {
+    throw new Error('checkPackagedFiles: ' + missing.length + ' production package(s) missing from ' + asarPath +
+      ' (node_modules incomplete - build from a normal npm ci install, not a junction):\n  ' + missing.join('\n  '));
   }
 }
 
@@ -57,8 +89,13 @@ function findAsar(dir, depth) {
 exports.default = async function afterPack(context) {
   const asarPath = findAsar(context.appOutDir, 4);
   if (!asarPath) throw new Error('checkPackagedFiles: no app.asar under ' + context.appOutDir);
-  checkAsar(asarPath, trackedFiles(context.packager.projectDir));
-  console.log('  • checkPackagedFiles: ' + asarPath + ' holds only git-tracked files');
+  const projectDir = context.packager.projectDir;
+  const lock = JSON.parse(fs.readFileSync(path.join(projectDir, 'package-lock.json'), 'utf8'));
+  const prodNames = productionPackageNames(lock, (key) => fs.existsSync(path.join(projectDir, key, 'package.json')));
+  checkAsar(asarPath, trackedFiles(projectDir), prodNames);
+  console.log('  • checkPackagedFiles: ' + asarPath + ' holds only git-tracked files and all ' + prodNames.size + ' production packages');
 };
 exports.findUnexpected = findUnexpected;
+exports.findMissingPackages = findMissingPackages;
+exports.productionPackageNames = productionPackageNames;
 exports.checkAsar = checkAsar;
