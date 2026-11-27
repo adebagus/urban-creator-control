@@ -70,6 +70,41 @@ test('OpenBuilds logo files and dead OpenBuilds assets are gone', () => {
   }
 });
 
+// Item 7 review: the probe and calibration renders showed the OpenBuilds logo
+// and OpenBuilds machines - replaced by brand-free line drawings, reached
+// through ONE table (app/js/illustrations.js) so a product photo can replace
+// any of them later by changing a path.
+test('wizard illustrations: brand-free SVGs through one table; the OpenBuilds renders are gone', () => {
+  const vm = require('node:vm');
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(read('app/js/illustrations.js'), ctx);
+  const keys = ['probe-auto', 'probe-xyz', 'probe-x', 'probe-y', 'probe-z', 'probe-endmill', 'probe-xyz-icon',
+    'calibrate-x1', 'calibrate-x2', 'calibrate-x3', 'calibrate-y1', 'calibrate-y2', 'calibrate-y3', 'calibrate-z1', 'calibrate-z2', 'calibrate-z3'];
+  assert.deepEqual(Object.keys(ctx.ILLUSTRATIONS).sort(), [...keys].sort());
+  for (const k of keys) {
+    const f = path.join(ROOT, 'app', ctx.illustration(k));
+    assert.ok(fs.existsSync(f), k + ' -> ' + ctx.illustration(k));
+    const svg = fs.readFileSync(f, 'utf8');
+    assert.ok(!/openbuilds/i.test(svg), k + ' has no OpenBuilds text');
+  }
+  assert.equal(ctx.illustration('nope'), '');
+  // every place that shows one goes through the table
+  const html = read('app/index.html');
+  for (const k of ['probe-auto', 'probe-xyz', 'probe-x', 'probe-y', 'probe-z', 'probe-endmill', 'probe-xyz-icon']) {
+    assert.match(html, new RegExp('data-illustration="' + k + '"'));
+  }
+  for (const a of ['x', 'y', 'z']) {
+    const w = read('app/wizards/calibration/calibrate-' + a + '.js');
+    for (const s of [1, 2, 3]) assert.match(w, new RegExp("\\$\\{illustration\\('calibrate-" + a + s + "'\\)\\}"));
+  }
+  assert.match(read('app/wizards/probe/probev2.js'), /\$\{illustration\('probe-xyz-icon'\)\}/);
+  const scripts = [...html.matchAll(/src="((?:js|wizards)\/[^"]+\.js)"/g)].map((m) => m[1]);
+  assert.ok(scripts.indexOf('js/illustrations.js') < scripts.indexOf('wizards/calibration/calibrate-x.js'), 'table loaded before the wizards');
+  for (const f of ['xyz', 'auto', 'x', 'y', 'z', 'endmill', 'xyztouch']) assert.ok(!fs.existsSync(path.join(ROOT, 'app/img/xyzprobe', f + '.png')), f + '.png');
+  for (const a of ['x', 'y', 'z']) assert.ok(!fs.existsSync(path.join(ROOT, 'app/img/calibrate', a)), 'img/calibrate/' + a);
+});
+
 // The jog page icons, app/favicon.ico, build/icons/* and the jog widget
 // screenshot (it read "OpenBuilds CONTROL v1.0.251") were regenerated from
 // the Urban Creator logo / the current jog page. The SHA-1s of the OpenBuilds

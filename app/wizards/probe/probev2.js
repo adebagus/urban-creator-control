@@ -383,7 +383,7 @@ function probetype(type) {
   if (type == "xyz") {
     $(".needsXYZProbe").show()
     probemode.probe = xyzprobeplate // customprobeplate, xyzprobeplate, zprobeplate
-    var template = `<span class="icon"><img src="/img/xyzprobe/xyztouch.png"/></span> XYZ Probe Plus`;
+    var template = `<span class="icon"><img src="${illustration('probe-xyz-icon')}" width="16"/></span> XYZ Probe Plus`;
     $("#probetypebtn").html(template)
     $(".probetabz").hide();
     $(".probetabxyz").show();

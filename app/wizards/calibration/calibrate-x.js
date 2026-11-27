@@ -6,7 +6,7 @@ var xcaltemplate = `
       <table class="table">
          <tr>
             <td>
-              <img src="img/calibrate/x/pos1.png" border="0">
+              <img src="${illustration('calibrate-x1')}" border="0">
             </td>
             <td>
                Step 1:  Mark Initial Position<br>
@@ -31,7 +31,7 @@ var xcaltemplate = `
       <table class="table">
          <tr>
             <td>
-               <img src="img/calibrate/x/pos2.png" alt="pos2" border="0">
+               <img src="${illustration('calibrate-x2')}" alt="pos2" border="0">
             </td>
             <td>
                Step 2:  Mark Second Position<br>
@@ -56,7 +56,7 @@ var xcaltemplate = `
       <table class="table">
          <tr>
             <td>
-              <img src="img/calibrate/x/pos3.png" alt="pos3" border="0">
+              <img src="${illustration('calibrate-x3')}" alt="pos3" border="0">
             </td>
             <td>
                Step 3:  Measure Actual Movement<br>
