@@ -127,19 +127,8 @@
       "LICENSE",
       "dev-selfsigned-key.pem",
       "dev-selfsigned-cert.pem",
-      "*.bin",
-      "*.hex",
-      "esptool.exe",
-      "esptool-mac",
-      "esptool-linux",
       "app/**/*",
       "!**/*.log"
-    ],
-    "asarUnpack": [
-      "esptool.exe",
-      "esptool-mac",
-      "esptool-linux",
-      "*.bin"
     ],
     "win": {
       "signtoolOptions": {

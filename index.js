@@ -115,7 +115,7 @@ config.grblWaitTime = 0.5;
 // CORS), and engine.io performs no origin check of its own unless the server
 // supplies allowRequest. Any site the user happened to have open could
 // therefore open ws://localhost:<port>/socket.io/ and emit serialInject /
-// runCommand / flashGrblHal etc. - full control of the machine. What actually
+// runCommand etc. - full control of the machine. What actually
 // protects the socket now is the allowRequest hook wired up below, reusing
 // this same list so HTTP and WebSocket can never drift apart.
 //
@@ -176,7 +176,6 @@ const {
 
 // P9: every socket event this server exposes can move the machine
 // (serialInject writes straight to the port, runCommand streams gcode,
-// flashGrblHal reflashes the controller,
 // quit kills the app mid-job). Until now the handshake was completely
 // unauthenticated and unvalidated. allowRequest is engine.io's only hook that
 // runs for BOTH transports - polling AND the WebSocket upgrade - so this is
@@ -282,29 +281,6 @@ app.use(function rejectCrossOriginStateChanges(req, res, next) {
 });
 
 
-// Custom firmware upload for the (OpenBuilds) flashing backend
-app.post('/uploadCustomFirmware', (req, res) => {
-  // 'firmwareBin' is the name of our file input field in the HTML form
-  let upload = multer({
-    storage: storage
-  }).single('firmwareBin');
-
-  upload(req, res, function(err) {
-    // req.file contains information of uploaded file
-    // req.body contains information of text fields, if there were any
-
-    if (err instanceof multer.MulterError) {
-      return res.send(err);
-    } else if (err) {
-      return res.send(err);
-    }
-
-    // Display uploaded image for user validation
-    firmwareImagePath = req.file.path;
-    res.send(req.file.path);
-  });
-});
-// end custom firmware upload
 
 
 // P4: this used to load OpenBuilds' own Let's Encrypt key/cert for
@@ -1277,88 +1253,6 @@ io.on("connection", function(socket) {
         debug_log("autoUpdater not found")
       }
     }
-  })
-
-  socket.on("flashGrbl", function(data) {
-
-    var port = data.port;
-    var firmwareImagePath = data.file;
-    var customImg = data.customImg
-    console.log(__dirname, file, data.file)
-    if (customImg) {
-      var firmwarePath = data.file
-    } else {
-      var firmwarePath = path.join(__dirname, data.file)
-    }
-
-    console.log("-------------------------------------------")
-    console.log(firmwarePath)
-    console.log("-------------------------------------------")
-
-    if (status.comms.connectionStatus > 0) {
-      debug_log('WARN: Closing Port ' + port);
-      stopPort();
-    } else {
-      debug_log('ERROR: Machine connection not open!');
-    }
-
-    function flashGrblCallback(debugString, port) {
-      debug_log(port, debugString);
-      var data = {
-        'port': port,
-        'string': debugString
-      }
-      io.sockets.emit("progStatus", data);
-    }
-
-    // setTimeout(function() {
-    //   var avrgirl = new Avrgirl({
-    //     board: board,
-    //     port: port,
-    //     debug: function(debugString) {
-    //       var port = this.connection.options.port;
-    //       flashGrblCallback(debugString, port)
-    //     }
-    //   });
-    //
-    //   debug_log(JSON.stringify(avrgirl));
-    //
-    //   status.comms.connectionStatus = 6;
-    //   avrgirl.flash(firmwarePath, function(error) {
-    //     if (error) {
-    //       console.error(error);
-    //       io.sockets.emit("progStatus", 'Flashing FAILED!');
-    //       status.comms.connectionStatus = 0;
-    //     } else {
-    //       console.info('done.');
-    //       io.sockets.emit("progStatus", 'Programmed Succesfully');
-    //       io.sockets.emit("progStatus", 'Please Reconnect');
-    //       status.comms.connectionStatus = 0;
-    //     }
-    //     status.comms.connectionStatus = 0;
-    //   });
-    // }, 1000)
-  })
-
-  socket.on("flashGrblHal", function(data) {
-    if (status.comms.connectionStatus > 0) {
-      debug_log('WARN: Closing Port ' + port);
-      stopPort();
-    } else {
-      debug_log('ERROR: Machine connection not open!');
-    }
-    console.log(JSON.stringify(data), null, 4);
-    flashGrblHal(data)
-  })
-
-  socket.on("flashBLOX", function(data) {
-    if (status.comms.connectionStatus > 0) {
-      debug_log('WARN: Closing Port ' + port);
-      stopPort();
-    } else {
-      debug_log('ERROR: Machine connection not open!');
-    }
-    flashBLOX(data)
   })
 
   socket.on("connectTo", function(data) { // If a user picks a port to connect to, open a Node SerialPort Instance to it
@@ -3234,45 +3128,6 @@ function stopPort() {
 // (CH340/FTDI/CP210x/etc). All quit call sites now route through here.
 var isQuitting = false;
 
-// Firmware flashing (flashBLOX/flashGrblHal) spawns an
-// esptool child process that opens the COM port itself, entirely outside
-// node's `port`/serialport handle. If the app quit/crashed mid-flash with
-// nothing tracking that child, it survives as an orphan holding the port
-// long after the main app is gone - invisible unless you go looking for
-// "esptool.exe" in Task Manager. Track every such child so quit can reap it.
-var activeChildProcesses = [];
-
-function trackChildProcess(child, label) {
-  if (!child) return;
-  activeChildProcesses.push({
-    child: child,
-    label: label
-  });
-  child.on('exit', function() {
-    activeChildProcesses = activeChildProcesses.filter(function(entry) {
-      return entry.child !== child;
-    });
-  });
-}
-
-function killActiveChildProcesses() {
-  if (activeChildProcesses.length === 0) return;
-  activeChildProcesses.forEach(function(entry) {
-    serialLog('warn', 'Terminating child process still running at quit: ' + entry.label + ' (pid ' + entry.child.pid + ')');
-    try {
-      entry.child.kill();
-    } catch (e) {
-      serialLog('error', 'Failed to terminate child process ' + entry.label + ': ' + e.message);
-    }
-  });
-  io.sockets.emit('data', {
-    'command': '',
-    'response': 'Application is closing - an in-progress firmware flash was interrupted.',
-    'type': 'error'
-  });
-  activeChildProcesses = [];
-}
-
 // P3: close the local HTTP/HTTPS/Socket.IO backend on quit too. TCP listen
 // sockets don't get "stuck" like a COM port does (the OS always reclaims them
 // on process exit, even a hard crash) - this is here for consistency with the
@@ -3452,8 +3307,6 @@ function quitAndCleanup(exitCode) {
   jobRecovery.finish('interrupted');
 
   serialLog('info', 'Quit requested - beginning shutdown cleanup');
-
-  killActiveChildProcesses();
 
   // Exit only once every cleanup task below (serial port + backend servers)
   // has either finished or hit its own safety timeout.
@@ -4590,11 +4443,11 @@ function startChrome() {
   }
 }
 
-// C8: the OpenBuilds Interface firmware.bin is no longer downloaded at every start
-// (it raised an uncaughtException ENOENT on a fresh profile); the Interface feature is gone.
+// C8 / 2.1.0: no OpenBuilds firmware download or flashing any more (the Interface feature and the
+// BlackBox / BLOX / grblHAL flashers are gone with their flashing tool - UC-100 firmware comes from
+// flash.urbancreator.id). The old download raised an uncaughtException ENOENT on a fresh profile.
+// multer stays: /runjob uploads the job file with it.
 
-var firmwareImagePath = path.join(uploadsDir, './firmware.bin');
-var spawn = require('child_process').spawn;
 const multer = require('multer');
 const storage = multer.diskStorage({
   destination: function(req, file, cb) {
@@ -4606,206 +4459,8 @@ const storage = multer.diskStorage({
   }
 });
 
-function flashBLOX(data) {
-  status.comms.connectionStatus = 6;
-
-  var port = data.port;
-  var file = data.file;
-  var customImg = data.customImg
-  var erase = data.erase
-
-  console.log(__dirname, file, data.file)
-
-  if (customImg == true) {
-    var firmwarePath = firmwareImagePath
-  } else {
-    var firmwarePath = path.join(__dirname, file)
-  }
 
 
-
-  console.log("Flashing BLOX on " + port + " with file: " + file)
-
-  var data = {
-    'port': port,
-    'string': "[Starting...]"
-  }
-  io.sockets.emit("progStatus", data);
-
-  //esptool.exe --chip esp32s3 --port "COM9" --baud 921600  --before default_reset --after hard_reset write_flash
-  //-e -z --flash_mode dio --flash_freq 80m --flash_size 4MB
-  //0x0 "C:\Users\user\AppData\Local\Temp\arduino\sketches\1D51207397083FCB1C259015BEFF27B0/external_leds.ino.bootloader.bin"
-  //0x8000 "C:\Users\user\AppData\Local\Temp\arduino\sketches\1D51207397083FCB1C259015BEFF27B0/external_leds.ino.partitions.bin"
-  //0xe000 "C:\Users\user\AppData\Local\Arduino15\packages\esp32\hardware\esp32\2.0.5/tools/partitions/boot_app0.bin"
-  //0x10000 "C:\Users\user\AppData\Local\Temp\arduino\sketches\1D51207397083FCB1C259015BEFF27B0/external_leds.ino.bin"
-
-  var esptool_opts = [
-    '--chip', 'esp32s3',
-    '--port', port,
-    '--baud', '921600',
-    '--before', 'default_reset',
-    '--after', 'hard_reset',
-    'write_flash',
-    '-z',
-    '--flash_mode', 'dio',
-    '--flash_freq', 'keep',
-    '--flash_size', 'keep',
-    '0x0', path.join(__dirname, "./blox-bootloader.bin").replace('app.asar', 'app.asar.unpacked'),
-    '0x8000', path.join(__dirname, "./blox-partition-table.bin").replace('app.asar', 'app.asar.unpacked'),
-    '0x10000', path.resolve(firmwarePath).replace('app.asar', 'app.asar.unpacked')
-  ];
-
-  if (erase == true) {
-    esptool_opts.push('--erase-all');
-  }
-
-  console.log(esptool_opts);
-
-  if (process.platform == 'linux') {
-    //path.join(__dirname, "..", "lib", "resources", "vad.onnx"),
-    fs.chmodSync(path.join(__dirname, "./esptool-linux").replace('app.asar', 'app.asar.unpacked'), 0o755);
-    var child = spawn(path.join(__dirname, "./esptool-linux").replace('app.asar', 'app.asar.unpacked'), esptool_opts);
-  } else if (process.platform == 'win32') {
-    var child = spawn(path.join(__dirname, "./esptool.exe").replace('app.asar', 'app.asar.unpacked'), esptool_opts);
-  } else if (process.platform == 'darwin') {
-    fs.chmodSync(path.join(__dirname, "./esptool-mac").replace('app.asar', 'app.asar.unpacked'), 0o755);
-    var child = spawn(path.join(__dirname, "./esptool-mac").replace('app.asar', 'app.asar.unpacked'), esptool_opts);
-  }
-  trackChildProcess(child, 'esptool (BLOX flash)');
-
-
-
-
-  child.stdout.on('data', function(data) {
-    var debugString = data.toString();
-    console.log(debugString)
-    var data = {
-      'port': port,
-      'string': debugString
-    }
-    io.sockets.emit("progStatus", data);
-    status.comms.connectionStatus = 6;
-
-  });
-
-  child.stderr.on('data', function(data) {
-    var debugString = data.toString();
-    console.log(debugString)
-    var data = {
-      'port': port,
-      'string': debugString
-    }
-    io.sockets.emit("progStatus", data);
-    status.comms.connectionStatus = 6;
-
-  });
-
-  child.on('close', (code) => {
-    var data = {
-      'port': port,
-      'string': `[exit:` + code + `]`,
-      'code': code
-    }
-    io.sockets.emit("progStatus", data);
-    status.comms.connectionStatus = 0;
-
-  });
-}
-// end BLOX Programming
-
-
-function flashGrblHal(data) {
-
-  console.log(JSON.stringify(data))
-
-  status.comms.connectionStatus = 6;
-
-  var port = data.port;
-  var file = data.file;
-  var customImg = data.customImg
-  var erase = data.erase
-
-  if (customImg == true) {
-    var firmwarePath = firmwareImagePath
-  } else {
-    var firmwarePath = path.join(__dirname, file)
-  }
-
-  console.log("Flashing BlackBoxX32 on " + port + " with file: " + path.resolve(firmwarePath).replace('app.asar', 'app.asar.unpacked'))
-  var data = {
-    'port': port,
-    'string': "[Starting...]"
-  }
-  io.sockets.emit("progStatus", data);
-
-  var esptool_opts = [
-    '--port', port,
-    '--baud', '460800',
-    '--before', 'default_reset',
-    '--after', 'hard_reset',
-    '--chip', 'esp32',
-    'write_flash',
-    '--flash_mode', 'dio',
-    '--flash_size', 'detect',
-    '--flash_freq', '40m',
-    '0x1000', path.join(__dirname, "./grblhal-bootloader.bin").replace('app.asar', 'app.asar.unpacked'),
-    '0x8000', path.join(__dirname, "./grblhal-partition-table.bin").replace('app.asar', 'app.asar.unpacked'),
-    '0x10000', path.resolve(firmwarePath).replace('app.asar', 'app.asar.unpacked')
-  ];
-
-  if (erase == true) {
-    esptool_opts.push('--erase-all');
-  }
-
-  if (process.platform == 'linux') {
-    fs.chmodSync(path.join(__dirname, "./esptool-linux").replace('app.asar', 'app.asar.unpacked'), 0o755);
-    var child = spawn(path.join(__dirname, "./esptool-linux").replace('app.asar', 'app.asar.unpacked'), esptool_opts);
-  } else if (process.platform == 'win32') {
-    var child = spawn(path.join(__dirname, "./esptool.exe").replace('app.asar', 'app.asar.unpacked'), esptool_opts);
-  } else if (process.platform == 'darwin') {
-    console.log("Running on MacOS")
-    fs.chmodSync(path.join(__dirname, "./esptool-mac").replace('app.asar', 'app.asar.unpacked'), 0o755);
-    var child = spawn(path.join(__dirname, "./esptool-mac").replace('app.asar', 'app.asar.unpacked'), esptool_opts);
-  }
-  trackChildProcess(child, 'esptool (grblHAL/BlackBoxX32 flash)');
-
-
-  child.stdout.on('data', function(data) {
-    var debugString = data.toString();
-    console.log(debugString)
-    var data = {
-      'port': port,
-      'string': debugString
-    }
-    io.sockets.emit("progStatus", data);
-    status.comms.connectionStatus = 6;
-
-  });
-
-  child.stderr.on('data', function(data) {
-    var debugString = data.toString();
-    console.log(debugString)
-    var data = {
-      'port': port,
-      'string': debugString
-    }
-    io.sockets.emit("progStatus", data);
-    status.comms.connectionStatus = 6;
-
-  });
-
-  child.on('close', (code) => {
-    var data = {
-      'port': port,
-      'string': `[exit:` + code + `]`,
-      'code': code
-    }
-    io.sockets.emit("progStatus", data);
-    status.comms.connectionStatus = 0;
-
-  });
-}
-// end BlackBoxX32 Programming
 
 
 // LAN Scanner for BlackBox X32, Interface, SwitchBlox etc //

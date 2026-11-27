@@ -46,14 +46,13 @@ test('P1: the serial-port diagnostic logger and graceful-quit machinery still ex
   assert.match(src, /function quitAndCleanup\(exitCode\)/);
 });
 
-test('P2: child-process tracking for firmware flashing (esptool) still exists', () => {
+// P2 tracked the esptool child processes of firmware flashing so quit could
+// reap them. 2.1.0 (C8 + item 7): the app no longer flashes anything (UC-100
+// firmware comes from flash.urbancreator.id) - no esptool, nothing to track.
+test('P2: no firmware-flashing child processes are spawned any more (esptool gone)', () => {
   const src = read('index.js');
-  assert.match(src, /var activeChildProcesses = \[\];/);
-  assert.match(src, /function killActiveChildProcesses\(\)/);
-  assert.match(src, /trackChildProcess\(child, 'esptool \(BLOX flash\)'\)/);
-  // the Interface flash went with the Interface feature (C8, 2.1.0)
-  assert.ok(!src.includes("'esptool (Interface flash)'"));
-  assert.match(src, /trackChildProcess\(child, 'esptool \(grblHAL\/BlackBoxX32 flash\)'\)/);
+  assert.ok(!/esptool/.test(src));
+  assert.ok(!/trackChildProcess|killActiveChildProcesses/.test(src));
 });
 
 // ---------------------------------------------------------------------------
