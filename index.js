@@ -655,6 +655,11 @@ var STATUS_WATCHDOG_MS = 3000;
 // settings as learnt in controllerSettings, never less than this.
 var HOMING_TIMEOUT_MIN_MS = 120000;
 var controllerSettings = {}; // "$N" number -> value, from "$N=v" lines and accepted "$N=v" writes
+// D3: what the support bundle reports after the port closed (stopPort clears the live ones)
+var lastControllerSettings = {};
+var lastFirmware = null;
+var lastMachineName = "";
+var lastVersionLine = ""; // the raw [VER:] line of $I
 // Queue indexes of the "$G" lines addQToEnd() adds after modal/T commands,
 // and the same flag for each sentBuffer entry: they are the sender's own
 // bookkeeping, never counted in "N baris/perintah dibatalkan".
@@ -797,6 +802,8 @@ var status = {
 // P9: server-side "Recover Job" persistence (see jobRecovery.js for the why).
 // The callbacks read live sender state lazily, so it doesn't matter that
 // gcodeQueue/queuePointer/sentBuffer are declared above/below this line.
+const supportBundle = require('./supportBundle'); // D3
+
 const jobRecovery = require('./jobRecovery').createJobRecovery({
   getDir: getUserDataDir,
   log: serialLog,
@@ -1103,6 +1110,46 @@ io.on("connection", function(socket) {
     shell.openExternal('https://urbancreator.id')
   });
 
+  // D3: Troubleshooting > "Ekspor Log & Info": a .zip for support, saved where the user picks
+  socket.on("exportSupportBundle", function(data) {
+    var when = new Date();
+    var live = Object.keys(controllerSettings).length > 0 || !!status.machine.firmware.type;
+    var serialText = null;
+    try {
+      serialText = fs.readFileSync(path.join(getUserDataDir(), 'serial.log'), 'utf8');
+    } catch (e) {}
+    var bundle = supportBundle.buildSupportBundle({
+      when: when,
+      appVersion: electronApp.getVersion(),
+      packaged: electronApp.isPackaged,
+      versions: process.versions,
+      os: { type: os.type(), release: os.release(), platform: os.platform(), arch: os.arch(), version: os.version ? os.version() : '', totalmem: os.totalmem(), freemem: os.freemem(),
+        cpu: os.cpus().length ? os.cpus()[0].model + ' x' + os.cpus().length : '' }, // if sysinfo is not gathered yet
+      sys: systemInformation,
+      connection: { connectionStatus: status.comms.connectionStatus, port: status.comms.interfaces.activePort, runStatus: status.comms.runStatus, alarm: status.comms.alarm },
+      serialLog: serialText,
+      firmware: live ? status.machine.firmware : lastFirmware,
+      machineName: live ? status.machine.name : lastMachineName,
+      versionLine: lastVersionLine,
+      settings: Object.keys(controllerSettings).length ? controllerSettings : lastControllerSettings,
+      stale: !live
+    });
+    dialog.showSaveDialog(jogWindow, {
+      title: 'Simpan log & info sistem',
+      defaultPath: path.join(dialogStartDir('support'), bundle.name),
+      filters: [{ name: 'ZIP', extensions: ['zip'] }]
+    }).then(result => {
+      if (result.canceled || !result.filePath) return;
+      fs.writeFileSync(result.filePath, bundle.buffer);
+      rememberDialogDir('support', path.dirname(result.filePath));
+      serialLog('info', 'Support bundle written: ' + result.filePath + ' (' + bundle.buffer.length + ' bytes)');
+      io.sockets.emit('data', { 'command': 'Ekspor log', 'response': 'Tersimpan: ' + result.filePath + ' (' + bundle.files.join(', ') + ')', 'type': 'success' });
+    }).catch(err => {
+      serialLog('error', 'Support bundle failed: ' + err.message);
+      io.sockets.emit('data', { 'command': 'Ekspor log', 'response': 'Gagal menyimpan: ' + err.message, 'type': 'error' });
+    })
+  });
+
   // D1: the About card's links - only these fixed URLs, picked by key
   socket.on("openAboutLink", function(which) {
     var links = {
@@ -1348,6 +1395,7 @@ io.on("connection", function(socket) {
 
           // Grbl $I parser
           if (data.indexOf("[VER:") === 0) {
+            lastVersionLine = data; // D3: for the support bundle
             controllerReady = true; // the handshake reply - see controllerReady
             var ver = parseVersionLine(data);
             status.machine.firmware.version = ver.version;
@@ -3035,6 +3083,12 @@ function stopPort() {
   status.comms.connectionStatus = 0;
   controllerReady = false;
   lastControllerRx = 0; // no port, nothing to watch
+  // D3: keep what this board was for the support bundle
+  if (Object.keys(controllerSettings).length) lastControllerSettings = controllerSettings;
+  if (status.machine.firmware.type) {
+    lastFirmware = JSON.parse(JSON.stringify(status.machine.firmware));
+    lastMachineName = status.machine.name;
+  }
   controllerSettings = {}; // the next board may differ
   // the UI shows "Controller: " + runStatus - it kept the last report
   // ("Hold:0") after the port closed

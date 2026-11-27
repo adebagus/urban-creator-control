@@ -631,6 +631,13 @@
                   </span>
                   <span class="caption">Urban Creator<br>Forum</span>
                 </button>
+                <!-- D3: serial.log + versions + firmware + last $$ + OS, as one .zip (supportBundle.js) -->
+                <button class="ribbon-button" id="exportSupportBtn" onclick="socket.emit('exportSupportBundle', true);" title="Simpan serial.log, versi app/Electron, firmware ($I), $$ terakhir dan info OS dalam satu file .zip untuk dikirim ke support">
+                  <span class="icon">
+                    <i class="fas fa-file-archive"></i>
+                  </span>
+                  <span class="caption">Ekspor Log<br>&amp; Info (.zip)</span>
+                </button>
                 <span class="title">Support</span>
               </div>
 

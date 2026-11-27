@@ -117,6 +117,7 @@
       "index.js",
       "jobRecovery.js",
       "userDataLocation.js",
+      "supportBundle.js",
       "grblStrings.js",
       "LICENSE",
       "dev-selfsigned-key.pem",
