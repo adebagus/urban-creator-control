@@ -126,9 +126,15 @@ function axesFromMask(mask) {
   return { x: !!(m & 1), y: !!(m & 2), z: !!(m & 4), a: !!(m & 8) };
 }
 
-// A value for a settings field: up to 3 decimals, no trailing zeros.
+// A value for a settings field: up to 3 decimals, no trailing zeros, point.
 function settingsHelpValue(v) {
-  return String(parseFloat(v.toFixed(3)));
+  return String(parseFloat(parseFloat(v).toFixed(3)));
+}
+
+// A number shown inside a calculator: the same, with a decimal comma (like the
+// number inputs). No thousands separator - "1.280" would read as 1,28.
+function settingsHelpShow(v) {
+  return settingsHelpValue(v).replace('.', ',');
 }
 
 // ---------- pure: which help, which warnings ----------
@@ -316,7 +322,7 @@ function settingsHelpCalcResult(kind, n, root) {
     root.find('#shc-lead-row').toggle(drive === 'custom');
     root.find('#shc-lead-note').toggle(!!d && d.group !== 'belt');
     var dist = distancePerRev(drive, root.find('#shc-teeth').val(), root.find('#shc-lead').val());
-    root.find('#shc-dist').text(isFinite(dist) ? settingsHelpValue(dist) + ' mm' : '-');
+    root.find('#shc-dist').text(isFinite(dist) ? settingsHelpShow(dist) + ' mm' : '-');
     return calcStepsPerMm(root.find('#shc-steps').val(), root.find('#shc-micro').val(), dist);
   }
   if (kind === 'steps_per_degree') {
@@ -324,7 +330,7 @@ function settingsHelpCalcResult(kind, n, root) {
   }
   if (kind === 'max_rate_mythos') {
     var steps = settingsHelpFieldValue(settingsHelpStepsKey(n));
-    root.find('#shc-cur-steps').text(steps !== undefined && steps !== '' ? steps : settingsHelpUi('noSteps'));
+    root.find('#shc-cur-steps').text(steps !== undefined && steps !== '' && isFinite(parseFloat(steps)) ? settingsHelpShow(steps) : settingsHelpUi('noSteps'));
     var lim = mythosMaxRate(steps);
     return isFinite(lim) ? Math.floor(lim) : NaN;
   }
@@ -340,7 +346,7 @@ function settingsHelpCalcResult(kind, n, root) {
 
 function settingsHelpRefreshCalc(kind, n, root) {
   var v = settingsHelpCalcResult(kind, n, root);
-  root.find('#shc-result').text(isFinite(v) ? settingsHelpValue(v) : '-');
+  root.find('#shc-result').text(isFinite(v) ? settingsHelpShow(v) : '-');
   root.find('#shc-apply').prop('disabled', !isFinite(v));
   return v;
 }

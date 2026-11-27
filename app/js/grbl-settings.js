@@ -209,14 +209,21 @@ function grblSettings(data) {
   }
 }
 
+// The tab highlight is set here too: $('#grblSettingsAdvTab').click() (on the
+// <li>) runs these but not Metro's tab switch, which listens on the <a> - the
+// Advanced table used to show under a lit "Basic Settings" tab.
 function showBasicSettings() {
   $("#grbl-settings-basic").show();
   $("#grbl-settings-advanced").hide();
+  $("#grblSettingsBasicTab").addClass("active");
+  $("#grblSettingsAdvTab").removeClass("active");
 }
 
 function showAdvSettings() {
   $("#grbl-settings-basic").hide();
   $("#grbl-settings-advanced").show();
+  $("#grblSettingsAdvTab").addClass("active");
+  $("#grblSettingsBasicTab").removeClass("active");
 }
 
 function grblPopulate() {

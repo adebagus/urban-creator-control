@@ -166,6 +166,51 @@ test('loads settings-help.<lang>.json and falls back to "id" when a language fil
   assert.ok(c.settingsHelp && c.settingsHelp.settings.$100);
 });
 
+// C12 review 2: numbers SHOWN in a calculator use a decimal comma, like the
+// number inputs; the value put into a settings field keeps the point.
+test('calculator display uses a decimal comma, the field value a point', () => {
+  const c = load();
+  assert.equal(c.settingsHelpShow(53.33333), '53,333');
+  assert.equal(c.settingsHelpShow(2.5), '2,5');
+  assert.equal(c.settingsHelpShow(1280), '1280', 'no thousands separator - "1.280" would read as 1,28');
+  assert.equal(c.settingsHelpShow('400.000'), '400');
+  assert.equal(c.settingsHelpValue(53.33333), '53.333');
+  const src = read('app/js/settings-help.js');
+  assert.match(src, /root\.find\('#shc-result'\)\.text\(isFinite\(v\) \? settingsHelpShow\(v\)/);
+  assert.match(src, /root\.find\('#shc-dist'\)\.text\(isFinite\(dist\) \? settingsHelpShow\(dist\)/);
+  assert.match(src, /input\.val\(settingsHelpValue\(value\)\)/);
+});
+
+// C12 review 1: the Basic / Advanced tab highlight follows the content. The
+// app opens Advanced with $('#grblSettingsAdvTab').click() on the <li>, which
+// runs showAdvSettings() but not Metro's own tab switch (that listens on the
+// <a>): Advanced content under a lit "Basic Settings" tab.
+test('showAdvSettings / showBasicSettings set the active tab themselves', () => {
+  const classes = { '#grblSettingsBasicTab': new Set(['active']), '#grblSettingsAdvTab': new Set() };
+  const $ = (sel) => {
+    const api = {
+      show() { return api; }, hide() { return api; },
+      toggleClass(c, on) { if (classes[sel]) { if (on) classes[sel].add(c); else classes[sel].delete(c); } return api; },
+      addClass(c) { if (classes[sel]) classes[sel].add(c); return api; },
+      removeClass(c) { if (classes[sel]) classes[sel].delete(c); return api; },
+    };
+    return api;
+  };
+  const gs = read('app/js/grbl-settings.js');
+  const ctx = { $ };
+  vm.createContext(ctx);
+  for (const name of ['showBasicSettings', 'showAdvSettings']) {
+    const s = gs.indexOf('function ' + name + '(');
+    vm.runInContext(gs.slice(s, gs.indexOf('\n}\n', s) + 2), ctx);
+  }
+  ctx.showAdvSettings();
+  assert.ok(classes['#grblSettingsAdvTab'].has('active'));
+  assert.ok(!classes['#grblSettingsBasicTab'].has('active'));
+  ctx.showBasicSettings();
+  assert.ok(classes['#grblSettingsBasicTab'].has('active'));
+  assert.ok(!classes['#grblSettingsAdvTab'].has('active'));
+});
+
 // ---------- wiring ----------
 
 test('wiring: decorated on every table draw; script loaded; Terapkan never sends anything to the controller', () => {
