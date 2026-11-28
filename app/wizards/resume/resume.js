@@ -183,6 +183,10 @@ var recoveryOfferOpen = false;
 function showRecoveryOffer(info) {
   if (recoveryOfferOpen) return;
   if (!info || !Number.isInteger(info.resumeLine) || info.resumeLine < 1) return;
+  // Bench 2.1.0 B10: a job stopped on purpose (Hentikan Job) is not "unfinished
+  // work found" - like the banner, only RECOVERY_AUTO_OFFER_STATES; the record
+  // stays for Start from Line
+  if (RECOVERY_AUTO_OFFER_STATES.indexOf(info.state) === -1) return;
 
   // The splash screen (z-index 2000) covers the page for the first ~2s; don't
   // create a modal underneath it. Poll until it is gone.

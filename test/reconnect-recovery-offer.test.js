@@ -210,6 +210,29 @@ function openModal(info) {
   return env;
 }
 
+// Bench 2.1.0 B10: the app-start modal came up for a job the operator had
+// stopped on purpose (Hentikan Job). A "stopped" record is for the ribbon
+// Start from Line button only - like the banner; interrupted (port lost,
+// alarm, crash, app closed mid-job), running and completing still show it.
+test('bench 2.1.0 B10: modal: a "stopped" record (Hentikan Job) is never shown; interrupted / running / completing are', () => {
+  const stopped = makeEnv({ info: rec({ state: 'stopped' }) });
+  stopped.ctx.showRecoveryOffer(rec({ state: 'stopped' }));
+  stopped.flush();
+  assert.equal(stopped.dialogs, 0);
+  assert.ok(!stopped.emitted.includes('discardRecovery'), 'the record is kept for Start from Line');
+  for (const state of ['interrupted', 'running', 'completing']) {
+    const env = makeEnv({ info: rec({ state }) });
+    env.ctx.showRecoveryOffer(rec({ state }));
+    env.flush();
+    assert.equal(env.dialogs, 1, state);
+  }
+});
+
+test('bench 2.1.0 B10: the server offers at connect only what may be auto-offered (not "stopped")', () => {
+  const SRC = read('index.js');
+  assert.match(SRC, /var pendingRecovery = jobRecovery\.peek\(\);\s*(\/\/[^\n]*\n\s*)*if \(pendingRecovery && pendingRecovery\.state !== 'stopped'\) \{\s*socket\.emit\("recoveryOffer", pendingRecovery\);/);
+});
+
 test('modal: bilingual title, the info text, the DISCARD hint, ONE action "Tutup / Close" and a close (x)', () => {
   const env = openModal(rec());
   const o = env.dialogOpts;

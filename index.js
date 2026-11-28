@@ -1049,7 +1049,9 @@ io.on("connection", function(socket) {
   // The client decides whether to show it (the LAN Jog-from-Phone page won't).
   if (!jobRecovery.isTracking()) {
     var pendingRecovery = jobRecovery.peek();
-    if (pendingRecovery) {
+    // Bench 2.1.0 B10: not a job the operator stopped on purpose (Hentikan
+    // Job) - that record is for the Start from Line button only
+    if (pendingRecovery && pendingRecovery.state !== 'stopped') {
       socket.emit("recoveryOffer", pendingRecovery);
     }
   }
