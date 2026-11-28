@@ -183,3 +183,14 @@ test('wiring: button and legend in the 3D View, the script loaded, theme colours
     assert.ok(v.laser && v.laserTip && v.laserLegend, l);
   }
 });
+
+test('legend: top right of the 3D View in both themes - never bottom left, where the status bar covers it', () => {
+  const css = read('app/css/main.css');
+  const rule = css.match(/#laserLegend \{([^}]*)\}/)[1];
+  assert.match(rule, /position: absolute;/);
+  assert.match(rule, /right: 10px;/);
+  assert.match(rule, /top: 10px;/);
+  assert.doesNotMatch(rule, /bottom:|left:/);
+  // the dark theme changes colours only
+  for (const m of css.matchAll(/\.theme_\w+ #laserLegend \{([^}]*)\}/g)) assert.doesNotMatch(m[1], /top|bottom|left|right|position/);
+});
