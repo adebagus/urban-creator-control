@@ -4,18 +4,40 @@ Tampilan kerja baru, dua bahasa, preview laser, dan dukungan board grblHAL (UC-2
 
 ## Tampilan Kontrol Mesin
 
-- Jendela terbuka **maximized** (taskbar tetap terlihat). Muat di layar 1366×768.
-- **3D View jadi area utama** di kiri. Log / Konsol, Macro, dan Editor GCODE ada di panel bawah yang bisa diciutkan.
-  Di layar lebar (≥1600 px) kontrol membesar proporsional dan panel Log menempel di bawah kontrol.
-- Kolom tengah: DRO, slider Jog/Feed/Tool, **Mesin** (Hard Limit, Homing), **Mode** (Router / Laser),
-  **Ganti Tool** (ATC / TLS / TCZ, hanya GRBL Mythos). Kolom kanan: jog, indikator input, Probe Z Zero.
-- **Hard Limit / Homing ON** dan **Router / Laser** meminta konfirmasi yang menyebut setting yang berubah.
-- **Probe Z Zero** sekali klik: tebal plat diisi sekali (tanpa nilai bawaan), cek sentuh klip sebelum mulai,
-  pesan jelas bila probe tidak menyentuh (ALARM:5).
+- Jendela terbuka **maximized** (taskbar tetap terlihat). Muat di layar 1366×768 tanpa scroll.
+- Tiga kolom: **3D View** (area utama; Log / Konsol, Macro, Editor GCODE di panel bawah yang bisa diciutkan) ·
+  **DRO lalu jog pad** (G54 / mm / inch, DRO, jog XY + Z + A, step + Jog Kontinu, indikator input) ·
+  **override Jog% / Feed% / Tool%** (horizontal, selalu terlihat) dengan tab **Probe | Mesin | Tool**.
+  Di layar lebar (≥1600 px) kolom kontrol membesar proporsional.
+- Tab **Mesin**: Hard Limit, Homing, Router / Laser — ON / ganti mode meminta konfirmasi yang menyebut setting yang
+  berubah. Tab **Tool**: ATC / TLS / TCZ (hanya GRBL Mythos); TLS meminta konfirmasi (bisa "Jangan tanya lagi").
 - DRO punya tombol langsung **→ X0 / → Y0 / → Z0 / → A0**. → X0 dan → Y0 menaikkan Z dulu ke tinggi aman bila
-  lebih rendah. Menu lama tetap ada di tombol "⋯" dan klik kanan pada angka DRO.
-- **TLS** meminta konfirmasi (bisa "Jangan tanya lagi"). Grbl Settings langsung menampilkan tabel setting.
-- Tampilan lebih rapi (sudut membulat, oranye hanya untuk yang aktif); kontras mode gelap diperbaiki.
+  lebih rendah. Menu "⋯" (juga klik kanan pada angka DRO): item yang sama, plus "Ke posisi home X (G53 X-…)" yang juga
+  menaikkan Z dulu.
+- Grbl Settings langsung menampilkan tabel setting; tombol **Kalkulator** ($100–$103) membuka bantuan (i) di
+  kalkulatornya. Tampilan lebih rapi; kontras mode gelap diperbaiki.
+
+## Panel Probe
+
+- Satu tempat untuk probe, di kolom kanan (bukan dialog — jog tetap bisa dipakai): tab **Z**, **XYZ Pojok** (4 pojok),
+  **X Pinggir**, **Y Pinggir**, **Tengah** (lubang / boss, 1–2×, diameter terukur). Wizard probe OpenBuilds dihapus.
+- Gambar per tab dengan panah arah yang mengikuti pilihan; hanya isian yang perlu; tebal plat / dinding dan diameter
+  endmill **tanpa nilai bawaan** (wajib diisi); ringkasan G-code bisa dibuka.
+- Tiap sentuhan: G38.2 cepat → mundur → G38.2 lambat (hasil dari sentuhan lambat). Gerak "geser" memakai G38.3:
+  berhenti dan batal bila menyentuh sesuatu.
+- Cek sentuh klip sebelum mulai; selain tab Z, jalur rencana digambar di 3D View dan konfirmasi menyebut arah gerak.
+- Nol ditetapkan sekali di akhir (G10 L20, hanya sumbu yang diukur). Alarm / error / Hentikan / tidak menyentuh /
+  kabel probe lepas (grblHAL `Pn:O`) → **nol tidak berubah**, dialog menjelaskan langkah perbaikan.
+
+## Keandalan (perbaikan bench)
+
+- Dialog "Job sedang berjalan – tutup aplikasi?" **tidak lagi menghentikan job**: Batal = job jalan terus. Bila koneksi
+  ke controller hilang, aplikasi mengirim feed hold + soft reset sebelum menutup port.
+- "JOB COMPLETE" baru muncul saat semua baris dijawab **dan** mesin Idle (bukan saat baris terakhir terkirim).
+- `$#` tidak lagi memunculkan "Probe GAGAL". Dialog Alarm saat E-stop masih ditekan: "Lepas E-stop dulu, baru Clear Alarm".
+- Job yang dihentikan sendiri tidak memunculkan "Pekerjaan belum selesai" saat app dibuka lagi.
+- Klik di ribbon diabaikan sesaat setelah ribbon berubah (port putus / job mulai) — Hentikan dan E-stop selalu bisa.
+- Ekspor Log & Info memberi tahu lokasi file; IP di Troubleshooting disamarkan; log koneksi menyebut "GRBL Mythos".
 
 ## GRBL Mythos (UC-100)
 
@@ -34,7 +56,7 @@ Tampilan kerja baru, dua bahasa, preview laser, dan dukungan board grblHAL (UC-2
 
 ## Lainnya
 
-- **Bahasa Indonesia** (default) dan **English** — Troubleshooting > Bahasa. Termasuk wizard probe/kalibrasi,
+- **Bahasa Indonesia** (default) dan **English** — Troubleshooting > Bahasa. Termasuk Panel Probe, wizard kalibrasi,
   pesan log, dan halaman jog HP.
 - **Preview laser** di 3D View: warna mengikuti daya S, gerak G0/S0 tidak digambar. File besar dimuat lebih cepat
   (raster 270 ribu baris: dari ±2,1 s menjadi ±1,3 s).

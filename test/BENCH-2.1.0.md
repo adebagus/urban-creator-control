@@ -1,54 +1,166 @@
 # Bench akhir UC CONTROL 2.1.0 — UC-100 (Mythos) + UC-200 (grblHAL)
 
-Jalankan berurutan dengan installer `Urban Creator CONTROL-Setup-2.1.0.exe`. Centang yang lolos, catat yang gagal
+Installer: `Urban Creator CONTROL-Setup-2.1.0.exe` (build sesudah bench 28 Nov). Centang yang lolos, catat yang gagal
 (nomor butir + apa yang terlihat + serial.log / "Ekspor Log & Info"). **Jangan push / tag sebelum semua lolos.**
-Rincian per fitur ada di `test/MANUAL-REGRESSION-CHECKLIST.md` (bagian yang disebut di tiap butir).
+Bench pertama (28 Nov, UC-100): B1–B12, A4/A5/A7/A8 lolos — tidak diulang kecuali disebut di bawah.
 
-## A. Instal & aplikasi (tanpa board)
+## Urutan bench ulang (wajib)
 
-- [ ] A1 Pasang 2.1.0 di atas 2.0.1: macro, backup setting, dan shortcut tetap ada.
-- [ ] A2 File `.obc` tidak lagi terasosiasi ke UC CONTROL (klik kanan file .obc > Open with).
-- [ ] A3 App terbuka **maximized**, taskbar terlihat; tombol maximize/restore di title bar bekerja; tutup = keluar
-      total (Task Manager: tidak ada proses tersisa); buka dua kali = satu jendela.
-- [ ] A4 Troubleshooting > Bahasa: English → seluruh jendela English (ribbon, DRO, dialog, log); kembali ke Indonesia.
-- [ ] A5 Mode Gelap: tombol nonaktif tampak redup, tombol aktif terang (bandingkan dengan mode terang).
-- [ ] A6 Panel bawah: klik tab Log → panel terbuka; "Ciutkan panel" → tertutup; status diingat setelah restart app.
-- [ ] A7 Buka file G-code router → preview normal; buka raster LightBurn → **Preview Laser** (C13 di checklist).
-- [ ] A8 Troubleshooting > Ekspor Log & Info → zip tersimpan (info.txt, firmware.txt, settings.txt, serial.log).
+1. **A1** tutup aplikasi saat job (blocker)
+2. **B1** selesai job = Idle
+3. **E** Panel Probe — semua tab (bench meja)
+4. **C** UC-200
+5. Sisanya (B2–B11, L) cepat
 
-## B. UC-100 — GRBL Mythos 4A-AS (COM8)
+## A1. Tutup aplikasi saat job berjalan (BLOCKER bench 28 Nov)
 
-- [ ] B1 Hubungkan: Troubleshooting > Firmware "GRBL Mythos 1.1f · 4A-AS (build …)". Grup **Ganti Tool** (ATC/TLS/TCZ)
-      tampil di kolom tengah di bawah MODE.
-- [ ] B2 Indikator: tekan limit X/Y/Z/Y2 → chip merah; probe → PROBE kuning; E-stop → E-STOP merah, lepas → gembok
-      sampai `$X`/`$H`. (C11)
-- [ ] B3 `$309=1`: A+/A−/setzero A/→ A0/⋯ A nonaktif (redup di kedua tema), DRO "A = Y2 (auto-square)". Ubah `$309`
-      → catatan "Restart controller" sampai reset. (C7)
-- [ ] B4 Mesin: Homing OFF→ON minta konfirmasi; Batal = tidak berubah; Ya = `$22=1`, tombol ON. Hard Limit sama.
-      OFF langsung. Router ↔ Laser: konfirmasi menyebut `$32`/`$44`; tombol mode ikut `$$`.
-- [ ] B5 DRO → X0 dengan Z di bawah 5 mm: Z naik ke Z5 dulu, lalu X0; Z tidak turun. Z di atas 5: langsung X0.
-      → Y0 sama. → Z0 langsung. Stop Jog di tengah gerak → berhenti. Kecepatan ikut slider Jog.
-- [ ] B6 Klik kanan angka DRO / tombol ⋯ → menu lama (Ke X0 mesin, Wizard Probe) masih bekerja.
-- [ ] B7 **Probe Z Zero** (plat + klip): pertama kali minta tebal plat (kosong, Simpan nonaktif sampai diisi);
-      cek sentuh → Mulai aktif; probe turun, Z = tebal plat, naik 5 mm. Ulangi tanpa plat (gagal) → ALARM:5, pesan
-      Indonesia, Z kerja tidak berubah, Buka Kunci memulihkan.
-- [ ] B8 TLS: dialog konfirmasi; "Jangan tanya lagi" → klik berikutnya langsung; Wizard & Alat > "Tanya dulu sebelum
-      TLS" mengaktifkan lagi. `$#` menampilkan `[TLS:…]` sesuai posisi saat klik.
-- [ ] B9 Cek Ukuran: naik ke tinggi aman, keliling, kembali ke XY awal dan Z semula. (C10)
-- [ ] B10 Job pendek: Jalankan, Jeda, Lanjutkan, Hentikan; serial.log = isi file. Mulai dari Baris. (P9/P12)
-- [ ] B11 Grbl Settings: langsung tabel; ikon (i) bantuan Indonesia; kalkulator mengisi kolom; Save ke firmware.
-- [ ] B12 Halaman jog HP (scan QR / `/jog`): port, DRO, jog, status bar bekerja; bahasa ikut pengaturan HP.
+Job panjang (mis. raster laser ±7000 baris, atau router di udara). Saat mesin bergerak:
+
+- [ ] A1.1 Klik X (tutup) → dialog "Job sedang berjalan – tutup aplikasi sekarang?". **Biarkan terbuka ≥ 15 detik.**
+      Mesin tetap bergerak, Log tetap bertambah (`ok`), DRO tetap berubah.
+- [ ] A1.2 Klik **Batal** → job jalan terus, **tidak ada** "Koneksi ke controller terputus", port tetap COM8.
+- [ ] A1.3 Alt+F4 / klik kanan taskbar > Close → dialog yang sama (tidak dua dialog). Batal → job jalan terus.
+- [ ] A1.4 Tutup lagi → **Tetap Tutup** → mesin berhenti terkendali (feed hold lalu reset; laser/spindle mati), app keluar,
+      serial.log: "sending feed hold (!) then soft reset". Buka app lagi → "Pekerjaan belum selesai" muncul (job terputus).
+- [ ] A1.5 Saat Idle: X → langsung keluar tanpa dialog.
+- [ ] A1.6 Dialog native lain saat job: Buka G-CODE (dialog file) dibuka lalu dibatalkan, Ekspor Log & Info disimpan
+      → job tetap jalan, tidak ada "terputus".
+- [ ] A1.7 (opsional) Cabut USB saat job → "terputus" dalam ±3 s; serial.log "Port lost: feed hold (!) + soft reset"
+      tertulis sebelum port ditutup.
+
+## B. Perbaikan bench 28 Nov (UC-100)
+
+- [ ] B1 Job pendek di udara: saat baris terakhir **terkirim** mesin masih Run → **belum** ada "JOB COMPLETE"/"SELESAI",
+      tombol Jeda/Hentikan masih ada, Jalankan belum aktif. Mesin Idle → baru "JOB COMPLETE" (sekali), Jalankan aktif.
+      Hentikan pada jeda itu → tercatat dihentikan (bukan selesai).
+- [ ] B2 Ketik `$#` → **tidak ada** "[ PROBE ] Probe GAGAL". Probe Z di Panel Probe → "Probe selesai." tetap muncul.
+- [ ] B3 Tekan E-stop (tahan) → dialog Alarm berisi **"Lepas E-stop dulu, baru Clear Alarm."**, tombol Clear Alarm
+      nonaktif; lepas E-stop → tombol aktif (tanpa tutup dialog). Alarm berulang tidak menumpuk dialog.
+- [ ] B4 Menu ⋯ DRO X: "Ke X0 (koordinat kerja) – Z naik dulu" (sama dengan → X0); "Ke posisi home X (G53 X-4.000)"
+      dengan Z di bawah 5 mm → Z naik dulu. Sama untuk Y. Ke A0 mesin bekerja (A bukan Y2).
+- [ ] B5 Troubleshooting > Jaringan: `192.168.1.x / fe80:x:x:x` (tidak ada alamat lengkap).
+- [ ] B6 Log koneksi: "Firmware terdeteksi: **GRBL Mythos 4A-AS** versi 1.1f …" (UC-200: "grblHAL").
+- [ ] B7 Ekspor Log & Info → dialog "Log & Info berhasil disimpan" + lokasi file; "Buka folder" membuka Explorer.
+- [ ] B8 Pindai Jaringan: dialog berbahasa Indonesia (English bila bahasa English).
+- [ ] B9 Saat port putus / job mulai, ribbon berganti: klik di ribbon dalam 1 detik diabaikan (tombol redup sebentar);
+      tombol **Hentikan Job** dan E-stop tetap selalu bisa diklik.
+- [ ] B10 Hentikan Job sendiri → tutup/buka app → **tidak** muncul "Pekerjaan belum selesai" (Mulai dari Baris tetap bisa
+      dipakai manual). Putus koneksi / alarm / tutup paksa → tetap muncul.
+- [ ] B11 Grbl Settings: kolom Utility $100–$103 tombol **Kalkulator** → dialog (i) langsung di bagian Kalkulator;
+      $103 kalkulator langkah/derajat. Tidak ada wizard OpenBuilds (GT3) lagi.
+
+## L. Tata letak (revisi 3 kolom)
+
+- [ ] L1 1366×768: kolom tengah G54/mm/inch → DRO (→ X0 … ⋯) → jog pad → step + Jog Kontinu → indikator, **tanpa scroll**.
+- [ ] L2 Kolom kanan: Jog% / Feed% / Tool% horizontal selalu terlihat; tab Probe (bawaan) | Mesin | Tool.
+      UC-100: tab Tool ada (ATC/TLS/TCZ). UC-200: tab Tool **tidak** ada.
+- [ ] L3 Ribbon Probe dan Wizard & Alat > Probe → tab Probe terbuka + panel berkedip oranye. Menu ⋯ DRO "Probe X (panel)".
+- [ ] L4 Layar lebar / jendela diperbesar: kolom tengah & kanan membesar proporsional; mode gelap kontras seperti A5.
+- [ ] L5 Jog tetap bisa dipakai saat Panel Probe terbuka.
 
 ## C. UC-200 — grblHAL BlackPill F401
 
-Jalankan seluruh bagian **"C14 — UC-200"** di `test/MANUAL-REGRESSION-CHECKLIST.md` (sambung, `$I`, Grbl Settings,
-limit, probe, E-stop + ALARM:10, homing, job, **M6 + kartu Ganti tool + jog + Lanjutkan Job**, `$341=4`, `Pn:O`,
-ganti board tanpa restart). Tambahan:
+Jalankan bagian **"C14 — UC-200"** di `test/MANUAL-REGRESSION-CHECKLIST.md` (sambung, `$I`, Grbl Settings, limit,
+probe, E-stop + ALARM:10, homing, job, **M6 + kartu Ganti tool + jog + Lanjutkan Job**, `$341=4`, `Pn:O`, ganti board
+tanpa restart). Tambahan:
 
-- [ ] C1 Grup Ganti Tool **tidak tampil**; kolom tengah berakhir di MODE.
-- [ ] C2 → X0 / Probe Z Zero bekerja sama seperti di UC-100.
+- [ ] C1 Tab Tool tidak tampil; tab Probe / Mesin normal.
+- [ ] C2 → X0 dan Panel Probe tab Z bekerja seperti di UC-100.
+- [ ] C3 Cabut kabel probe (`Pn:O`): chip PROBE garis putus-putus; Mulai di Panel Probe → "Kabel probe tidak terpasang",
+      tidak ada gerak.
+- [ ] C4 E-stop ditekan (`Pn:E`) + alarm → dialog "Lepas E-stop dulu".
+
+## E. Panel Probe — bench meja
+
+Board **tanpa motor** (atau motor dilepas/di udara), klip probe di tangan, plat di meja. Setiap **G38.2** berjalan
+sampai klip menyentuh plat — Anda yang menyentuhkan. Tiap sentuhan: **sentuh sebentar lalu lepas** (mesin mundur
+"jarak mundur" lalu probe lambat menunggu sentuhan kedua). **Jangan** sentuh selama langkah "geser" (G38.3): sentuhan
+di situ sengaja membatalkan probe.
+
+Nilai contoh (Umum bawaan: jarak maks 25, feed cepat 150, lambat 25, mundur 2, tinggi aman 5):
+
+**Cara cek hasil (semua tab):** setelah "Probe selesai", Log menulis `[ PROBE ] ... (G10 L20 P0 …)`. Ketik `$#` → baris
+`[PRB:x,y,z:1]` = posisi **mesin** sentuhan lambat terakhir. Kirim `G53 G0 <sumbu><nilai PRB>` untuk sumbu itu → DRO
+sumbu itu harus = **kompensasi** di tabel (±0,002). Untuk sumbu lain gunakan catatan PRB dari Log (`[PRB:` di serial.log,
+sentuhan lambat = PRB kedua tiap sumbu).
+
+- [ ] E0 Umum: kolom tebal plat / dinding / diameter kosong saat pertama → "wajib diisi", Mulai nonaktif. Cek sentuh:
+      Mulai aktif hanya setelah PROBE menyala lalu padam (klip dilepas). Mesin harus Idle.
+
+### E1 Tab Z (tebal plat 10)
+
+| # | Gerak | Anda |
+|---|---|---|
+| 1 | Z− cepat (maks 25) | **sentuh**, lepas |
+| 2 | Z− lambat (maks 4) | **sentuh**, lepas |
+
+- [ ] Hasil: Z0 = permukaan; kompensasi Z di titik sentuh = **10.000**; akhir Z naik ke **12.000** (tebal + mundur, ≥ 5).
+
+### E2 Tab XYZ Pojok (tebal plat Z 10, dinding X 5, Y 5, endmill 6, geser keluar 10, turun 6)
+
+Ulangi untuk **kiri-depan** dan **kanan-belakang**. Konfirmasi harus menyebut arah sesuai pojok; jalur oranye/kuning
+tergambar di 3D View.
+
+| # | Gerak (kiri-depan / kanan-belakang) | Anda |
+|---|---|---|
+| 1 | Z− cepat | **sentuh**, lepas |
+| 2 | Z− lambat | **sentuh**, lepas |
+| 3 | geser X− 10 / X+ 10 (G38.3) | **jangan** sentuh |
+| 4 | turun Z− 6 (G38.3) | **jangan** sentuh |
+| 5 | X+ cepat / X− cepat | **sentuh**, lepas |
+| 6 | X+ lambat / X− lambat | **sentuh**, lepas |
+| 7 | naik Z 6, kembali ke X awal (G53) | — |
+| 8 | geser Y− 10 / Y+ 10 (G38.3) | **jangan** sentuh |
+| 9 | turun Z− 6 (G38.3) | **jangan** sentuh |
+| 10 | Y+ cepat / Y− cepat | **sentuh**, lepas |
+| 11 | Y+ lambat / Y− lambat | **sentuh**, lepas |
+| 12 | naik Z 6, kembali ke Y awal, G10, Z ke ≥ 5 | — |
+
+- [ ] Kompensasi di titik sentuh: kiri-depan **X −8.000, Y −8.000, Z 10.000**; kanan-belakang **X +8.000, Y +8.000, Z 10.000**
+      (radius 3 + dinding 5). Satu baris G10 di akhir.
+- [ ] Gagal di tengah: ulangi kiri-depan, di langkah 3 **sentuh** → dialog "menyentuh sesuatu saat bergeser", **nol tidak
+      berubah** (DRO & `$#` G54 sama seperti sebelum Mulai), termasuk Z yang sudah diukur.
+
+### E3 Tab X Pinggir / Y Pinggir (endmill 6, plat samping 0, turun 5)
+
+| # | X− (kiri) | Y+ (belakang) | Anda |
+|---|---|---|---|
+| 1 | turun Z− 5 (G38.3) | turun Z− 5 (G38.3) | **jangan** sentuh |
+| 2 | X+ cepat | Y− cepat | **sentuh**, lepas |
+| 3 | X+ lambat | Y− lambat | **sentuh**, lepas |
+| 4 | naik Z 5, lalu naik 5 lagi | sama | — |
+
+- [ ] Kompensasi: X− → **X −3.000**; Y+ → **Y +3.000** (radius 3). Hanya sumbu itu yang berubah (Z dan sumbu lain tetap).
+- [ ] Plat samping 3 mm: X− → **X −6.000**.
+
+### E4 Tab Tengah (lubang, perkiraan Ø 20, endmill 6, 1×; lalu boss, turun 5)
+
+Lubang:
+
+| # | Gerak | Anda |
+|---|---|---|
+| 1–2 | X− cepat, X− lambat | **sentuh** tiap kali |
+| 3 | kembali ke X awal (G53) | — |
+| 4–5 | X+ cepat, X+ lambat | **sentuh** tiap kali |
+| 6 | ke tengah X (G53) | — |
+| 7–8 | Y− cepat, Y− lambat | **sentuh** |
+| 9 | kembali ke Y awal | — |
+| 10–11 | Y+ cepat, Y+ lambat | **sentuh** |
+| 12 | ke tengah Y, G10 X0 Y0, naik 5 | — |
+
+- [ ] DRO akhir: **X 0.000, Y 0.000** (mesin berhenti di titik tengah). Status panel: "Diameter terukur: X … Y …".
+- [ ] Boss: tiap sisi didahului geser keluar + turun (G38.3, **jangan** sentuh), lalu cepat+lambat (**sentuh**), naik. Akhir X0 Y0.
+- [ ] 2×: urutan diulang sekali lagi dari tengah hasil pertama.
+
+### E5 Kegagalan
+
+- [ ] E5.1 Klip menempel saat Mulai → "Indikator PROBE menyala sebelum probe dimulai", tidak ada gerak.
+- [ ] E5.2 Jangan sentuh di Z− cepat → ALARM:5 → dialog "tidak menyentuh dalam 25 mm" + **Buka Kunci**; nol tidak berubah.
+- [ ] E5.3 Klik **Hentikan** di panel saat probe → "dihentikan sebelum selesai", nol tidak berubah.
+- [ ] E5.4 Sentuh di langkah geser (G38.3) → dialog "menyentuh sesuatu saat bergeser", nol tidak berubah.
+- [ ] E5.5 Mode gelap: panel, tab, gambar terbaca.
 
 ## D. Penutup
 
-- [ ] D1 Tutup app saat job berjalan → konfirmasi; saat Idle → langsung keluar; port lepas bersih.
+- [ ] D1 Tutup app saat Idle → langsung keluar; port lepas bersih.
 - [ ] D2 Semua butir lolos → baru push, tag `v2.1.0`, FREEZE.
