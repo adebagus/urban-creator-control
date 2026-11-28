@@ -626,8 +626,8 @@ function initSocket() {
 
 
 
-    var ipaddresses = sysinfo.network.flatMap(iface => iface.addresses.map(addr => addr.address)).join(' / ');
-    $("#ipspecs").html(ipaddresses)
+    // Bench 2.1.0 B5: masked - this page often ends up in a screenshot / video
+    $("#ipspecs").html(maskedIpList(sysinfo.network))
 
 
 
@@ -1325,4 +1325,29 @@ function msToTime(duration) {
   seconds = (seconds < 10) ? "0" + seconds : seconds;
 
   return hours + "h" + minutes + "m";
+}
+
+// Bench 2.1.0 B5: Troubleshooting > Jaringan without the full addresses (the
+// page often ends up in a screenshot / video): IPv4 192.168.1.37 ->
+// 192.168.1.x, IPv6 keeps its first group only (fe80:x:x:x).
+function maskIpAddress(addr) {
+  var a = String(addr || '');
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(a)) return a.replace(/\.\d+$/, '.x');
+  if (a.indexOf(':') !== -1) return a.split(':')[0] + ':x:x:x';
+  return a;
+}
+
+// sysinfo.network -> "fe80:x:x:x / 192.168.1.x": loopback left out, each
+// masked address once.
+function maskedIpList(network) {
+  var out = [];
+  (network || []).forEach(function(iface) {
+    (iface.addresses || []).forEach(function(ad) {
+      var a = String(ad.address || '');
+      if (a === '::1' || /^127\./.test(a)) return;
+      var m = maskIpAddress(a);
+      if (out.indexOf(m) === -1) out.push(m);
+    });
+  });
+  return out.join(' / ');
 }
