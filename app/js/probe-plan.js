@@ -37,9 +37,12 @@ function probeNum(v) {
   return s === '-0' ? '0' : s;
 }
 
+// num.js (a decimal comma or point; never a guessed 1.234,5) - in the page a
+// global, in the tests required
+var ucNumCheck = typeof ucNumCheck === 'function' ? ucNumCheck : require('./num.js').ucNumCheck;
+
 function probeParseNum(v) {
-  if (v === null || v === undefined || v === '') return NaN;
-  return parseFloat(String(v).replace(',', '.'));
+  return ucNumCheck(v).value;
 }
 
 // The fields of a tab with their rule: 'pos' (> 0), 'nonneg' (>= 0).
@@ -59,8 +62,11 @@ function probeValidate(tab, common, o) {
   var t = {};
   var check = function(src, dst, rules, prefix) {
     Object.keys(rules).forEach(function(k) {
-      var v = probeParseNum(src[k]);
-      if (!isFinite(v)) {
+      var chk = ucNumCheck(src[k]);
+      var v = chk.value;
+      if (chk.error === 'format') {
+        errors[prefix + k] = 'format';
+      } else if (!isFinite(v)) {
         errors[prefix + k] = 'required';
       } else if (rules[k] === 'pos' ? !(v > 0) : !(v >= 0)) {
         errors[prefix + k] = 'positive';

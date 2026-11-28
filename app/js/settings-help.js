@@ -96,24 +96,24 @@ function stepsPerMmDrive(id) {
 function distancePerRev(driveId, teeth, customLead) {
   var d = stepsPerMmDrive(driveId);
   if (!d) return NaN;
-  if (d.group === 'belt') return d.pitch * parseFloat(teeth);
-  if (d.group === 'custom') return parseFloat(customLead);
+  if (d.group === 'belt') return d.pitch * ucParseNum(teeth);
+  if (d.group === 'custom') return ucParseNum(customLead);
   return d.lead;
 }
 
 function calcStepsPerMm(motorSteps, microstep, distPerRev) {
-  var v = parseFloat(motorSteps) * parseFloat(microstep) / parseFloat(distPerRev);
+  var v = ucParseNum(motorSteps) * ucParseNum(microstep) / ucParseNum(distPerRev);
   return isFinite(v) && v > 0 ? v : NaN;
 }
 
 function calcStepsPerDegree(motorSteps, microstep, gearRatio) {
-  var v = parseFloat(motorSteps) * parseFloat(microstep) * parseFloat(gearRatio) / 360;
+  var v = ucParseNum(motorSteps) * ucParseNum(microstep) * ucParseNum(gearRatio) / 360;
   return isFinite(v) && v > 0 ? v : NaN;
 }
 
 // mm/min (or deg/min) the Mythos pulse limit allows at this steps/unit.
 function mythosMaxRate(stepsPerUnit) {
-  var v = MYTHOS_MAX_STEP_RATE / parseFloat(stepsPerUnit) * 60;
+  var v = MYTHOS_MAX_STEP_RATE / ucParseNum(stepsPerUnit) * 60;
   return isFinite(v) && v > 0 ? v : NaN;
 }
 

@@ -206,6 +206,7 @@ test('ATC / TLS / TCZ only with Mythos; grblHAL / GRBL hide them; switching boar
 test('Grbl Settings help on grblHAL: the Indonesian help of the standard $0-$133 stays, the Mythos-only entries do not show', () => {
   const ctx = { console: { log() {} } };
   vm.createContext(ctx);
+  vm.runInContext(read('app/js/num.js'), ctx); // bench 2.1.0: the calculators parse with ucParseNum
   vm.runInContext(read('app/js/settings-help.js'), ctx);
   const data = JSON.parse(read('app/settings-help.id.json'));
   const keys = Object.keys(data.settings);

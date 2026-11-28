@@ -18,7 +18,7 @@ var calAxis = 'x';
 
 // current steps/mm x (requested / actual), 2 decimals (as before)
 function calNewSteps(current, requested, actual) {
-  return (parseFloat(current) * (parseFloat(requested) / parseFloat(actual))).toFixed(2);
+  return (ucParseNum(current) * (ucParseNum(requested) / ucParseNum(actual))).toFixed(2);
 }
 
 function calTemplate(a) {
@@ -45,7 +45,7 @@ function calTemplate(a) {
     '<td>' + k('step2.title') + '<br>' +
     '<small>' + k('step2.text_html') + '</small><hr>' +
     '<center>' +
-    '<input id="calmovedistance" type="number" min="10" max="10000" value="' + calMoveDistance[a] + '" data-role="input" data-prepend="' + k('step2.distance') + '" data-append="mm" data-clear-button="false" style="text-align: right;" data-editable="true" />' +
+    '<input id="calmovedistance" type="text" inputmode="decimal" value="' + calMoveDistance[a] + '" data-role="input" data-prepend="' + k('step2.distance') + '" data-append="mm" data-clear-button="false" style="text-align: right;" data-editable="true" />' +
     '<p><button id="calmove" class="button alert" onclick="calMove();"><i class="fas ' + c.icons[1] + '"></i> ' + k('step2.move_html') + '</button></p><hr>' +
     '<button class="button" onclick="calSlide(1);"><i class="fas fa-chevron-left"></i> ' + k('back') + '</button> ' +
     '<button id="calcontinue2" class="button success" onclick="calSlide(3);" disabled><i class="fas fa-check"></i> ' + k('step2.next_html') + '</button>' +
@@ -55,7 +55,7 @@ function calTemplate(a) {
     '<td><img src="' + illustration('calibrate-' + a + '3') + '" border="0"></td>' +
     '<td>' + k('step3.title') + '<br>' +
     '<small>' + k('step3.text') + '</small><br><hr>' +
-    '<input id="caltraveldist" type="number" value="' + calMoveDistance[a] + '" data-role="input" data-append="mm" data-prepend="<i class=\'fas fa-arrows-alt-h\'></i>" data-clear-button="false">' +
+    '<input id="caltraveldist" type="text" inputmode="decimal" value="' + calMoveDistance[a] + '" data-role="input" data-append="mm" data-prepend="<i class=\'fas fa-arrows-alt-h\'></i>" data-clear-button="false">' +
     '<small>' + k('step3.enter') + '</small><hr>' +
     '<small>' + k('step3.formula') + '</small><br><hr>' +
     '<small id="showcalc"><span id="currentstepspermm">' + k('step3.current') + '</span> × (<span id="reqdistance">' + k('step3.requested') + '</span> / <span id="actualdist">' + k('step3.actual') + '</span>) = <span id="newsteps">' + k('step3.newValue') + '</span></small><hr>' +

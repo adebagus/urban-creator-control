@@ -101,7 +101,7 @@ test('settings per tab in localStorage "probePanel" - plate / wall / tool thickn
   const store = {};
   const ctx = { localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } } };
   vm.createContext(ctx);
-  vm.runInContext(read('app/js/probe-plan.js') + '\n' + PANEL, ctx);
+  vm.runInContext(read('app/js/num.js') + '\n' + read('app/js/probe-plan.js') + '\n' + PANEL, ctx);
   const s = ctx.probePanelLoad();
   assert.equal(s.tab, 'z');
   assert.equal(s.z.plate, null);

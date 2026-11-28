@@ -95,6 +95,7 @@ test('the probe dialogs have no hard-coded English sentences left', () => {
 function loadCalibration(lang) {
   const { ctx } = loadI18n(lang);
   vm.runInContext(read('app/js/illustrations.js'), ctx);
+  vm.runInContext(read('app/js/num.js'), ctx); // bench 2.1.0
   vm.runInContext(read('app/wizards/calibration/calibrate-axis.js'), ctx);
   return ctx;
 }

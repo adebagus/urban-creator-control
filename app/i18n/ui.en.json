@@ -478,7 +478,8 @@
       "pulloffMax": "2 × pull-off must be < max distance",
       "dropPulloff": "must be larger than the pull-off",
       "toolHole": "must be smaller than the hole diameter",
-      "bossReach": "too small for a boss"
+      "bossReach": "too small for a boss",
+      "format": "use one decimal separator (9,8 or 9.8), no thousands separator"
     },
     "fillFirst": "Fill in every required field first.",
     "gcode": "G-code (summary)",
@@ -520,5 +521,8 @@
     "probe": "Probe",
     "machine": "Machine",
     "tool": "Tool"
+  },
+  "num": {
+    "format": "Number \"{v}\" not understood. Use one decimal separator - comma or point (9,8 or 9.8) - and no thousands separator. Nothing was sent."
   }
 }

@@ -5,21 +5,21 @@ var surfacingWizardTemplate = `
           <div class="row mb-2">
             <label class="cell-sm-6">Surfacing Bit Diameter</label>
             <div class="cell-sm-6">
-              <input id="surfaceDiameter" type="number" data-role="input" data-append="mm" data-clear-button="false" value="22" data-editable="true">
+              <input id="surfaceDiameter" type="text" inputmode="decimal" data-role="input" data-append="mm" data-clear-button="false" value="22" data-editable="true">
             </div>
           </div>
 
           <div class="row mb-2">
             <label class="cell-sm-6">Stepover</label>
             <div class="cell-sm-6">
-              <input id="surfaceStepover" type="number" data-role="input" data-append="%" data-clear-button="false" value="40" data-editable="true">
+              <input id="surfaceStepover" type="text" inputmode="decimal" data-role="input" data-append="%" data-clear-button="false" value="40" data-editable="true">
             </div>
           </div>
 
           <div class="row mb-2">
             <label class="cell-sm-6">Feedrate</label>
             <div class="cell-sm-6">
-              <input id="surfaceFeedrate" type="number" maxlength="5" data-role="input" data-append="mm/min" data-clear-button="false" value="800" data-editable="true"
+              <input id="surfaceFeedrate" type="text" inputmode="decimal" maxlength="5" data-role="input" data-append="mm/min" data-clear-button="false" value="800" data-editable="true"
                 oninput="javascript: if (this.value.length > this.maxLength) this.value = this.value.slice(0, this.maxLength);">
             </div>
           </div>
@@ -27,21 +27,21 @@ var surfacingWizardTemplate = `
           <div class="row mb-2 pb-2  border-bottom bd-gray">
             <label class="cell-sm-6">Spindle RPM</label>
             <div class="cell-sm-6">
-              <input id="surfaceRPM" type="number" data-role="input" data-append="RPM" data-clear-button="false" value="1000" data-editable="true">
+              <input id="surfaceRPM" type="text" inputmode="decimal" data-role="input" data-append="RPM" data-clear-button="false" value="1000" data-editable="true">
             </div>
           </div>
 
           <div class="row mb-2">
             <label class="cell-sm-6">Width<br> <small class="dark">X-Axis</small></label>
             <div class="cell-sm-6">
-              <input id="surfaceX" type="number" data-role="input" data-append="mm" data-clear-button="false" value="200" data-editable="true">
+              <input id="surfaceX" type="text" inputmode="decimal" data-role="input" data-append="mm" data-clear-button="false" value="200" data-editable="true">
             </div>
           </div>
 
           <div class="row mb-2 border-bottom bd-gray">
             <label class="cell-sm-6">Length<br> <small class="dark">Y-Axis</small></label>
             <div class="cell-sm-6">
-              <input id="surfaceY" type="number" data-role="input" data-append="mm" data-clear-button="false" value="300" data-editable="true">
+              <input id="surfaceY" type="text" inputmode="decimal" data-role="input" data-append="mm" data-clear-button="false" value="300" data-editable="true">
             </div>
           </div>
 
@@ -58,14 +58,14 @@ var surfacingWizardTemplate = `
           <div class="row mb-2">
             <label class="cell-sm-6">Cut Depth per Pass</label>
             <div class="cell-sm-6">
-              <input id="surfaceDepth" type="number" data-role="input" data-append="mm" data-clear-button="false" value="2" data-editable="true">
+              <input id="surfaceDepth" type="text" inputmode="decimal" data-role="input" data-append="mm" data-clear-button="false" value="2" data-editable="true">
             </div>
           </div>
 
           <div class="row mb-2 pb-2 border-bottom bd-gray">
             <label class="cell-sm-6  mb-2">Final Cut Depth</label>
             <div class="cell-sm-6">
-              <input id="surfaceFinalDepth" type="number" data-role="input" data-append="mm" data-clear-button="false" value="2" data-editable="true">
+              <input id="surfaceFinalDepth" type="text" inputmode="decimal" data-role="input" data-append="mm" data-clear-button="false" value="2" data-editable="true">
             </div>
           </div>
 
@@ -191,15 +191,15 @@ function populateSurfaceToolForm() {
 
 function createSurfaceGcode() {
   var data = {
-    surfaceDiameter: $("#surfaceDiameter").val(),
-    surfaceStepover: $("#surfaceStepover").val(),
-    surfaceFeedrate: $("#surfaceFeedrate").val(),
-    surfaceX: $("#surfaceX").val(),
-    surfaceY: $("#surfaceY").val(),
-    surfaceDepth: parseFloat($("#surfaceDepth").val()),
-    surfaceFinalDepth: parseFloat($("#surfaceFinalDepth").val()),
+    surfaceDiameter: ucParseNum($("#surfaceDiameter").val()),
+    surfaceStepover: ucParseNum($("#surfaceStepover").val()),
+    surfaceFeedrate: ucParseNum($("#surfaceFeedrate").val()),
+    surfaceX: ucParseNum($("#surfaceX").val()),
+    surfaceY: ucParseNum($("#surfaceY").val()),
+    surfaceDepth: ucParseNum($("#surfaceDepth").val()),
+    surfaceFinalDepth: ucParseNum($("#surfaceFinalDepth").val()),
     surfaceType: $("input[name='surfaceType']:checked").val(),
-    surfaceRPM: $('#surfaceRPM').val(),
+    surfaceRPM: ucParseNum($('#surfaceRPM').val()),
     surfaceCoolant: $('#surfaceCoolant').val(),
     surfaceFraming: $('#surfaceFraming').val(),
     surfaceDirection: $('#surfaceDirection').val() // New dropdown value

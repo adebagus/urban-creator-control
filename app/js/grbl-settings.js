@@ -398,6 +398,7 @@ function checkifchanged() {
       if (newVal !== undefined) {
         // Determine if the value should be compared as text or number
         var oldVal = grblParams[key];
+        newVal = typeof ucSettingText === 'function' ? ucSettingText(newVal).text : newVal; // bench 2.1.0: 9,8 = 9.8
         var compareAsNumber = !isNaN(parseFloat(oldVal)) && !isNaN(parseFloat(newVal));
 
         // Perform appropriate comparison
@@ -478,6 +479,7 @@ function autoBackup(note) {
 function grblSaveSettings() {
   autoBackup("Updated Grbl Settings")
   var toSaveCommands = [];
+  var badValues = [];
   var saveProgressBar = $("#grblSaveProgress").data("progress");
   for (var key in grblParams) {
     if (grblParams.hasOwnProperty(key)) {
@@ -485,12 +487,20 @@ function grblSaveSettings() {
       var newVal = $("#val-" + j + "-input").val();
       // Only send values that changed
       if (newVal !== undefined) {
-        if (parseFloat(newVal) != parseFloat(grblParams[key]) && newVal != grblParams[key]) {
-          // console.log(key + ' was ' + grblParams[key] + ' but now, its ' + newVal);
-          toSaveCommands.push(key + '=' + newVal);
+        // bench 2.1.0: a decimal comma is fine (9,8 = 9.8 - sent with a point);
+        // 1.234,5 is refused, never guessed
+        var newText = ucSettingText(newVal);
+        if (!newText.ok) {
+          badValues.push(key + ' = ' + newVal);
+        } else if (parseFloat(newText.text) != parseFloat(grblParams[key]) && newText.text != grblParams[key]) {
+          toSaveCommands.push(key + '=' + newText.text);
         }
       }
     }
+  }
+  if (badValues.length) {
+    ucNumWarn(badValues.join(', '));
+    return; // nothing is written while one value cannot be read
   }
   if (toSaveCommands.length > 0) {
     //console.log("commands", toSaveCommands)

@@ -23,6 +23,7 @@ const HELP = JSON.parse(read('app/settings-help.id.json'));
 function load(extra) {
   const ctx = Object.assign({ console: { log() {} } }, extra || {});
   vm.createContext(ctx);
+  vm.runInContext(read('app/js/num.js'), ctx); // bench 2.1.0: the calculators parse with ucParseNum
   vm.runInContext(read('app/js/settings-help.js'), ctx);
   return ctx;
 }

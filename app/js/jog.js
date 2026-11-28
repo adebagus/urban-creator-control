@@ -268,18 +268,20 @@ $(document).ready(function() {
       $("#xPosInput").hide()
       //Enable the textbox again if needed.
       $(this).removeAttr("disabled");
+      var xVal = droInputNum("#xPosInput");
+      if (xVal === null) return; // bench 2.1.0: 9,8 = 9.8; a bad value sends nothing
       if (unit == "mm") {
         if (e.shiftKey) {
-          sendGcode("G21\nG10 P0 L20 X" + $("#xPosInput").val());
+          sendGcode("G21\nG10 P0 L20 X" + xVal);
         } else {
-          sendGcode("$J=G90 G21 X" + $("#xPosInput").val() + " F" + jogRateX);
+          sendGcode("$J=G90 G21 X" + xVal + " F" + jogRateX);
         }
 
       } else if (unit == "in") {
         if (e.shiftKey) {
-          sendGcode("G21\nG10 P0 L20 X" + ($("#xPosInput").val() * 25.4));
+          sendGcode("G21\nG10 P0 L20 X" + (xVal * 25.4));
         } else {
-          sendGcode("$J=G90 G20 X" + $("#xPosInput").val() + " F" + jogRateX);
+          sendGcode("$J=G90 G20 X" + xVal + " F" + jogRateX);
         }
       }
     }
@@ -310,17 +312,19 @@ $(document).ready(function() {
       $("#yPosInput").hide()
       //Enable the textbox again if needed.
       $(this).removeAttr("disabled");
+      var yVal = droInputNum("#yPosInput");
+      if (yVal === null) return; // bench 2.1.0: 9,8 = 9.8; a bad value sends nothing
       if (unit == "mm") {
         if (e.shiftKey) {
-          sendGcode("G21\nG10 P0 L20 Y" + $("#yPosInput").val());
+          sendGcode("G21\nG10 P0 L20 Y" + yVal);
         } else {
-          sendGcode("$J=G90 G21 Y" + $("#yPosInput").val() + " F" + jogRateY);
+          sendGcode("$J=G90 G21 Y" + yVal + " F" + jogRateY);
         }
       } else if (unit == "in") {
         if (e.shiftKey) {
-          sendGcode("G21\nG10 P0 L20 Y" + ($("#yPosInput").val() * 25.4));
+          sendGcode("G21\nG10 P0 L20 Y" + (yVal * 25.4));
         } else {
-          sendGcode("$J=G90 G20 Y" + $("#yPosInput").val() + " F" + jogRateY);
+          sendGcode("$J=G90 G20 Y" + yVal + " F" + jogRateY);
         }
       }
     }
@@ -351,17 +355,19 @@ $(document).ready(function() {
       $("#zPosInput").hide()
       //Enable the textbox again if needed.
       $(this).removeAttr("disabled");
+      var zVal = droInputNum("#zPosInput");
+      if (zVal === null) return; // bench 2.1.0: 9,8 = 9.8; a bad value sends nothing
       if (unit == "mm") {
         if (e.shiftKey) {
-          sendGcode("G21\nG10 P0 L20 Z" + $("#zPosInput").val());
+          sendGcode("G21\nG10 P0 L20 Z" + zVal);
         } else {
-          sendGcode("$J=G90 G21 Z" + $("#zPosInput").val() + " F" + jogRateZ);
+          sendGcode("$J=G90 G21 Z" + zVal + " F" + jogRateZ);
         }
       } else if (unit == "in") {
         if (e.shiftKey) {
-          sendGcode("G21\nG10 P0 L20 Z" + ($("#zPosInput").val() * 25.4));
+          sendGcode("G21\nG10 P0 L20 Z" + (zVal * 25.4));
         } else {
-          sendGcode("$J=G90 G20 Z" + $("#zPosInput").val() + " F" + jogRateZ);
+          sendGcode("$J=G90 G20 Z" + zVal + " F" + jogRateZ);
         }
       }
     }
@@ -396,11 +402,13 @@ $(document).ready(function() {
       $("#aPosInput").hide()
       //Enable the textbox again if needed.
       $(this).removeAttr("disabled");
+      var aVal = droInputNum("#aPosInput");
+      if (aVal === null) return; // bench 2.1.0: 9,8 = 9.8; a bad value sends nothing
 
       if (e.shiftKey) {
-        sendGcode("G21\nG10 P0 L20 A" + $("#aPosInput").val());
+        sendGcode("G21\nG10 P0 L20 A" + aVal);
       } else {
-        sendGcode("$J=G90 G21 A" + $("#aPosInput").val() + " F" + jogRateA);
+        sendGcode("$J=G90 G21 A" + aVal + " F" + jogRateA);
       }
 
     }

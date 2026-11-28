@@ -478,7 +478,8 @@
       "pulloffMax": "2 × jarak mundur harus < jarak maks",
       "dropPulloff": "harus lebih besar dari jarak mundur",
       "toolHole": "harus lebih kecil dari diameter lubang",
-      "bossReach": "terlalu kecil untuk boss"
+      "bossReach": "terlalu kecil untuk boss",
+      "format": "pakai satu pemisah desimal (9,8 atau 9.8), tanpa pemisah ribuan"
     },
     "fillFirst": "Isi semua kolom yang wajib dulu.",
     "gcode": "G-code (ringkas)",
@@ -520,5 +521,8 @@
     "probe": "Probe",
     "machine": "Mesin",
     "tool": "Tool"
+  },
+  "num": {
+    "format": "Angka \"{v}\" tidak dikenali. Pakai satu pemisah desimal - koma atau titik (9,8 atau 9.8) - tanpa pemisah ribuan. Tidak ada yang dikirim."
   }
 }
