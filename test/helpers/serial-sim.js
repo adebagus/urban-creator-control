@@ -71,6 +71,7 @@ const FUNCTIONS = [
   'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind',
   'isHomingCommand', 'homingInFlight', 'homingTimeoutMs', 'noteControllerSetting', 'watchdogLimitMs',
   'sendOperatorLineNow', 'releaseToolChangeHold', // C14
+  'finishJobAtIdle', // bench 2.1.0
 ];
 const SOCKET_HANDLERS = ['runCommand', 'resetMachine', 'clearAlarm', 'jog', 'jogXY', 'jogTo', 'closePort'];
 const VARS = [
@@ -80,6 +81,7 @@ const VARS = [
   /var STATUS_WATCHDOG_MS = [^\n]*\n/, /var HOMING_TIMEOUT_MIN_MS = [^\n]*\n/,
   /var mythos309NeedsReset = [^\n]*\n/,
   /var nativeDialogsOpen = [^\n]*\n/, // bench 2.1.0: the watchdog pauses while a native dialog is up
+  /var jobFinishing = [^\n]*\n/, // bench 2.1.0: every job line sent, the controller not Idle yet
 ].map(grabVar).join('');
 
 function isRealtimeByte(s) {

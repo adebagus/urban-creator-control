@@ -43,6 +43,7 @@ function harness() {
       machine: { modals: {}, firmware: { type: 'grbl', platform: 'grbl', rxBufferSize: 254, blockBufferSize: '35', version: '', date: '', buffer: '' }, tool: { nexttool: {} } },
     },
     fluidncConfig: '', jobStartTime: false, uploadedgcode: '', jobCompletedMsg: '', laserTestOn: false,
+    jobFinishing: null, // bench 2.1.0
     jogWindow: null, debug_log() {}, serialLog() {}, setInterval() { return 1; }, clearInterval() {},
     setTimeout(fn) { timers.push(fn); return 1; },
     port: { isOpen: true, write(s) { written.push(s); } },
@@ -120,7 +121,7 @@ test('every line already SENT but the controller not Idle yet (the tail of a job
   h.startJob(6);
   for (let i = 0; i < 12 && h.ctx.gcodeQueue.length; i++) h.ack();
   assert.equal(h.ctx.gcodeQueue.length, 0, 'precondition: the queue is already dumped (all lines sent)');
-  assert.equal(h.ctx.status.comms.connectionStatus, 2);
+  assert.equal(h.ctx.status.comms.connectionStatus, 3, 'bench 2.1.0: still running until the controller is Idle');
   assert.ok(h.ctx.jobRecovery.isTracking(), 'precondition: the job is still tracked (controller still moving)');
   h.written.length = 0;
   h.ctx.stop(JOG); h.fireTimers();

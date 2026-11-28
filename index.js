@@ -498,6 +498,13 @@ if (isElectron()) {
 }
 var jobStartTime = false;
 var jobCompletedMsg = ""; // message sent when job is done
+// Bench 2.1.0: every line of the job has been SENT, but the controller has
+// not yet reported Idle with all of them answered - the tail is still in its
+// RX buffer and planner, the machine still moves. The job stays "running"
+// (connectionStatus 3: Pause / Stop, the close-app question) until
+// parseFeedback sees it really end (finishJobAtIdle). null = no such job.
+// { idle: n } - Idle reports in a row with nothing left unanswered.
+var jobFinishing = null;
 var uploadedgcode = ""; // var to store uploaded gcode
 
 mkdirp(uploadsDir).then(made =>
@@ -2651,6 +2658,7 @@ function runJob(object) {
   }
 
   jobStartTime = false;
+  jobFinishing = null; // a new job replaces whatever was still finishing
   var data = object.data
 
   if (object.isJob) {
@@ -2735,7 +2743,8 @@ function runJob(object) {
 // sent (send1Q) and by every queue dump, and a lone console command never sets
 // it. MUST be called before the caller resets jobStartTime / dumps the queue.
 function announceJobStopped(reason) {
-  if (jobStartTime && gcodeQueue.length > 0) {
+  // jobFinishing: every line sent, the machine not done yet - stopped too
+  if (jobStartTime && (gcodeQueue.length > 0 || jobFinishing)) {
     io.sockets.emit('jobStopped', {
       completed: false,
       reason: reason, // 'stopped' | 'interrupted' | 'alarm-reset' | 'restart' | ...
@@ -2812,6 +2821,7 @@ function dropUnsentLines(reason) {
   queuePointer = 0;
   jobStartTime = false;
   jobCompletedMsg = "";
+  jobFinishing = null; // stopped / interrupted before the controller was done
   status.comms.queue = 0;
   status.comms.blocked = false;
   // "Job Queue: N" in the UI only changes when a line is sent - without this
@@ -3493,6 +3503,7 @@ function parseFeedback(data) {
   if (state == "Idle") {
     jobRecovery.onIdle(sentBuffer.length === 0);
   }
+  if (jobFinishing) finishJobAtIdle(state); // bench 2.1.0: "complete" only now
   // C14: grblHAL may report the alarm with its code, "<Alarm:10|...>"
   // (status report option alarm_substate) - still Alarm
   var alarmSub = /^Alarm:(\d+)$/.exec(state);
@@ -3992,15 +4003,11 @@ function send1Q() {
       // below: it reads the live queue. No-op when no tracked job is active.
       jobRecovery.markFullySent();
       if (gcodeQueue.length > 1) {
-        var data = {
-          completed: true,
-          failed: false,
-          jobCompletedMsg: jobCompletedMsg,
-          jobStartTime: jobStartTime,
-          jobEndTime: new Date().getTime()
-        }
-        io.sockets.emit('jobComplete', data);
-      } else {
+        // Bench 2.1.0: SENT is not DONE - "complete" (and "connected", the
+        // Run button) only once the controller reports Idle with every line
+        // answered: finishJobAtIdle (parseFeedback).
+        jobFinishing = { idle: 0 };
+      } else if (!jobFinishing) {
         var data = {
           completed: true,
           failed: true,
@@ -4010,9 +4017,6 @@ function send1Q() {
         }
         io.sockets.emit('jobComplete', data);
       }
-      if (status.comms.connectionStatus > 0) { // never "reconnect" a port lost while sending
-        status.comms.connectionStatus = 2; // finished
-      }
       clearInterval(queueCounter);
       if (jogWindow) {
         jogWindow.setProgressBar(0);
@@ -4020,16 +4024,43 @@ function send1Q() {
       gcodeQueue.length = 0; // Dump the Queye
       queuePointer = 0;
       internalQ.clear(); // its indexes belonged to the dumped queue
-      if (status.comms.connectionStatus > 0) {
-        status.comms.connectionStatus = 2; // finished
+      if (!jobFinishing) {
+        if (status.comms.connectionStatus > 0) { // never "reconnect" a port lost while sending
+          status.comms.connectionStatus = 2; // finished
+        }
+        jobCompletedMsg = ""
+        jobStartTime = false;
       }
-      jobCompletedMsg = ""
-      jobStartTime = false;
     }
   } else {
     debug_log('Not Connected')
   }
   // console.timeEnd('send1Q');
+}
+
+// Bench 2.1.0: the job really ended - every line answered and the
+// controller Idle, twice in a row (one report can be taken between a line
+// being accepted and its motion starting). Only while the job is running
+// (3): paused it is not done; an alarm / stop / port loss clears
+// jobFinishing on its own (dropUnsentLines) and is reported as stopped.
+// "Check" ($C check mode) is the controller's idle there - it never says Idle.
+function finishJobAtIdle(state) {
+  if ((state !== 'Idle' && state !== 'Check') || sentBuffer.length > 0 || status.comms.connectionStatus != 3) {
+    jobFinishing.idle = 0;
+    return;
+  }
+  if (++jobFinishing.idle < 2) return;
+  jobFinishing = null;
+  io.sockets.emit('jobComplete', {
+    completed: true,
+    failed: false,
+    jobCompletedMsg: jobCompletedMsg,
+    jobStartTime: jobStartTime,
+    jobEndTime: new Date().getTime()
+  });
+  status.comms.connectionStatus = 2; // finished
+  jobCompletedMsg = "";
+  jobStartTime = false;
 }
 
 var modalCommands = ['G54', 'G55', 'G56', 'G57', 'G58', 'G59', 'G17', 'G18', 'G19', 'G90', 'G91', 'G91.1', 'G93', 'G94', 'G20', 'G21', 'G40', 'G43.1', 'G49', 'M0', 'M1', 'M2', 'M30', 'M3', 'M4', 'M5', 'M7', 'M8', 'M9']
@@ -4418,7 +4449,7 @@ function stop(data) {
     //   isTracking()   every line sent but the controller has not reported Idle yet
     //   jobStartTime   a stamped real job with lines still queued
     var jobRunning = status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4 ||
-      jobRecovery.isTracking() || (!!jobStartTime && gcodeQueue.length > 0);
+      jobRecovery.isTracking() || (!!jobStartTime && gcodeQueue.length > 0) || !!jobFinishing;
     var jogOnly = !!(data && data.jog) && !jobRunning;
     // P9: snapshot where the job had got to BEFORE the queue is dumped below.
     // The record is deliberately KEPT (state "stopped"): "Recover a stopped

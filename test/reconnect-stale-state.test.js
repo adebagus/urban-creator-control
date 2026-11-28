@@ -66,6 +66,7 @@ function harness() {
       machine: { modals: {}, firmware: { type: 'grbl', platform: 'grbl', rxBufferSize: 254, blockBufferSize: '35', version: '', date: '', buffer: '' }, tool: { nexttool: {} } },
     },
     fluidncConfig: '', jobStartTime: false, uploadedgcode: '', jobCompletedMsg: '', laserTestOn: false,
+    jobFinishing: null, // bench 2.1.0
     jogWindow: null, debug_log() {}, serialLog() {}, setInterval() { return 1; }, clearInterval() {},
     setTimeout(fn) { timers.push(fn); return 1; },
     port: { isOpen: true, write(s) { written.push(s); } },
@@ -79,7 +80,7 @@ function harness() {
   });
   vm.createContext(ctx);
   vm.runInContext(
-    MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'send1Q', 'BufferSpace', 'machineSend', 'addQRealtime', 'runJob', 'announceJobStopped', 'resetSenderState', 'dropUnsentLines', 'resetController', 'isRealtimeCommand', 'stopPort', 'stop']
+    MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'send1Q', 'BufferSpace', 'machineSend', 'addQRealtime', 'runJob', 'announceJobStopped', 'resetSenderState', 'dropUnsentLines', 'resetController', 'isRealtimeCommand', 'stopPort', 'stop', 'finishJobAtIdle']
       .map(grabFunction).join('\n'),
     ctx
   );
@@ -90,6 +91,8 @@ function harness() {
     ctx, written, emitted,
     // What the parser's "ok" branch does for a line the controller accepted.
     ack() { ctx.sentBuffer.shift(); ctx.status.comms.blocked = false; ctx.send1Q(); },
+    // bench 2.1.0: the controller reports Idle (twice) - what parseFeedback does
+    idle() { while (ctx.sentBuffer.length) h.ack(); for (let i = 0; i < 2; i++) if (ctx.jobFinishing) ctx.finishJobAtIdle('Idle'); },
     startJob(lineCount, extra) {
       const lines = [];
       for (let i = 1; i <= lineCount; i++) lines.push('G1 X' + i + ' F500');
@@ -250,6 +253,7 @@ test('a job that genuinely finishes still reports completion (with its start tim
   const started = h.ctx.jobStartTime;
   assert.ok(started);
   for (let i = 0; i < 20 && h.ctx.gcodeQueue.length > 0; i++) h.ack();
+  h.idle(); // bench 2.1.0: done = all answered AND Idle
 
   const real = h.jobCompleteEvents().filter((e) => e.completed && !e.failed);
   assert.equal(real.length, 1, 'exactly one genuine completion');
@@ -412,6 +416,7 @@ test('a job that already finished streaming is not "stopped" by a later Stop', (
   const h = harness();
   h.startJob(5);
   for (let i = 0; i < 20 && h.ctx.gcodeQueue.length > 0; i++) h.ack(); // runs to the end
+  h.idle();
   assert.equal(h.jobCompleteEvents().filter((e) => e.completed && !e.failed).length, 1);
   h.resetCapture();
 
@@ -437,6 +442,7 @@ test('a job that genuinely completes announces completion and never a jobStopped
   const h = harness();
   h.startJob(5, { completedMsg: 'All done' });
   for (let i = 0; i < 20 && h.ctx.gcodeQueue.length > 0; i++) h.ack();
+  h.idle(); // bench 2.1.0: done = all answered AND Idle
   assert.equal(h.jobCompleteEvents().filter((e) => e.completed && !e.failed).length, 1);
   assert.equal(h.jobStoppedEvents().length, 0);
 });
