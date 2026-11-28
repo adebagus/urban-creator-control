@@ -608,6 +608,11 @@ function resizeControlPanels() {
     // the bottom panel), not the window down to its bottom edge
     var box = el.closest ? el.closest('[data-c5-fill]') : null;
     var newHeight = box ? Math.floor(box.getBoundingClientRect().bottom - top) : window.innerHeight - top - CONTROL_PANEL_BOTTOM_MARGIN;
+    // the editor's button bar sits under it inside the bottom panel (layout.css)
+    if (box && id === 'editor') {
+      var bar = el.parentNode && el.parentNode.querySelector('.fixed-bottom');
+      if (bar) newHeight -= bar.offsetHeight + 8;
+    }
     if (newHeight > 0) {
       el.style.height = newHeight + 'px';
     }
