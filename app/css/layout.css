@@ -291,7 +291,7 @@
 .probe-figure .probe-svg {
   display: block;
   width: 100%;
-  max-height: 96px;
+  height: auto;
 }
 
 .probe-fields {
@@ -309,67 +309,124 @@
   display: none;
 }
 
-.probe-panel.probe-compact .probe-figure .probe-svg {
-  max-height: 64px;
-}
 
-.probe-panel.probe-tiny .probe-figure {
-  display: none;
-}
 
 .probe-touch .pin-ind {
   flex: 0 0 auto;
 }
 
+/* after-bench 1: the drawings - stock grey, plate amber, bit blue, moves
+   orange (solid = probe, dashed = move), numbered badges; dark below */
 .probe-svg .ps-stock {
-  fill: #d9d9d9;
-  stroke: #888;
+  fill: #cfd3d8;
+  stroke: #7d848c;
 }
 
 .probe-svg .ps-bg {
-  fill: #f4f4f4;
-  stroke: #ccc;
+  fill: #f3f4f6;
+  stroke: #c9cdd2;
 }
 
 .probe-svg .ps-hole {
-  fill: #fff;
-  stroke: #888;
+  fill: #ffffff;
+  stroke: #7d848c;
 }
 
 .probe-svg .ps-plate {
-  fill: #c9a227;
-  stroke: #8a6d12;
+  fill: #e0a800;
+  stroke: #7a5a00;
 }
 
-.probe-svg .ps-tool,
+.probe-svg .ps-tool {
+  fill: #1565c0;
+}
+
 .probe-svg .ps-bit {
-  fill: #555;
+  fill: #1565c0;
+  stroke: #ffffff;
+  stroke-width: 1.5;
 }
 
 .probe-svg .ps-probe {
-  stroke: #fa6800;
+  stroke: #e65100;
   stroke-width: 2.5;
 }
 
 .probe-svg .ps-move {
-  stroke: #fa6800;
+  stroke: #e65100;
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
 }
 
 .probe-svg .ps-head {
-  fill: #fa6800;
+  fill: #e65100;
+}
+
+.probe-svg .ps-badge circle {
+  fill: #e65100;
+}
+
+.probe-svg .ps-badge text {
+  font: bold 8px sans-serif;
+  fill: #ffffff;
+}
+
+.probe-svg .ps-zring {
+  fill: none;
+  stroke: #e65100;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 1.5;
+}
+
+.probe-svg .ps-zring.ps-zprobe {
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
+
+.probe-svg .ps-zdot {
+  fill: #e65100;
 }
 
 .probe-svg .ps-cross {
-  stroke: #d32f2f;
+  stroke: #c62828;
   stroke-width: 1.5;
   fill: none;
 }
 
-.probe-svg .ps-text {
-  font: 10px sans-serif;
-  fill: #444;
+.probe-svg .ps-dim {
+  stroke: #455a64;
+  stroke-width: 1;
+}
+
+.probe-svg .ps-divider {
+  stroke: #c9cdd2;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.probe-svg .ps-text,
+.probe-svg .ps-small,
+.probe-svg .ps-cap,
+.probe-svg .ps-dimtext {
+  font: 9px sans-serif;
+  fill: #37474f;
+}
+
+.probe-svg .ps-cap {
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  fill: #78909c;
+}
+
+.probe-svg .ps-dimtext {
+  font-weight: 700;
+  fill: #263238;
+}
+
+.probe-qhint {
+  color: #999;
+  font-size: 10px;
 }
 
 .probe-what {
@@ -606,23 +663,66 @@
 }
 
 .theme_dark .probe-svg .ps-stock {
-  fill: #4a4d52;
-  stroke: #888;
+  fill: #5a6068;
+  stroke: #a3abb3;
 }
 
-.theme_dark .probe-svg .ps-bg,
+.theme_dark .probe-svg .ps-bg {
+  fill: #2a2d31;
+  stroke: #4a5058;
+}
+
 .theme_dark .probe-svg .ps-hole {
-  fill: #2a2a2a;
-  stroke: #666;
+  fill: #1e1e1e;
+  stroke: #a3abb3;
+}
+
+.theme_dark .probe-svg .ps-plate {
+  fill: #f2c230;
+  stroke: #ffe08a;
 }
 
 .theme_dark .probe-svg .ps-tool,
 .theme_dark .probe-svg .ps-bit {
-  fill: #ddd;
+  fill: #64b5f6;
 }
 
-.theme_dark .probe-svg .ps-text {
-  fill: #ccc;
+.theme_dark .probe-svg .ps-bit {
+  stroke: #1e1e1e;
+}
+
+.theme_dark .probe-svg .ps-probe,
+.theme_dark .probe-svg .ps-move,
+.theme_dark .probe-svg .ps-zring {
+  stroke: #ff9e5e;
+}
+
+.theme_dark .probe-svg .ps-head,
+.theme_dark .probe-svg .ps-badge circle,
+.theme_dark .probe-svg .ps-zdot {
+  fill: #ff9e5e;
+}
+
+.theme_dark .probe-svg .ps-badge text {
+  fill: #1e1e1e;
+}
+
+.theme_dark .probe-svg .ps-dim {
+  stroke: #b0bec5;
+}
+
+.theme_dark .probe-svg .ps-divider {
+  stroke: #4a5058;
+}
+
+.theme_dark .probe-svg .ps-text,
+.theme_dark .probe-svg .ps-small,
+.theme_dark .probe-svg .ps-dimtext {
+  fill: #e0e0e0;
+}
+
+.theme_dark .probe-svg .ps-cap {
+  fill: #9e9e9e;
 }
 
 .theme_dark .machine-state {
@@ -678,7 +778,7 @@
    middle #c5colA: DRO, jog pad, input chips; right #c5colB: the overrides,
    then the tabs Probe | Mesin | Tool (height: probe-panel.js probePanelFill) */
 #c5colB {
-  width: 300px;
+  width: 440px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -955,4 +1055,25 @@
   background: #1e1e1e;
   border-color: #555;
   color: #eee;
+}
+
+/* after-bench 1: compact fields (Metro makes text inputs 36 px) - less scrolling at 1366 x 768 */
+.probe-body input.probe-in {
+  height: 26px;
+  line-height: 24px;
+  font-size: 13px;
+}
+
+.probe-row {
+  margin-bottom: 3px;
+}
+
+.probe-row > label {
+  font-size: 11px;
+  margin-bottom: 0;
+}
+
+.probe-hint {
+  font-size: 10px;
+  line-height: 12px;
 }

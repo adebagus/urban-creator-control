@@ -39,98 +39,227 @@ if (typeof $ === 'function' && typeof document !== 'undefined') {
   });
 }
 
-// ---- Bench 2.1.0 D: the Probe panel's drawings (inline SVG, drawn here -
-// no product photo, no brand). One per tab; the arrows follow the choice
-// (corner / side / hole-boss): orange dashed = a move, solid = a probe
-// (G38.2), a dot = the bit. Top views: X+ right, Y+ up (the back), the
-// operator at the bottom (the front). Colours from CSS (.probe-svg ...), so
-// they follow the light / dark theme.
+// ---- The Probe panel's drawings (bench 2.1.0 D, after-bench 1): inline SVG
+// drawn here - no photo, no brand. Two views side by side, as wide as the
+// panel: from above (the stock, the plate on the chosen corner / side, where
+// the bit starts, every move numbered exactly as the confirmation lists
+// them: probe-plan.js probePlan().dirs) and from the side (plate, wall, its
+// thickness, how deep the bit goes down beside it). The arrows follow the
+// choice (corner / side / hole-boss / 1-2 passes). data-steps on the <svg>
+// lists the numbered moves ("1:Z-,2:X-,...") - the tests compare it with the
+// plan. Colours from CSS (.probe-svg .ps-*), light and dark.
+//
+// o: the tab's values (corner, side, mode, passes, plate thicknesses as
+// typed) + labels: { top, side, start } (translated).
 function probeIllustrationSvg(tab, o) {
   o = o || {};
-  var W = 200, H = 120;
-  var defs = '<defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">' +
-    '<path d="M0,0 L10,5 L0,10 z" class="ps-head"/></marker></defs>';
+  var L = o.labels || {};
+  var W = 340, H = 140;
   var out = [];
-  var arrow = function(x1, y1, x2, y2, move) {
-    out.push('<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + (move ? 'ps-move' : 'ps-probe') + '" marker-end="url(#pa)"/>');
+  var steps = [];
+  var esc = function(v) {
+    return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  };
+  var val = function(v, sym) {
+    return v === null || v === undefined || String(v).trim() === '' ? sym : esc(String(v).trim()) + ' mm';
   };
   var rect = function(x, y, w, h, cls) {
-    out.push('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" class="' + cls + '"/>');
+    out.push('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.5" class="' + cls + '"/>');
   };
-  var bit = function(x, y, r) {
-    out.push('<circle cx="' + x + '" cy="' + y + '" r="' + (r || 5) + '" class="ps-bit"/>');
+  var text = function(x, y, str, cls, anchor) {
+    out.push('<text x="' + x + '" y="' + y + '" class="' + (cls || 'ps-text') + '" text-anchor="' + (anchor || 'middle') + '">' + str + '</text>');
   };
-  var text = function(x, y, str, anchor) {
-    out.push('<text x="' + x + '" y="' + y + '" class="ps-text" text-anchor="' + (anchor || 'middle') + '">' + str + '</text>');
+  var line = function(x1, y1, x2, y2, cls) {
+    out.push('<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + cls + '"/>');
   };
+  var arrow = function(x1, y1, x2, y2, move) {
+    out.push('<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + (move ? 'ps-move' : 'ps-probe') + '" marker-end="url(#psa)"/>');
+  };
+  var badge = function(x, y, n) {
+    out.push('<g class="ps-badge"><circle cx="' + x + '" cy="' + y + '" r="6"/><text x="' + x + '" y="' + (y + 3) + '" text-anchor="middle">' + n + '</text></g>');
+  };
+  var bit = function(x, y) {
+    out.push('<circle cx="' + x + '" cy="' + y + '" r="5" class="ps-bit"/>');
+  };
+  // a numbered move: kind 'probe' | 'move'; axis / sign for data-steps
+  var step = function(axis, sign, kind) {
+    steps.push(axis + (sign > 0 ? '+' : '-'));
+    return steps.length;
+  };
+  // Z down at a point (seen from above): a ring with a dot, numbered
+  var zDown = function(x, y, kind, dx, dy) {
+    var n = step('Z', -1, kind);
+    out.push('<circle cx="' + x + '" cy="' + y + '" r="4" class="ps-zring' + (kind === 'probe' ? ' ps-zprobe' : '') + '"/><circle cx="' + x + '" cy="' + y + '" r="1.2" class="ps-zdot"/>');
+    badge(x + (dx === undefined ? 9 : dx), y + (dy === undefined ? -8 : dy), n);
+  };
+  // an XY move from (x1,y1) to (x2,y2): svg x+ = X+, svg y+ = Y- (the front is down)
+  var xy = function(x1, y1, x2, y2, kind, bdx, bdy) {
+    var axis = x1 !== x2 ? 'X' : 'Y';
+    var sign = axis === 'X' ? (x2 > x1 ? 1 : -1) : (y2 > y1 ? -1 : 1);
+    var n = step(axis, sign, kind);
+    arrow(x1, y1, x2, y2, kind === 'move');
+    badge((x1 + x2) / 2 + (bdx || 0), (y1 + y2) / 2 + (bdy === undefined ? (axis === 'X' ? -8 : 0) : bdy), n);
+  };
+
+  var TOP_X = 0, SIDE_X = 205;
+  // the captions and the divider
+  line(198, 8, 198, 132, 'ps-divider');
+  text(4, 10, esc(L.top || 'atas'), 'ps-cap', 'start');
+  text(SIDE_X + 2, 10, esc(L.side || 'samping'), 'ps-cap', 'start');
+
   if (tab === 'z') {
-    // side view: stock, the plate on it, the bit above going down
-    rect(30, 80, 140, 30, 'ps-stock');
-    rect(80, 68, 40, 12, 'ps-plate');
-    out.push('<rect x="95" y="14" width="10" height="34" rx="2" class="ps-tool"/>');
-    arrow(100, 50, 100, 64, false);
-    text(100, 118, 'Z0 = ' + (o.zLabel || 'atas benda kerja'));
+    // above: stock, plate, the bit on it
+    rect(30, 25, 140, 95, 'ps-stock');
+    rect(80, 52, 40, 40, 'ps-plate');
+    bit(100, 72);
+    zDown(100, 72, 'probe');
+    text(100, 132, esc(L.start || 'awal'), 'ps-small');
+    // side: plate on the stock, the bit coming down
+    rect(SIDE_X + 10, 95, 115, 35, 'ps-stock');
+    rect(SIDE_X + 45, 80, 45, 15, 'ps-plate');
+    rect(SIDE_X + 62, 28, 10, 30, 'ps-tool');
+    arrow(SIDE_X + 67, 60, SIDE_X + 67, 77, false);
+    badge(SIDE_X + 80, 66, 1);
+    line(SIDE_X + 97, 80, SIDE_X + 97, 95, 'ps-dim');
+    text(SIDE_X + 100, 91, val(o.plate, 'T'), 'ps-dimtext', 'start');
+    text(SIDE_X + 67, 120, 'Z0', 'ps-small');
   } else if (tab === 'xyz') {
-    // top view: the stock, the plate on the chosen corner, out and back in
-    var L = String(o.corner || 'LF').charAt(0) === 'L';
-    var F = String(o.corner || 'LF').charAt(1) === 'F';
-    rect(40, 20, 120, 80, 'ps-stock');
-    var px = L ? 40 : 110, py = F ? 60 : 20;
-    rect(px, py, 50, 40, 'ps-plate');
-    // the lips along the stock's outside faces
-    rect(L ? 34 : 160, py, 6, 40, 'ps-plate');
-    rect(px, F ? 100 : 14, 50, 6, 'ps-plate');
-    var bx = px + 25, by = py + 20;
+    var Lc = String(o.corner || 'LF').charAt(0) === 'L';
+    var Fc = String(o.corner || 'LF').charAt(1) === 'F';
+    // above, close to the corner: the stock runs on past the view's edges,
+    // the plate (46) with its walls (8) on the corner, room outside for the moves
+    var cx = Lc ? 72 : 128, cy = Fc ? 88 : 52; // the corner (front = down)
+    var ix = Lc ? 1 : -1, iy = Fc ? -1 : 1; // into the stock
+    rect(Lc ? cx : 4, Fc ? 16 : cy, Lc ? 192 - cx : cx - 4, Fc ? cy - 16 : 132 - cy, 'ps-stock');
+    var px = Math.min(cx, cx + ix * 46), py = Math.min(cy, cy + iy * 46);
+    rect(px, py, 46, 46, 'ps-plate');
+    rect(Lc ? cx - 8 : cx, py, 8, 46, 'ps-plate'); // the wall on the X face
+    rect(px, Fc ? cy : cy - 8, 46, 8, 'ps-plate'); // the wall on the Y face
+    var bx = cx + ix * 23, by = cy + iy * 23;
     bit(bx, by);
-    var ox = L ? 20 : 180, oy = F ? 114 : 6;
-    arrow(bx, by, ox, by, true);
-    arrow(ox, by - 6, L ? 30 : 170, by - 6, false);
-    arrow(bx, by, bx, oy, true);
-    arrow(bx + 6, oy, bx + 6, F ? 108 : 12, false);
-    text(L ? 40 : 160, F ? 116 : 10, 'X0 Y0', L ? 'start' : 'end');
+    zDown(bx, by, 'probe', ix * 11, iy * 11);
+    var ox = cx - ix * 40, oy = cy - iy * 34; // out past the walls
+    xy(bx - ix * 6, by, ox, by, 'move', ix * 4, -iy * 9);
+    zDown(ox, by, 'move', -ix * 10, -iy * 9);
+    xy(ox + ix * 5, by + iy * 8, cx - ix * 10, by + iy * 8, 'probe', 0, iy * 9);
+    xy(bx, by - iy * 6, bx, oy, 'move', -ix * 10, iy * 4);
+    zDown(bx, oy, 'move', ix * 10, -iy * 9);
+    xy(bx + ix * 8, oy + iy * 5, bx + ix * 8, cy - iy * 10, 'probe', ix * 10, 0);
+    text(cx - ix * 4, Fc ? cy + 22 : cy - 16, 'X0 Y0', 'ps-small', Lc ? 'end' : 'start');
+    // side (through X): plate with its wall down the stock's face, the bit
+    var g0 = '<g' + (Lc ? '' : ' transform="translate(' + (2 * SIDE_X + 135) + ',0) scale(-1,1)"') + '>';
+    out.push(g0);
+    rect(SIDE_X + 45, 72, 90, 58, 'ps-stock');
+    rect(SIDE_X + 45, 60, 52, 12, 'ps-plate');
+    rect(SIDE_X + 39, 60, 6, 42, 'ps-plate');
+    rect(SIDE_X + 66, 18, 9, 26, 'ps-tool');
+    arrow(SIDE_X + 70, 46, SIDE_X + 70, 58, false);
+    arrow(SIDE_X + 66, 52, SIDE_X + 20, 52, true);
+    arrow(SIDE_X + 16, 52, SIDE_X + 16, 88, true);
+    arrow(SIDE_X + 18, 92, SIDE_X + 36, 92, false);
+    line(SIDE_X + 100, 60, SIDE_X + 100, 72, 'ps-dim');
+    line(SIDE_X + 8, 52, SIDE_X + 8, 88, 'ps-dim');
+    out.push('</g>');
+    var tx = function(x) { return Lc ? SIDE_X + x : 2 * SIDE_X + 135 - (SIDE_X + x); };
+    text(tx(103), 70, val(o.plateZ, 'T'), 'ps-dimtext', Lc ? 'start' : 'end');
+    text(tx(4), 74, val(o.dropXY, 'turun'), 'ps-dimtext', Lc ? 'end' : 'start');
+    text(tx(42), 115, val(o.wallX, 'W'), 'ps-dimtext', Lc ? 'end' : 'start');
+    text(tx(90), 132, 'X0 / Z0', 'ps-small');
   } else if (tab === 'x' || tab === 'y') {
     var plus = o.side === '+';
+    var hasPlate = parseFloat(String(o.plate).replace(',', '.')) > 0;
+    rect(45, 25, 110, 90, 'ps-stock');
+    var sx2, sy2, ex, ey;
     if (tab === 'x') {
-      rect(55, 20, 90, 80, 'ps-stock');
-      if (parseFloat(o.plate) > 0) rect(plus ? 145 : 49, 30, 6, 60, 'ps-plate');
-      var sx = plus ? 175 : 25;
-      bit(sx, 60);
-      arrow(sx + (plus ? -6 : 6), 60, plus ? 155 : 45, 60, false);
-      text(plus ? 145 : 55, 14, 'X0', 'middle');
+      var fx = plus ? 155 : 45;
+      if (hasPlate) rect(plus ? 155 : 39, 35, 6, 70, 'ps-plate');
+      sx2 = plus ? 185 : 15; sy2 = 70;
+      bit(sx2, sy2);
+      zDown(sx2, sy2, 'move', 0, -11);
+      ex = plus ? (hasPlate ? 165 : 159) : (hasPlate ? 35 : 41);
+      xy(sx2 + (plus ? -7 : 7), sy2, ex, sy2, 'probe', 0, -8);
+      text(fx, 20, 'X0', 'ps-small');
     } else {
-      rect(40, 30, 120, 60, 'ps-stock');
-      if (parseFloat(o.plate) > 0) rect(60, plus ? 24 : 90, 80, 6, 'ps-plate');
-      var sy = plus ? 8 : 112;
-      bit(100, sy);
-      arrow(100, sy + (plus ? 6 : -6), 100, plus ? 20 : 100, false);
-      text(170, plus ? 34 : 92, 'Y0', 'start');
+      var fy = plus ? 25 : 115;
+      if (hasPlate) rect(60, plus ? 19 : 115, 80, 6, 'ps-plate');
+      sx2 = 100; sy2 = plus ? 8 : 132;
+      bit(sx2, sy2);
+      zDown(sx2, sy2, 'move', 12, 0);
+      ey = plus ? (hasPlate ? 17 : 21) : (hasPlate ? 123 : 119);
+      xy(sx2, sy2 + (plus ? 5 : -5), sx2, ey, 'probe', -11, 0);
+      text(168, fy + 4, 'Y0', 'ps-small', 'start');
     }
+    // side: the face, the plate on it, the bit going down beside it
+    var g1 = '<g' + (plus ? ' transform="translate(' + (2 * SIDE_X + 135) + ',0) scale(-1,1)"' : '') + '>';
+    out.push(g1);
+    rect(SIDE_X + 60, 55, 75, 75, 'ps-stock');
+    if (hasPlate) rect(SIDE_X + 54, 50, 6, 75, 'ps-plate');
+    rect(SIDE_X + 25, 15, 9, 24, 'ps-tool');
+    arrow(SIDE_X + 29, 41, SIDE_X + 29, 78, true);
+    arrow(SIDE_X + 33, 84, SIDE_X + (hasPlate ? 50 : 56), 84, false);
+    line(SIDE_X + 12, 55, SIDE_X + 12, 78, 'ps-dim');
+    out.push('</g>');
+    var tx2 = function(x) { return plus ? 2 * SIDE_X + 135 - (SIDE_X + x) : SIDE_X + x; };
+    text(tx2(9), 70, val(o.depth, 'turun'), 'ps-dimtext', plus ? 'start' : 'end');
+    if (hasPlate) text(tx2(57), 45, val(o.plate, 'P'), 'ps-dimtext');
+    text(tx2(64), 132, tab.toUpperCase() + '0', 'ps-small', plus ? 'end' : 'start');
   } else if (tab === 'center') {
     var boss = o.mode === 'boss';
+    var two = parseInt(o.passes, 10) === 2;
+    var C = { x: 100, y: 70 }, R = 38;
     if (boss) {
-      rect(20, 10, 160, 100, 'ps-bg');
-      out.push('<circle cx="100" cy="60" r="30" class="ps-stock"/>');
-      bit(56, 60, 4);
-      bit(144, 60, 4);
-      arrow(60, 60, 68, 60, false);
-      arrow(140, 60, 132, 60, false);
-      bit(100, 16, 4);
-      bit(100, 104, 4);
-      arrow(100, 20, 100, 28, false);
-      arrow(100, 100, 100, 92, false);
+      rect(20, 18, 160, 106, 'ps-bg');
+      out.push('<circle cx="' + C.x + '" cy="' + C.y + '" r="' + R + '" class="ps-stock"/>');
+      bit(C.x, C.y);
+      ['X', 'Y'].forEach(function(ax) {
+        var ax1 = ax === 'X';
+        var o1 = ax1 ? { x: C.x - R - 14, y: C.y } : { x: C.x, y: C.y + R + 14 }; // X- / Y- (front: down)
+        var o2 = ax1 ? { x: C.x + R + 14, y: C.y } : { x: C.x, y: C.y - R - 14 };
+        xy(C.x, C.y, o1.x, o1.y, 'move', ax1 ? -12 : 9, ax1 ? -7 : 12);
+        zDown(o1.x, o1.y, 'move', ax1 ? -9 : -10, ax1 ? 9 : 0);
+        xy(o1.x + (ax1 ? 5 : 0), o1.y - (ax1 ? 0 : 5), ax1 ? C.x - R - 3 : C.x, ax1 ? C.y : C.y + R + 3, 'probe', 0, ax1 ? 9 : 0);
+        xy(C.x, C.y, o2.x, o2.y, 'move', ax1 ? 12 : 9, ax1 ? -7 : -12);
+        zDown(o2.x, o2.y, 'move', ax1 ? 9 : -10, ax1 ? 9 : 0);
+        xy(o2.x - (ax1 ? 5 : 0), o2.y + (ax1 ? 0 : 5), ax1 ? C.x + R + 3 : C.x, ax1 ? C.y : C.y - R - 3, 'probe', 0, ax1 ? 9 : 0);
+      });
     } else {
-      rect(20, 10, 160, 100, 'ps-stock');
-      out.push('<circle cx="100" cy="60" r="34" class="ps-hole"/>');
-      bit(100, 60, 4);
-      arrow(96, 60, 70, 60, false);
-      arrow(104, 60, 130, 60, false);
-      arrow(100, 56, 100, 30, false);
-      arrow(100, 64, 100, 90, false);
+      rect(20, 18, 160, 106, 'ps-stock');
+      out.push('<circle cx="' + C.x + '" cy="' + C.y + '" r="' + R + '" class="ps-hole"/>');
+      bit(C.x + 6, C.y - 4);
+      xy(C.x + 1, C.y - 4, C.x - R + 2, C.y - 4, 'probe', 0, -8);
+      xy(C.x + 11, C.y - 4, C.x + R - 2, C.y - 4, 'probe', 0, -8);
+      xy(C.x, C.y + 1, C.x, C.y + R - 2, 'probe', 9, 0);
+      xy(C.x, C.y - 9, C.x, C.y - R + 2, 'probe', 9, 0);
     }
-    out.push('<path d="M94,60 H106 M100,54 V66" class="ps-cross"/>');
-    text(100, 118, 'X0 Y0');
+    if (two) {
+      // the second pass: the same moves again from the first one's centre
+      var first = steps.slice();
+      first.forEach(function(d) { steps.push(d); });
+      text(C.x, 136, '×2: ' + (first.length + 1) + '–' + steps.length + ' = 1–' + first.length, 'ps-small');
+    }
+    out.push('<path d="M' + (C.x - 5) + ',' + C.y + ' H' + (C.x + 5) + ' M' + C.x + ',' + (C.y - 5) + ' V' + (C.y + 5) + '" class="ps-cross"/>');
+    // side: the bore (or the pin) cut through, the bit at its depth
+    if (boss) {
+      rect(SIDE_X + 5, 110, 125, 20, 'ps-stock');
+      rect(SIDE_X + 45, 55, 45, 55, 'ps-stock');
+      rect(SIDE_X + 18, 20, 9, 24, 'ps-tool');
+      arrow(SIDE_X + 22, 46, SIDE_X + 22, 80, true);
+      arrow(SIDE_X + 26, 86, SIDE_X + 42, 86, false);
+      line(SIDE_X + 10, 55, SIDE_X + 10, 80, 'ps-dim');
+      text(SIDE_X + 8, 70, val(o.depth, 'turun'), 'ps-dimtext', 'end');
+    } else {
+      rect(SIDE_X + 5, 55, 40, 75, 'ps-stock');
+      rect(SIDE_X + 90, 55, 40, 75, 'ps-stock');
+      rect(SIDE_X + 63, 52, 9, 30, 'ps-tool');
+      arrow(SIDE_X + 61, 76, SIDE_X + 48, 76, false);
+      arrow(SIDE_X + 74, 76, SIDE_X + 87, 76, false);
+    }
+    text(SIDE_X + 67, 22, 'Ø ' + val(o.estDia, '?'), 'ps-dimtext');
   }
-  return '<svg class="probe-svg" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img">' + defs + out.join('') + '</svg>';
+  var defs = '<defs><marker id="psa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">' +
+    '<path d="M0,0 L10,5 L0,10 z" class="ps-head"/></marker></defs>';
+  return '<svg class="probe-svg" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" data-steps="' +
+    steps.map(function(d, i) { return (i + 1) + ':' + d; }).join(',') + '">' + defs + out.join('') + '</svg>';
 }
 
 if (typeof module !== 'undefined' && module.exports) {

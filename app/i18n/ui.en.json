@@ -431,7 +431,6 @@
       "y": "Y0 on a stock edge: the bit outside that edge, a little above the surface.",
       "center": "X0 Y0 at the centre of a hole (the bit inside it) or a boss (the bit above it)."
     },
-    "zLabel": "stock top",
     "plate": "Plate thickness",
     "plateZ": "Plate thickness (Z)",
     "wallX": "Plate wall X",
@@ -516,7 +515,10 @@
     "zeroUnchanged": "The work zero was not changed.",
     "unlock": "Unlock",
     "close": "Close",
-    "moreFields": "↓ more fields"
+    "moreFields": "↓ more fields",
+    "viewTop": "from above",
+    "viewSide": "from the side",
+    "viewStart": "where the bit starts"
   },
   "num": {
     "format": "Number \"{v}\" not understood. Use one decimal separator - comma or point (9,8 or 9.8) - and no thousands separator. Nothing was sent."

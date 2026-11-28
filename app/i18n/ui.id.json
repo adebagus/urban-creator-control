@@ -431,7 +431,6 @@
       "y": "Y0 di sisi benda kerja: mata pisau di luar sisi itu, sedikit di atas permukaan.",
       "center": "X0 Y0 di tengah lubang (mata pisau di dalam lubang) atau boss (mata pisau di atas boss)."
     },
-    "zLabel": "atas benda kerja",
     "plate": "Tebal plat",
     "plateZ": "Tebal plat (Z)",
     "wallX": "Tebal dinding plat X",
@@ -516,7 +515,10 @@
     "zeroUnchanged": "Nol kerja tidak diubah.",
     "unlock": "Buka Kunci",
     "close": "Tutup",
-    "moreFields": "↓ isian lain"
+    "moreFields": "↓ isian lain",
+    "viewTop": "tampak atas",
+    "viewSide": "tampak samping",
+    "viewStart": "posisi awal mata pisau"
   },
   "num": {
     "format": "Angka \"{v}\" tidak dikenali. Pakai satu pemisah desimal - koma atau titik (9,8 atau 9.8) - tanpa pemisah ribuan. Tidak ada yang dikirim."

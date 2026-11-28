@@ -94,7 +94,7 @@ test('wizard illustrations: brand-free SVGs through one table; the OpenBuilds re
   assert.ok(!/data-illustration="probe-/.test(html));
   for (const tab of ['z', 'xyz', 'x', 'y', 'center']) {
     const svg = ctx.probeIllustrationSvg(tab, { corner: 'RB', side: '+', mode: 'boss', plate: 2 });
-    assert.match(svg, /^<svg class="probe-svg" viewBox="0 0 200 120"/);
+    assert.match(svg, /^<svg class="probe-svg" viewBox="0 0 340 140"/);
     assert.ok(!/openbuilds|<image|href="http/i.test(svg), tab);
   }
   // C9: one calibration wizard for X/Y/Z (calibrate-axis.js)

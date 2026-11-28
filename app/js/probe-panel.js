@@ -110,7 +110,10 @@ function probeFieldHtml(f, v, err, prefix) {
     control = '<input type="text" inputmode="decimal" class="probe-in' + (err ? ' probe-in-err' : '') + '" data-field="' + prefix + name + '" value="' + probeEsc(probeShowNum(v)) + '"' +
       (err === 'required' ? ' placeholder="' + probeEsc(probeT('required')) + '"' : '') + '><span class="probe-unit">' + f[2] + '</span>';
   }
-  var hint = f[4] ? '<div class="probe-hint">' + probeT(f[4]) + '</div>' : '';
+  // after-bench 1: the hints that change a result stay in sight; the others are the label's tooltip (less scrolling)
+  var shown = f[4] === 'plateNote' || f[4] === 'sidePlateHint' || f[4] === 'stylusHint';
+  var hint = f[4] && shown ? '<div class="probe-hint">' + probeT(f[4]) + '</div>' : '';
+  if (f[4] && !shown) label = '<span title="' + probeEsc(probeT(f[4]).replace(/<[^>]+>/g, '')) + '">' + label + ' <span class="far fa-question-circle probe-qhint"></span></span>';
   var errTxt = err && err !== 'required' ? '<div class="probe-err">' + probeT('err.' + err) + '</div>' : '';
   return '<div class="probe-row' + (f[3] && f[3] !== 'num' ? ' probe-wide' : '') + '"><label>' + label + '</label><div class="probe-ctl">' + control + '</div>' + hint + errTxt + '</div>';
 }
@@ -129,8 +132,8 @@ function probePanelRender() {
   $('#probeTabs .probe-tab').each(function() {
     $(this).toggleClass('active', $(this).attr('data-tab') === s.tab);
   });
-  var html = '<div class="probe-figure">' + (typeof probeIllustrationSvg === 'function' ? probeIllustrationSvg(s.tab, Object.assign({ zLabel: probeT('zLabel') }, o)) : '') + '</div>';
-  html += '<div class="probe-what">' + probeT('what.' + s.tab) + '</div>';
+  // after-bench 1: the drawing says it - the sentence is its tooltip (more room for the fields)
+  var html = '<div class="probe-figure" title="' + probeEsc(probeT('what.' + s.tab)) + '">' + (typeof probeIllustrationSvg === 'function' ? probeIllustrationSvg(s.tab, Object.assign({ labels: { top: probeT('viewTop'), side: probeT('viewSide'), start: probeT('viewStart') } }, o)) : '') + '</div>';
   html += '<div class="probe-fields">' + PROBE_PANEL_FIELDS[s.tab].map(function(f) {
     return probeFieldHtml(f, o[f[0]], v.errors[f[0]], '');
   }).join('') + '</div>';
