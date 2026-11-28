@@ -16,6 +16,15 @@ var I18N_DEFAULT = 'id';
 var I18N_LANGS = { id: 'Bahasa Indonesia', en: 'English' };
 var I18N_NAMESPACES = ['ui', 'wizards', 'server'];
 var i18nDict = { id: {}, en: {} };
+// app/i18n/ next to this script (js/i18n.js -> i18n/), whichever page loaded
+// it: the main window (/) or the phone jog page (/jog/, "../js/i18n.js").
+var I18N_BASE = (function() {
+  try {
+    var s = typeof document !== 'undefined' && document.currentScript && document.currentScript.src;
+    if (s && /js\/i18n\.js(\?.*)?$/.test(s)) return s.replace(/js\/i18n\.js(\?.*)?$/, 'i18n/');
+  } catch (e) {}
+  return 'i18n/';
+})();
 
 function i18nGetLang() {
   try {
@@ -100,7 +109,7 @@ function i18nLoadSync() {
     I18N_NAMESPACES.forEach(function(ns) {
       try {
         var xhr = new XMLHttpRequest();
-        xhr.open('GET', 'i18n/' + ns + '.' + lang + '.json', false);
+        xhr.open('GET', I18N_BASE + ns + '.' + lang + '.json', false);
         xhr.send(null);
         if (xhr.status === 200) i18nDict[lang][ns] = JSON.parse(xhr.responseText);
         else console.log('i18n: i18n/' + ns + '.' + lang + '.json: HTTP ' + xhr.status);
