@@ -129,7 +129,11 @@
     "forum": "Forum<br>Urban Creator",
     "exportTip": "Simpan serial.log, versi app/Electron, firmware ($I), $$ terakhir dan info OS dalam satu file .zip untuk dikirim ke support",
     "export": "Ekspor Log<br>&amp; Info (.zip)",
-    "group": "Dukungan"
+    "group": "Dukungan",
+    "savedTitle": "Log & Info berhasil disimpan",
+    "savedAt": "File tersimpan di:<br>{path}",
+    "openFolder": "Buka folder",
+    "failedTitle": "Gagal menyimpan Log & Info"
   },
   "dro": {
     "wcsTip": "Lihat/ganti sistem koordinat kerja",

@@ -129,7 +129,11 @@
     "forum": "Urban Creator<br>Forum",
     "exportTip": "Save serial.log, the app/Electron versions, the firmware ($I), the last $$ and OS info as one .zip to send to support",
     "export": "Export Log<br>&amp; Info (.zip)",
-    "group": "Support"
+    "group": "Support",
+    "savedTitle": "Log & Info saved",
+    "savedAt": "The file was saved to:<br>{path}",
+    "openFolder": "Open folder",
+    "failedTitle": "Could not save Log & Info"
   },
   "dro": {
     "wcsTip": "Show/change current Work Coordinate System",

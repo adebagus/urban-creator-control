@@ -504,6 +504,41 @@ function initSocket() {
     }
   });
 
+  // Bench 2.1.0 B7: Troubleshooting > Ekspor Log & Info - say it worked, and where
+  socket.on('supportBundleResult', function(r) {
+    if (isJogWidget || !r) return;
+    var esc = function(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    };
+    if (r.ok) {
+      Metro.dialog.create({
+        title: '<i class="fas fa-check-circle fg-green"></i> ' + t('ui:support.savedTitle'),
+        content: '<p>' + t('ui:support.savedAt', { path: '<code style="word-break: break-all;">' + esc(r.path) + '</code>' }) + '</p>',
+        removeOnClose: true,
+        actions: [{
+          caption: t('ui:support.openFolder'),
+          cls: 'js-dialog-close success',
+          onclick: function() {
+            socket.emit('showSupportBundle');
+          }
+        }, {
+          caption: 'OK',
+          cls: 'js-dialog-close'
+        }]
+      });
+    } else {
+      Metro.dialog.create({
+        title: '<i class="fas fa-exclamation-triangle fg-red"></i> ' + t('ui:support.failedTitle'),
+        content: '<p>' + esc(r.msg || '') + '</p>',
+        removeOnClose: true,
+        actions: [{
+          caption: 'OK',
+          cls: 'js-dialog-close'
+        }]
+      });
+    }
+  });
+
   var alarmDialog = null; // the Alarm dialog on screen (bench 2.1.0 #4)
 
   socket.on('toastErrorAlarm', function(data) {

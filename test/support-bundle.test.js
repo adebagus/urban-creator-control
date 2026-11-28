@@ -144,7 +144,12 @@ function runHandler(opts) {
     rememberDialogDir: (k, d) => env.remembered.push([k, d]),
     serialLog: (l, m) => env.logs.push(l + ': ' + m),
     io: { sockets: { emit: (e, d) => env.emitted.push([e, d]) } },
+    socket: { emit: (e, d) => env.toRequester.push([e, d]) }, // bench 2.1.0 B7
+    lastSupportBundlePath: '',
   };
+  env.toRequester = [];
+  env.ctx = ctx;
+  if (opts.failWrite) ctx.fs = Object.assign({}, fs, { writeFileSync: () => { throw new Error('disk full'); } });
   vm.createContext(ctx);
   vm.runInContext('(' + src + ')', ctx)(true);
   env.dir = dir;
@@ -166,6 +171,41 @@ test('handler: asks where to save (zip, a dated name), writes the bundle, says w
   assert.deepEqual(env.remembered, [['support', env.dir]]);
   assert.equal(env.emitted[0][1].type, 'success');
   assert.match(env.emitted[0][1].response, /^Tersimpan: /);
+});
+
+test('bench 2.1.0 B7: saved -> the requesting window gets supportBundleResult {ok, path} (a visible "berhasil" + where); the path is remembered for "Buka folder"', async () => {
+  const env = runHandler({ answer: (dir, o) => ({ canceled: false, filePath: path.join(dir, 'b.zip') }) });
+  await settle();
+  assert.equal(env.toRequester.length, 1);
+  assert.equal(env.toRequester[0][0], 'supportBundleResult');
+  assert.equal(env.toRequester[0][1].ok, true);
+  assert.equal(env.toRequester[0][1].path, path.join(env.dir, 'b.zip'));
+  assert.equal(env.ctx.lastSupportBundlePath, path.join(env.dir, 'b.zip'));
+});
+
+test('bench 2.1.0 B7: a failed write -> supportBundleResult {ok:false, msg}; cancel -> nothing', async () => {
+  const bad = runHandler({ failWrite: true, answer: (dir) => ({ canceled: false, filePath: path.join(dir, 'b.zip') }) });
+  await settle();
+  assert.deepEqual(bad.toRequester.map((e) => [e[0], e[1].ok, e[1].msg]), [['supportBundleResult', false, 'disk full']]);
+  const cancel = runHandler({ answer: () => ({ canceled: true, filePath: '' }) });
+  await settle();
+  assert.deepEqual(cancel.toRequester, []);
+});
+
+test('bench 2.1.0 B7: the client dialog (id/en) and "Buka folder" opening only the server\'s own last path', () => {
+  const ws = read('app/js/websocket.js');
+  const a = ws.indexOf("socket.on('supportBundleResult'");
+  assert.notEqual(a, -1);
+  const body = ws.slice(a, ws.indexOf('\n  });', a));
+  assert.match(body, /t\('ui:support\.savedTitle'\)/);
+  assert.match(body, /t\('ui:support\.savedAt'/);
+  assert.match(body, /socket\.emit\('showSupportBundle'\)/, 'no path from the page');
+  assert.match(body, /t\('ui:support\.failedTitle'\)/);
+  assert.match(SRC, /socket\.on\("showSupportBundle", function\(\) \{\s*if \(lastSupportBundlePath\) \{\s*require\('electron'\)\.shell\.showItemInFolder\(lastSupportBundlePath\);/);
+  for (const l of ['id', 'en']) {
+    const s = JSON.parse(read('app/i18n/ui.' + l + '.json')).support;
+    for (const k of ['savedTitle', 'savedAt', 'openFolder', 'failedTitle']) assert.ok(s[k], l + ' support.' + k);
+  }
 });
 
 test('handler: cancelling writes nothing', async () => {

@@ -788,6 +788,9 @@ var status = {
 // The callbacks read live sender state lazily, so it doesn't matter that
 // gcodeQueue/queuePointer/sentBuffer are declared above/below this line.
 const supportBundle = require('./supportBundle'); // D3
+// Bench 2.1.0 B7: where the last support zip was written - the only file
+// "Buka folder" (showSupportBundle) ever shows; the page sends no path.
+var lastSupportBundlePath = '';
 const serverText = require('./serverText'); // C9: log messages in the app language
 
 const jobRecovery = require('./jobRecovery').createJobRecovery({
@@ -1130,10 +1133,22 @@ io.on("connection", function(socket) {
       rememberDialogDir('support', path.dirname(result.filePath));
       serialLog('info', 'Support bundle written: ' + result.filePath + ' (' + bundle.buffer.length + ' bytes)');
       io.sockets.emit('data', Object.assign({ 'command': 'Ekspor log', 'type': 'success' }, serverText.msg('export.saved', { path: result.filePath, files: bundle.files.join(', ') })));
+      // Bench 2.1.0 B7: a visible "berhasil" + where, in the window that asked
+      lastSupportBundlePath = result.filePath;
+      socket.emit('supportBundleResult', { ok: true, path: result.filePath });
     }).catch(err => {
       serialLog('error', 'Support bundle failed: ' + err.message);
       io.sockets.emit('data', Object.assign({ 'command': 'Ekspor log', 'type': 'error' }, serverText.msg('export.failed', { msg: err.message })));
+      socket.emit('supportBundleResult', { ok: false, msg: err.message });
     })
+  });
+
+  // Bench 2.1.0 B7: "Buka folder" in the saved dialog - Explorer with the zip
+  // selected. Only the path this server wrote itself.
+  socket.on("showSupportBundle", function() {
+    if (lastSupportBundlePath) {
+      require('electron').shell.showItemInFolder(lastSupportBundlePath);
+    }
   });
 
   // D1: the About card's links - only these fixed URLs, picked by key
