@@ -424,5 +424,11 @@
     "ask": "<b>$TLS stores the current machine position as the toolsetter position</b> - the machine does not move. Make sure the bit is right above the toolsetter: the automatic tool change (M6, $341=3) moves here to measure the tool length.",
     "dontAsk": "Don't ask again (turn it back on: Wizards &amp; Tools &gt; Ask before TLS)",
     "ok": "Yes, store the position"
+  },
+  "alarmDlg": {
+    "title": "Grbl Alarm:",
+    "clear": "Clear Alarm",
+    "cancel": "Cancel",
+    "estopHint": "Release the E-stop first, then Clear Alarm."
   }
 }

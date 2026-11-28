@@ -424,5 +424,11 @@
     "ask": "<b>$TLS menyimpan posisi mesin saat ini sebagai posisi toolsetter</b> - mesin tidak bergerak. Pastikan mata pisau sudah tepat di atas toolsetter: ganti tool otomatis (M6, $341=3) akan bergerak ke posisi ini untuk mengukur panjang tool.",
     "dontAsk": "Jangan tanya lagi (bisa diaktifkan lagi: Wizard &amp; Alat &gt; Tanya dulu sebelum TLS)",
     "ok": "Ya, simpan posisi"
+  },
+  "alarmDlg": {
+    "title": "Alarm Grbl:",
+    "clear": "Clear Alarm",
+    "cancel": "Batal",
+    "estopHint": "Lepas E-stop dulu, baru Clear Alarm."
   }
 }

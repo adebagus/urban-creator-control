@@ -60,3 +60,22 @@ function applyPinIndicators(st) {
   pinIndicatorsShown = key;
   $('#pinIndicators').html(html).toggleClass('pin-ind-offline', offline);
 }
+
+// Bench 2.1.0 #4: is the E-stop pressed right now? Mythos Pn:R / grblHAL
+// Pn:E - the chip that reads "E-STOP" (plain GRBL's Pn:R is a reset button).
+function estopHeld(st) {
+  if (!st || !st.machine) return false;
+  var list = pinIndicatorStates(st);
+  var last = list[list.length - 1];
+  return last.label === 'E-STOP' && last.state === 'on';
+}
+
+// The Alarm dialog (websocket.js toastErrorAlarm): while the E-stop is held,
+// "Lepas E-stop dulu, baru Clear Alarm." and Clear Alarm disabled - pressing
+// it then only alarmed again, the dialog came back with no word on why.
+// Follows every status report, so releasing the E-stop enables it at once.
+function applyAlarmEstopHint(st) {
+  var held = estopHeld(st);
+  $('.alarm-estop-hint').toggle(held);
+  $('.closeAlarmBtn').prop('disabled', held);
+}

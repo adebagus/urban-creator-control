@@ -504,6 +504,8 @@ function initSocket() {
     }
   });
 
+  var alarmDialog = null; // the Alarm dialog on screen (bench 2.1.0 #4)
+
   socket.on('toastErrorAlarm', function(data) {
     console.log(data)
     var icon = ''
@@ -512,19 +514,32 @@ function initSocket() {
     var printLogCls = "fg-darkRed"
     printLogModern(icon, source, string, printLogCls)
 
+    // Bench 2.1.0 #4: one alarm dialog at a time - a new alarm replaces the
+    // open one (with the E-stop held they came back one on top of another)
+    if (alarmDialog) {
+      try {
+        Metro.dialog.close(alarmDialog);
+      } catch (e) {}
+      alarmDialog = null;
+    }
     var dialog = Metro.dialog.create({
       clsDialog: 'dark',
-      title: "<i class='fas fa-exclamation-triangle'></i> Grbl Alarm:",
-      content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + data,
+      title: "<i class='fas fa-exclamation-triangle'></i> " + t('ui:alarmDlg.title'),
+      content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + data +
+        '<div class="alarm-estop-hint" style="display: none;"><i class="fas fa-hand-paper"></i> ' + t('ui:alarmDlg.estopHint') + '</div>',
+      removeOnClose: true,
+      onClose: function() {
+        if (alarmDialog === dialog) alarmDialog = null;
+      },
       actions: [{
-          caption: "Clear Alarm",
+          caption: t('ui:alarmDlg.clear'),
           cls: "js-dialog-close alert closeAlarmBtn",
           onclick: function() {
             socket.emit('clearAlarm', 2)
           }
         },
         {
-          caption: "Cancel",
+          caption: t('ui:alarmDlg.cancel'),
           cls: "js-dialog-close",
           onclick: function() {
             //
@@ -532,6 +547,8 @@ function initSocket() {
         }
       ]
     });
+    alarmDialog = dialog;
+    if (typeof applyAlarmEstopHint === 'function') applyAlarmEstopHint(laststatus); // pin-indicators.js (not on the phone page)
 
     if (data.indexOf("ALARM: 6") == -1 && data.indexOf("ALARM: 7") == -1 && data.indexOf("ALARM: 8") == -1 && data.indexOf("ALARM: 9") == -1 && data.indexOf("ALARM: 10") == -1) {
       openDialogs.push(dialog);
@@ -954,6 +971,10 @@ function initSocket() {
     // C11: X Y Z A/Y2 PROBE E-STOP under ATC/TLS/TCZ (pin-indicators.js)
     if (typeof applyPinIndicators === 'function') {
       applyPinIndicators(status);
+    }
+    // Bench 2.1.0 #4: "Lepas E-stop dulu" in an open Alarm dialog (pin-indicators.js)
+    if (typeof applyAlarmEstopHint === 'function') {
+      applyAlarmEstopHint(status);
     }
     // C14: grblHAL M6 - the "Ganti tool" card (tool-change-card.js)
     if (typeof toolChangeCardUpdate === 'function') {
