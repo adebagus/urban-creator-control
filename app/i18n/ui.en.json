@@ -212,7 +212,10 @@
     "stopSimTip": "Stop Sim",
     "stopSim": "Stop Sim",
     "resetTip": "Resets camera angle and zoom",
-    "reset": "Reset View"
+    "reset": "Reset View",
+    "laser": "Laser Preview",
+    "laserTip": "Laser file detected (S varying along the moves, or $32=1): line colour follows the S power, G0 and S0 moves are not drawn. Click for the normal view. Display only - the G-code sent is unchanged.",
+    "laserLegend": "Power S"
   },
   "update": {
     "console": "Click \"Download Updates\" above",

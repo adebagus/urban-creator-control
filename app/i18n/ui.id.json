@@ -212,7 +212,10 @@
     "stopSimTip": "Hentikan simulasi",
     "stopSim": "Hentikan Sim",
     "resetTip": "Kembalikan sudut kamera dan zoom",
-    "reset": "Reset Tampilan"
+    "reset": "Reset Tampilan",
+    "laser": "Preview Laser",
+    "laserTip": "File laser terdeteksi (S berubah sepanjang gerak, atau $32=1): warna garis mengikuti daya S, gerak G0 dan S0 tidak digambar. Klik untuk tampilan biasa. Hanya tampilan - G-code yang dikirim tidak berubah.",
+    "laserLegend": "Daya S"
   },
   "update": {
     "console": "Klik \"Download Updates\" di atas",

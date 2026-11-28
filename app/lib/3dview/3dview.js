@@ -7,15 +7,26 @@ var loader = new THREE.ObjectLoader();
 
 
 
-function convertParsedDataToObject(jsonData) {
+// C13: the worker sends typed arrays (pos, g, fake, time, power - one entry
+// per point), transferred instead of a JSON string of one object per point.
+// The [{x, y, z, g, timeMins, fake}] list the simulation reads is built only
+// when something asks for it (linePointsFromData).
+function linePointsFromData(data) {
+  var pts = new Array(data.n);
+  for (var i = 0; i < data.n; i++) {
+    var p = { x: data.pos[i * 3], y: data.pos[i * 3 + 1], z: data.pos[i * 3 + 2], g: data.g[i], timeMins: data.time[i] };
+    if (data.fake[i]) p.fake = true;
+    pts[i] = p;
+  }
+  return pts;
+}
 
-  try {
-    parsedData = JSON.parse(jsonData)
-  } catch (e) {
-    console.log(e, jsonData); // error in the above string (in this case, yes)!
+function convertParsedDataToObject(data) {
+
+  if (!data || data.v !== 2) {
+    console.log('3D View: unexpected data from the gcode worker', data);
     return;
   }
-
 
   var geometry = new THREE.BufferGeometry();
 
@@ -24,37 +35,19 @@ function convertParsedDataToObject(jsonData) {
     transparent: true,
     opacity: 0.8,
   });
-  var positions = [];
-  var colors = [];
+  var n = data.n;
+  var colors = new Float32Array(n * 3);
+  var L = Theme.lines;
 
-  for (i = 0; i < parsedData.linePoints.length; i++) {
-
-    var x = parsedData.linePoints[i].x;
-    var y = parsedData.linePoints[i].y;
-    var z = parsedData.linePoints[i].z;
-    positions.push(x, y, z);
-
-    if (parsedData.linePoints[i].g == 0) {
-      colors.push(Theme.lines[0].R);
-      colors.push(Theme.lines[0].G);
-      colors.push(Theme.lines[0].B);
-    } else if (parsedData.linePoints[i].g == 1) {
-      colors.push(Theme.lines[1].R);
-      colors.push(Theme.lines[1].G);
-      colors.push(Theme.lines[1].B);
-    } else if (parsedData.linePoints[i].g == 2) {
-      colors.push(Theme.lines[2].R);
-      colors.push(Theme.lines[2].G);
-      colors.push(Theme.lines[2].B);
-    } else {
-      colors.push(Theme.lines[3].R);
-      colors.push(Theme.lines[3].G);
-      colors.push(Theme.lines[3].B);
-    }
-
+  for (var i = 0; i < n; i++) {
+    var gi = data.g[i];
+    var c = gi == 0 ? L[0] : gi == 1 ? L[1] : gi == 2 ? L[2] : L[3];
+    colors[i * 3] = c.R;
+    colors[i * 3 + 1] = c.G;
+    colors[i * 3 + 2] = c.B;
   }
 
-  geometry.addAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.addAttribute('position', new THREE.Float32BufferAttribute(data.pos, 3));
   geometry.addAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
 
   geometry.computeBoundingSphere();
@@ -63,10 +56,20 @@ function convertParsedDataToObject(jsonData) {
   line.geometry.computeBoundingBox();
   var box = line.geometry.boundingBox.clone();
   // line.userData.lines = parsedData.lines
-  line.userData.linePoints = parsedData.linePoints;
+  var linePoints = null;
+  Object.defineProperty(line.userData, 'linePoints', {
+    enumerable: true,
+    configurable: true,
+    get: function() {
+      if (!linePoints) linePoints = linePointsFromData(data);
+      return linePoints;
+    },
+  });
+  line.userData.pointCount = n;
   line.userData.bbbox2 = box;
-  line.userData.inch = parsedData.inch;
-  line.userData.totalTime = parsedData.totalTime;
+  line.userData.inch = data.inch;
+  line.userData.totalTime = data.totalTime;
+  line.userData.laser = data.laser;
   line.name = 'gcodeobject'
   return line;
 }
@@ -92,9 +95,10 @@ function parseGcodeInWebWorker(gcode) {
           }
           object = convertParsedDataToObject(e.data);
           //console.log(object)
-          if (object && object.userData.linePoints.length > 1) {
+          if (object && object.userData.pointCount > 1) {
             worker.terminate();
             scene.add(object);
+            laserPreviewSetup(object, e.data); // C13: laser file -> coloured by S, the "Preview laser" button
             if (object.userData.inch) {
               // console.log(scaling)
               object.scale.x = 25.4
@@ -131,7 +135,7 @@ function parseGcodeInWebWorker(gcode) {
                 //console.log(timeConvert(timeremain));
                 // output formattedTime to UI here
                 $('#timeRemaining').html(timeConvert(timeremain) + " / " + timeConvert(timeremain));
-                printLog("<span class='fg-red'>[ GCODE Parser ]</span><span class='fg-darkGreen'> GCODE Preview Rendered Succesfully: Total lines: <b>" + object.userData.linePoints.length + "</b> / Estimated GCODE Run Time: <b>" + timeConvert(timeremain) + "</b>")
+                printLog("<span class='fg-red'>[ GCODE Parser ]</span><span class='fg-darkGreen'> GCODE Preview Rendered Succesfully: Total lines: <b>" + object.userData.pointCount + "</b> / Estimated GCODE Run Time: <b>" + timeConvert(timeremain) + "</b>")
               }
             }, 200);
             $('#3dviewicon').removeClass('fa-pulse');

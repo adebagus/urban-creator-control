@@ -860,3 +860,39 @@ td.settings-out-of-range {
 .theme_dark .illustration-legend {
   color: #aaa;
 }
+
+/* C13: laser preview (app/js/laser-preview.js) - the button lit while the preview is on, and the S legend */
+#laserPreviewBtn.laser-preview-on {
+  background-color: #fa6800 !important;
+  color: #fff !important;
+}
+
+#laserLegend {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 1;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #333;
+}
+
+.laser-legend-bar {
+  display: inline-block;
+  width: 90px;
+  height: 8px;
+  vertical-align: middle;
+  background: linear-gradient(to right, #e3cfa8, #2a1404);
+  border: 1px solid #aaa;
+}
+
+.theme_dark #laserLegend {
+  background: rgba(30, 30, 30, 0.85);
+  color: #ddd;
+}
+
+.theme_dark .laser-legend-bar {
+  background: linear-gradient(to right, #5c4a33, #ffd98a);
+}

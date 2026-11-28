@@ -3,10 +3,105 @@ self.addEventListener('message', function(e) {
   importScripts("/lib/threejs/three.min.js");
   var data = e.data;
   var result = createObjectFromGCode(e.data.data)
-  result = result;
-  // console.log(result)
-  self.postMessage(JSON.stringify(result));
+  // C13: typed arrays, transferred (not copied, no JSON) - see packPoints()
+  self.postMessage(result, [result.pos.buffer, result.g.buffer, result.fake.buffer, result.time.buffer, result.power.buffer]);
 }, false);
+
+// C13 (2.1.0) laser preview - display only, nothing here is sent anywhere.
+// Spindle/laser state and the modal S value, tracked token by token while
+// parsing (M3/M4 on, M5 off; S modal, never relative - G91 moves only XYZ).
+// Every point gets the laser power of the move that ends there: S while the
+// laser is on and the move is G1/G2/G3; 0 for G0, S0, M5 and non-moves.
+var laserState;
+var RE_FEED = /F([\d.]+)/i;
+var RE_SVAL = /S([\d.]+)/i;
+var RE_TOOL = /T([\d.]+)/i;
+
+// C13 fast path: a line that is only an optional G0-G3 and X/Y/Z/F/S words
+// with plain numbers ("G1 X0.1S255F6000", "X10 Y-2.5", "g01 x1") gives the
+// same tokens the regex normalisation in parseLine would: G00-G03 -> G0-G3,
+// one token per word, letters and numbers unchanged. Anything else - N
+// numbers, comments, M/T, I/J/K/R, A/B/C, "X 10", "+5" - takes the old path.
+var FAST_LINE = /^\s*(?:[Gg]0?[0-3](?![\d.]))?\s*(?:[XYZFSxyzfs]-?(?:\d+\.?\d*|\.\d+)\s*)+$/;
+var FAST_WORD = /[GgXYZFSxyzfs][^GgXYZFSxyzfs\s]*/g;
+
+function fastLineTokens(text) {
+  if (!FAST_LINE.test(text)) return null;
+  var toks = text.match(FAST_WORD);
+  var t0 = toks[0];
+  if (t0.length === 3 && (t0.charAt(0) === 'G' || t0.charAt(0) === 'g')) toks[0] = 'G' + t0.charAt(2); // G00..G03
+  return toks;
+}
+
+function laserReset() {
+  laserState = { on: false, s: 0, anyOn: false, m4: false, motionS: 0, distinct: {}, nDistinct: 0, maxS: 0 };
+}
+laserReset();
+
+function laserScanToken(up) {
+  var c = up.charAt(0);
+  if (c === 'M') {
+    var m = parseFloat(up.slice(1));
+    if (m === 3 || m === 4) {
+      laserState.on = true;
+      laserState.anyOn = true;
+      if (m === 4) laserState.m4 = true;
+    } else if (m === 5) {
+      laserState.on = false;
+    }
+  } else if (c === 'S') {
+    var v = parseFloat(up.slice(1));
+    if (!isNaN(v)) laserState.s = v;
+  }
+}
+
+function laserCountMotionS(cmd, args) {
+  if (args.s === undefined || !/^G[123]$/.test(cmd)) return;
+  laserState.motionS++;
+  if (laserState.nDistinct < 64 && !Object.prototype.hasOwnProperty.call(laserState.distinct, args.s)) {
+    laserState.distinct[args.s] = true;
+    laserState.nDistinct++;
+  }
+}
+
+function laserPowerFor(g) {
+  var p = (g === 1 || g === 2) && laserState.on ? laserState.s : 0;
+  if (p > laserState.maxS) laserState.maxS = p;
+  return p;
+}
+
+// The points, as plain number arrays while parsing (much lighter than one
+// object per point), packed into typed arrays at the end.
+var ptPos, ptG, ptFake, ptTime, ptPower;
+
+function pointsReset() {
+  ptPos = [];
+  ptG = [];
+  ptFake = [];
+  ptTime = [];
+  ptPower = [];
+}
+pointsReset();
+
+function pushPoint(x, y, z, g, timeMins, fake, power) {
+  ptPos.push(x, y, z);
+  ptG.push(g);
+  ptFake.push(fake ? 1 : 0);
+  ptTime.push(timeMins || 0);
+  ptPower.push(power || 0);
+}
+
+function packPoints() {
+  return {
+    v: 2,
+    n: ptG.length,
+    pos: Float32Array.from(ptPos),
+    g: Int8Array.from(ptG),
+    fake: Uint8Array.from(ptFake),
+    time: Float64Array.from(ptTime),
+    power: Float32Array.from(ptPower),
+  };
+}
 
 // This is a simplified and updated version of http://gcode.joewalnes.com/
 // Updated with code from http://chilipeppr.com/tinyg's 3D viewer to support more CNC type Gcode
@@ -42,9 +137,110 @@ GCodeParser = function(handlers, modecmdhandlers) {
     this.lastFeedrate = null;
     this.isUnitsMm = true;
 
+    // The tokens of one line (the command first) -> args -> its handler.
+    // C13: split out of parseLine unchanged, so the fast path below reaches
+    // exactly the same code.
+    this.parseTokens = function(tokens, text, origtext, info) {
+      var isComment;
+      var cmd = tokens[0];
+      cmd = cmd.toUpperCase();
+      // check if a g or m cmd was included in gcode line
+      // you are allowed to just specify coords on a line
+      // and it should be assumed that the last specified gcode
+      // cmd is what's assumed
+      isComment = false;
+      if (!cmd.match(/^(G|M|T|S)/i)) {
+        cmd = this.lastArgs.cmd;
+        tokens.unshift(cmd); // put at spot 0 in array
+      } else {
+        // we have a normal cmd as opposed to just an xyz pos where
+        // it assumes you should use the last cmd
+        // however, need to remove inline comments (TODO. it seems parser works fine for now)
+      }
+      var args = {
+        'cmd': cmd,
+        'text': text,
+        'origtext': origtext,
+        'indx': info,
+        'isComment': isComment,
+        'feedrate': null
+      };
+      // console.log("args:", args);
+      if (tokens.length > 1 && !isComment) {
+        tokens.splice(1).forEach(function(token) {
+          //console.log("token:", token);
+          if (token && token.length > 0) {
+            var key = token[0].toLowerCase();
+            var value = parseFloat(token.substring(1));
+            args[key] = value;
+          } else {
+            //console.log("couldn't parse token in foreach. weird:", token);
+          }
+        });
+      }
+      laserCountMotionS(cmd, args); // C13: is S varying along the moves (laser) or only on M3 (router)?
+      var handler = this.handlers[cmd] || this.handlers['default'];
+      // don't save if saw a comment
+      if (!args.isComment) {
+        this.lastArgs = args;
+        //console.log("just saved lastArgs for next use:", this.lastArgs);
+      } else {
+        //console.log("this was a comment, so didn't save lastArgs");
+      }
+      //console.log("calling handler: cmd:", cmd, "args:", args, "info:", info);
+      if (handler) {
+        // scan for feedrate
+        // C13: exec() + m[1] instead of match() + RegExp.$1 (the same first
+        // match; the legacy RegExp.$1 statics keep V8 off its fast regex path)
+        var mF = RE_FEED.exec(args.text);
+        if (mF) {
+          // we have a new feedrate
+          var feedrate = parseFloat(mF[1]);
+          args.feedrate = feedrate;
+          this.lastFeedrate = feedrate;
+        } else {
+          // use feedrate from prior lines
+          args.feedrate = this.lastFeedrate;
+        }
+
+        var mS = RE_SVAL.exec(args.text);
+        if (mS) {
+          // we have a new S-Value
+          var svalue = parseFloat(mS[1]);
+          args.svalue = svalue;
+          this.lastsvalue = svalue;
+        } else {
+          // use feedrate from prior lines
+          args.svalue = this.lastsvalue;
+        }
+
+        var mT = RE_TOOL.exec(args.text);
+        if (mT) {
+          console.log("New Tool: ", args.text)
+          // we have a new S-Value
+          var tool = parseFloat(mT[1]);
+          args.tool = tool;
+          this.lasttool = tool;
+        } else {
+          // use tool from prior lines
+          args.tool = this.lasttool;
+        }
+        //console.log("about to call handler. args:", args, "info:", info, "this:", this);
+        return handler(args, info, this);
+      } else {
+        console.error("No handler for gcode command!!!");
+      }
+    };
+
     this.parseLine = function(text, info) {
       // console.log("LINE: " + text)
       var origtext = text;
+      // C13: plain move lines (most of a raster) skip the regex chain below
+      var fastTokens = fastLineTokens(text);
+      if (fastTokens) {
+        for (var ft = 0; ft < fastTokens.length; ft++) laserScanToken(fastTokens[ft].toUpperCase());
+        return this.parseTokens(fastTokens, fastTokens.join(' '), origtext, info);
+      }
       // remove line numbers if exist
       if (text.match(/^N/i)) {
         // yes, there's a line num
@@ -80,7 +276,9 @@ GCodeParser = function(handlers, modecmdhandlers) {
         // Segments are not created for non-motion commands;
         // the segment for this line is created later
         text.split(/\s+/).forEach(function(token) {
-          var modehandler = modecmdhandlers[token.toUpperCase()];
+          var up = token.toUpperCase();
+          laserScanToken(up); // C13: M3/M4/M5 and S - observes only, consumes nothing
+          var modehandler = modecmdhandlers[up];
           if (modehandler) {
             modehandler();
           } else {
@@ -89,89 +287,7 @@ GCodeParser = function(handlers, modecmdhandlers) {
         });
 
         if (tokens.length) {
-          var cmd = tokens[0];
-          cmd = cmd.toUpperCase();
-          // check if a g or m cmd was included in gcode line
-          // you are allowed to just specify coords on a line
-          // and it should be assumed that the last specified gcode
-          // cmd is what's assumed
-          isComment = false;
-          if (!cmd.match(/^(G|M|T|S)/i)) {
-            cmd = this.lastArgs.cmd;
-            tokens.unshift(cmd); // put at spot 0 in array
-          } else {
-            // we have a normal cmd as opposed to just an xyz pos where
-            // it assumes you should use the last cmd
-            // however, need to remove inline comments (TODO. it seems parser works fine for now)
-          }
-          var args = {
-            'cmd': cmd,
-            'text': text,
-            'origtext': origtext,
-            'indx': info,
-            'isComment': isComment,
-            'feedrate': null
-          };
-          // console.log("args:", args);
-          if (tokens.length > 1 && !isComment) {
-            tokens.splice(1).forEach(function(token) {
-              //console.log("token:", token);
-              if (token && token.length > 0) {
-                var key = token[0].toLowerCase();
-                var value = parseFloat(token.substring(1));
-                args[key] = value;
-              } else {
-                //console.log("couldn't parse token in foreach. weird:", token);
-              }
-            });
-          }
-          var handler = this.handlers[cmd] || this.handlers['default'];
-          // don't save if saw a comment
-          if (!args.isComment) {
-            this.lastArgs = args;
-            //console.log("just saved lastArgs for next use:", this.lastArgs);
-          } else {
-            //console.log("this was a comment, so didn't save lastArgs");
-          }
-          //console.log("calling handler: cmd:", cmd, "args:", args, "info:", info);
-          if (handler) {
-            // scan for feedrate
-            if (args.text.match(/F([\d.]+)/i)) {
-              // we have a new feedrate
-              var feedrate = parseFloat(RegExp.$1);
-              args.feedrate = feedrate;
-              this.lastFeedrate = feedrate;
-            } else {
-              // use feedrate from prior lines
-              args.feedrate = this.lastFeedrate;
-            }
-
-            if (args.text.match(/S([\d.]+)/i)) {
-              // we have a new S-Value
-              var svalue = parseFloat(RegExp.$1);
-              args.svalue = svalue;
-              this.lastsvalue = svalue;
-            } else {
-              // use feedrate from prior lines
-              args.svalue = this.lastsvalue;
-            }
-
-            if (args.text.match(/T([\d.]+)/i)) {
-              console.log("New Tool: ", args.text)
-              // we have a new S-Value
-              var tool = parseFloat(RegExp.$1);
-              args.tool = tool;
-              this.lasttool = tool;
-            } else {
-              // use tool from prior lines
-              args.tool = this.lasttool;
-            }
-            //console.log("about to call handler. args:", args, "info:", info, "this:", this);
-            return handler(args, info, this);
-          } else {
-            console.error("No handler for gcode command!!!");
-          }
-
+          return this.parseTokens(tokens, text, origtext, info);
         }
       } else {
         // it was a comment or the line was empty
@@ -199,9 +315,12 @@ GCodeParser = function(handlers, modecmdhandlers) {
       var lines = gcode.split(/\r{0,1}\n/);
       // var lines = gcode
 
+      // C13: ~50 progress messages per file (was one per 100 lines: 2700+
+      // for a 270k-line raster, each one redrawing the tab label)
+      var progressEvery = Math.max(100, Math.floor(lines.length / 50));
       for (var i = 0; i < lines.length; i++) {
 
-        if (i % 100 === 0) {
+        if (i % progressEvery === 0) {
           var progress = ((i / lines.length) * 100).toFixed(0)
           self.postMessage({
             progress: progress,
@@ -221,6 +340,9 @@ GCodeParser = function(handlers, modecmdhandlers) {
   colorG2 = 0x0000cc,
   createObjectFromGCode = function(gcode) {
     // console.log(gcode)
+
+    laserReset(); // C13
+    pointsReset();
 
     // Reset Starting Point
     lastLine = {
@@ -275,7 +397,6 @@ GCodeParser = function(handlers, modecmdhandlers) {
     // its own userData info
     // G2/G3 moves are their own child of lots of lines so
     // that even the simulator can follow along better
-    var linePoints = [];
     var totalDist = 0;
 
     this.drawArc = function(aX, aY, aZ, endaZ, aRadius, aStartAngle, aEndAngle, aClockwise, plane) {
@@ -606,14 +727,8 @@ GCodeParser = function(handlers, modecmdhandlers) {
             timeMins: timeMinutes,
             timeMinsSum: this.totalTime,
           }
-          linePoints.push({
-            src: 607,
-            x: threeObjArc.userData.points[i].x,
-            y: threeObjArc.userData.points[i].y,
-            z: threeObjArc.userData.points[i].z,
-            g: 2,
-            timeMins: p2sub.timeMins
-          });
+          pushPoint(threeObjArc.userData.points[i].x, threeObjArc.userData.points[i].y, threeObjArc.userData.points[i].z,
+            2, p2sub.timeMins, false, laserPowerFor(2));
         }
 
       }
@@ -646,10 +761,12 @@ GCodeParser = function(handlers, modecmdhandlers) {
         dist = tad2;
 
       } else {
-        // just do straight line calc
-        var a = new THREE.Vector3(p1.x, p1.y, p1.z);
-        var b = new THREE.Vector3(p2.x, p2.y, p2.z);
-        dist = a.distanceTo(b);
+        // just do straight line calc - C13: Vector3.distanceTo's own formula
+        // (this - v, squared, summed), without two new objects per move
+        var ddx = p1.x - p2.x;
+        var ddy = p1.y - p2.y;
+        var ddz = p1.z - p2.z;
+        dist = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
       }
 
       if (dist > 0) {
@@ -702,14 +819,7 @@ GCodeParser = function(handlers, modecmdhandlers) {
         }
         // console.log(timeMinutes);
 
-        linePoints.push({
-          timeMins: timeMinutes,
-          src: 628,
-          x: p2.x,
-          y: p2.y,
-          z: p2.z,
-          g: g
-        });
+        pushPoint(p2.x, p2.y, p2.z, g, timeMinutes, false, laserPowerFor(g));
       }
 
     }
@@ -749,14 +859,7 @@ GCodeParser = function(handlers, modecmdhandlers) {
       } else {
         g = -1
       }
-      linePoints.push({
-        src: 742,
-        x: lastLine.x,
-        y: lastLine.y,
-        z: lastLine.z,
-        g: g,
-        fake: true
-      });
+      pushPoint(lastLine.x, lastLine.y, lastLine.z, g, 0, true, 0);
     }
 
     var cofg = this;
@@ -1015,13 +1118,17 @@ GCodeParser = function(handlers, modecmdhandlers) {
     // console.log("GCODE LENGTH " + gcode.length)
 
     parser.parse(gcode);
-    var data = {
-      linePoints: linePoints,
-      //lines: lines,
-      inch: false,
-      totalDist: this.totalDist,
-      totalTime: this.totalTime,
-    }
+    var data = packPoints(); // C13: was { linePoints: [ {x, y, z, g, timeMins, fake}, ... ] } as JSON
+    data.inch = false;
+    data.totalDist = this.totalDist;
+    data.totalTime = this.totalTime;
+    data.laser = {
+      anyOn: laserState.anyOn, // M3 or M4 somewhere
+      m4: laserState.m4,
+      motionS: laserState.motionS, // G1/G2/G3 lines carrying an S word
+      distinctS: laserState.nDistinct, // distinct S values on them (counted up to 64)
+      maxPower: laserState.maxS, // the highest S actually burning (laser on, G1/G2/G3)
+    };
 
     if (!isUnitsMm) {
       data.inch = true;

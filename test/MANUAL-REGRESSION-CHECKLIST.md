@@ -473,3 +473,20 @@ ada, dengan controller Grbl/FluidNC biasa. (Token `ES` di NEWOPT = E-stop, BUKAN
 - [ ] **Sambung ulang / ganti controller**: putus lalu sambung ke grblHAL yang sama membaca ulang sekali; pindah
       ke firmware lain tidak membawa nama setting dari controller sebelumnya.
 - [ ] **Halaman Jog HP** terbuka bersamaan: tidak ada `$ES` ganda (hanya app desktop yang meminta).
+
+## C13 — Preview laser di 3D View (2.1.0, hanya tampilan)
+
+- [ ] **File raster LightBurn asli** (Image/Grayscale, 50k+ baris): Buka G-CODE → 3D View menampilkan gambar
+      bergradasi (terang = S kecil, gelap = S besar), gerak G0 dan S0 tidak tergambar, legenda "Daya S 0 … maks"
+      di kanan atas, tombol **Preview Laser** menyala oranye. Bandingkan dengan preview LightBurn: bentuk sama.
+- [ ] **Klik Preview Laser** → tampilan biasa (G0 hijau / G1 merah); klik lagi → preview laser. Pilihan tetap
+      setelah file lain dibuka / app dibuka ulang.
+- [ ] **File router** (M3 S12000, tanpa S di baris G1): tombol Preview Laser TIDAK muncul, tampilan seperti 2.0.1.
+- [ ] **$32=1** (mode Laser) + file vektor laser dengan S tetap: tombol muncul, garis potong tergambar, travel tidak.
+- [ ] **Mode Gelap**: warna preview ikut berganti (redup → terang), legenda terbaca.
+- [ ] **Jalur kirim tidak berubah**: jalankan file raster pendek di mesin (atau dengan laser dimatikan/daya
+      rendah) - baris yang terkirim di serial.log sama persis dengan isi file; estimasi waktu, Simulasi, dan
+      "Mulai dari Baris" tetap bekerja.
+- [ ] **Waktu load** (catat): file ~55k baris dan ~270k baris dari Buka G-CODE sampai preview tampil.
+      Ukuran di PC dev (28 Nov, median 3×): 55k 447 → 284 ms, 276k 2138 → 1320 ms; FPS tetap ~14 (dibatasi loop
+      render app).

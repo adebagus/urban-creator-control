@@ -663,7 +663,7 @@ function resetView(object) {
       viewExtents(helper);
     }
   } else {
-    if (object.userData.linePoints.length > 1) {
+    if (object.userData.pointCount > 1) { // C13: the count, without building the simulation list
       viewExtents(object);
     }
   }

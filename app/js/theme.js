@@ -6,6 +6,8 @@ let ThemeData = {
       SPRITE_OPACITY: 0.6,
       SKY_TOP_COLOR: 0x0077ff,
       SKY_BOTTOM_COLOR: 0xffffff,
+      LASER_LOW: 0xe3cfa8, // C13 laser preview: lowest S (light burn)
+      LASER_HIGH: 0x2a1404, // highest S (dark burn)
       HEMI_LIGHT_COLOR: {
         'H': 0.6,
         'S': 1.0,
@@ -51,6 +53,8 @@ let ThemeData = {
       SPRITE_OPACITY: 0.8,
       SKY_TOP_COLOR: 0x333333,
       SKY_BOTTOM_COLOR: 0x222222,
+      LASER_LOW: 0x5c4a33, // C13 laser preview on a dark background: low S dim
+      LASER_HIGH: 0xffd98a, // high S bright
       HEMI_LIGHT_COLOR: {
         'H': 0.6,
         'S': 0.0,
@@ -198,6 +202,7 @@ let ThemeData = {
         scene.remove(scene.children[0])
       }
       drawWorkspace(xmin, sizexmax, ymin, sizeymax);
+      if (typeof laserPreviewRecolor === 'function') laserPreviewRecolor(); // C13: the laser preview in this theme's colours
       clearSceneFlag = true;
       pauseAnimation = false;
       if (themeId == "dark") {
