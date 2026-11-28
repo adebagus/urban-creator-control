@@ -759,6 +759,9 @@ var status = {
     queue: 0,
     blocked: false,
     paused: false,
+    // C14: grblHAL stopped at an M6 (state "Tool"): the job's next lines are
+    // held until the operator continues - see send1Q / releaseToolChangeHold
+    toolChangeHold: false,
     controllerBuffer: 0, // Seems like you are tracking available buffer?  Maybe nice to have in frontend?
     interfaces: {
       type: "",
@@ -2745,6 +2748,7 @@ function resetSenderState(reason) {
   sentBuffer.length = 0;
   sentBufferInternal.length = 0;
   status.comms.paused = false;
+  status.comms.toolChangeHold = false; // C14
   alarmPendingAnswers = 0; // they were in sentBuffer
   clearTimeout(alarmAnswerTimer);
   alarmAnswerTimer = null;
@@ -2950,8 +2954,37 @@ function queueOperatorLine(line) {
     rejectCommand(line, why);
     return false;
   }
+  if (status.comms.toolChangeHold) {
+    return sendOperatorLineNow(line); // C14: a jog during a grblHAL tool change
+  }
   addQToEnd(line);
   return true;
+}
+
+// C14: during a grblHAL tool change the job's next lines are held in the
+// queue, so an operator line (jog, $ command) is written straight away - as
+// the controller expects in "Tool" - and paired like any other: in
+// sentBuffer, its "ok" in order. Not in gcodeQueue: job progress and the
+// recovery record count queue lines, not answers.
+function sendOperatorLineNow(line) {
+  if (!portIsOpen()) {
+    onPortLost('port tidak terbuka lagi');
+    return false;
+  }
+  if (line.length >= BufferSpace('grbl')) {
+    rejectCommand(line, serverText.text('reject.bufferFull'));
+    return false;
+  }
+  sentBuffer.push(line);
+  sentBufferInternal.push(false);
+  machineSend(line + '\n', false);
+  return true;
+}
+
+function releaseToolChangeHold() {
+  status.comms.toolChangeHold = false;
+  debug_log('Tool change done - job continues');
+  send1Q();
 }
 
 // A console/UI line that is really a realtime command (?, !, ~, ctrl-x, and
@@ -3380,6 +3413,20 @@ function parseFeedback(data) {
   var state = data.substring(1, stateEnd === -1 ? data.length : stateEnd);
   status.comms.runStatus = state
   alarmActive = state.indexOf('Alarm') === 0; // the controller's own word on it
+  if (status.comms.toolChangeHold) {
+    // C14: in "Tool" the operator changes the tool (and may jog); it ends with
+    // Lanjutkan Job (unpause) or the machine's own cycle start button (the
+    // board leaves Tool). M6 ignored by the board ($341=4, same tool): it never
+    // enters Tool - Idle twice with the M6 answered releases the hold.
+    var hold = status.comms.toolChangeHold;
+    if (state === 'Tool') {
+      hold.sawTool = true;
+      hold.idle = 0;
+    } else if (sentBuffer.length === 0 && (state === 'Idle' || (hold.sawTool && state.indexOf('Run') === 0))) {
+      hold.idle++;
+      if (hold.sawTool || hold.idle >= 2) releaseToolChangeHold();
+    }
+  }
   if (!alarmActive) {
     status.machine.estopLatched = false; // out of Alarm: $X / $H succeeded
   }
@@ -3850,7 +3897,7 @@ function send1Q() {
   if (status.comms.connectionStatus > 0) {
     switch (status.machine.firmware.type) {
       case 'grbl':
-        if ((gcodeQueue.length - queuePointer) > 0 && !status.comms.blocked && !status.comms.paused) {
+        if ((gcodeQueue.length - queuePointer) > 0 && !status.comms.blocked && !status.comms.paused && !status.comms.toolChangeHold) {
           if (!portIsOpen()) {
             // the line would be "sent" into nothing and never answered
             onPortLost('port tidak terbuka lagi');
@@ -3865,6 +3912,14 @@ function send1Q() {
             sentBuffer.push(gcode);
             sentBufferInternal.push(internalQ.has(queuePointer - 1));
             machineSend(gcode + '\n', false);
+            // C14: grblHAL suspends its input at an M6 and runs what arrives
+            // next while in "Tool" (jogs for the tool change) - so nothing of
+            // the job may follow the M6 until the operator continues
+            // (ioSender does the same). Comments stripped; M60/M61 are not M6.
+            if (status.machine.firmware.platform === 'grblHAL' && /M0*6(?![\d.])/i.test(String(gcode).replace(/\([^)]*\)|;.*$/g, ''))) {
+              status.comms.toolChangeHold = { sawTool: false, idle: 0 };
+              debug_log('M6 sent - job held until the tool change is done');
+            }
             // debug_log('Sent: ' + gcode + ' Q: ' + (gcodeQueue.length - queuePointer) + ' Bspace: ' + (spaceLeft - gcode.length - 1));
           } else {
             status.comms.blocked = true;
@@ -4401,6 +4456,7 @@ function unpause() {
         debug_log('Sent: ~');
         break;
     }
+    status.comms.toolChangeHold = false; // C14: cycle start ends a grblHAL tool change - the job goes on
     status.comms.paused = false;
     status.comms.blocked = false;
     setTimeout(function() {

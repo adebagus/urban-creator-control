@@ -19,10 +19,10 @@ Audit 28 Nov 2026 (2.1.0). Rujukan protokol: sumber grblHAL core (`alarms.c`, `e
 | Watchdog homing | grblHAL tetap menjawab `?` selama homing (`Home`) | watchdog 3 detik diperpanjang hanya saat `$H`; jawaban grblHAL memperbarui jendelanya | tidak diubah (aman) |
 | Status `Tool` (M6) | controller menunggu Cycle Start dari sender | tidak dianggap sibuk (tutup app tanpa konfirmasi) | **diperbaiki**: `Tool` = sibuk |
 
-## Usulan (belum dikerjakan — perlu keputusan)
+## Usulan yang disetujui (28 Nov) dan sudah dikerjakan
 
-1. **Ganti tool M6 di grblHAL.** Dengan `$341=0` grblHAL berhenti di status `Tool` dan menunggu *Cycle Start* dari sender. Di app sekarang konsol terkunci selama job dan tombol *Lanjutkan Job* hanya aktif saat jeda, jadi job hanya bisa dilanjutkan dengan tombol fisik Cycle Start di mesin. Usul: saat status `Tool`, tampilkan kartu "Ganti tool T#: pasang tool, lalu Lanjutkan" dan aktifkan *Lanjutkan Job* (mengirim `~`), plus izinkan jog untuk mendekati posisi ganti tool (grblHAL mengizinkan jog di status `Tool`). Menyentuh kontrol job — dikerjakan setelah disetujui dan diuji di UC-200.
-2. **`Pn:O` (probe terlepas)**: bisa ditampilkan sebagai chip PROBE abu-abu bergaris "terlepas" agar operator tahu kabel probe belum terpasang sebelum Probe Z Zero (C5).
+1. **Ganti tool M6 di grblHAL.** Pada M6 grblHAL menangguhkan input dan masuk status `Tool`; yang datang sesudahnya dijalankan dalam status itu (untuk jog). Karena itu sender kini **menahan sisa job setelah baris M6** (hanya grblHAL; Mythos/GRBL tidak berubah) sampai: *Lanjutkan Job* (`~`), tombol Cycle Start mesin (board keluar dari `Tool`), atau — bila M6 diabaikan board — dua laporan Idle setelah M6 dijawab. Selama status `Tool`: kartu "Ganti tool (M6)", jog aktif (dikirim langsung, tidak di belakang job; progres job dan catatan pemulihan tidak terpengaruh), *Lanjutkan Job* aktif. Reset/Hentikan/alarm mengakhiri tahanan.
+2. **`Pn:O` (kabel probe tidak terpasang)**: chip PROBE bergaris putus-putus dengan tooltip "Kabel probe tidak terpasang".
 
 ## GRBL 1.1 Arduino
 

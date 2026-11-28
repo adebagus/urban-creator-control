@@ -955,6 +955,10 @@ function initSocket() {
     if (typeof applyPinIndicators === 'function') {
       applyPinIndicators(status);
     }
+    // C14: grblHAL M6 - the "Ganti tool" card (tool-change-card.js)
+    if (typeof toolChangeCardUpdate === 'function') {
+      toolChangeCardUpdate(status);
+    }
 
 
     laststatus = status;

@@ -343,5 +343,11 @@
     "fullscreenAsk": "Tampilkan Jog dalam mode layar penuh?",
     "yes": "Ya",
     "cancel": "Batal"
+  },
+  "toolChange": {
+    "title": "Ganti tool (M6)",
+    "body": "<p>Mesin berhenti untuk ganti tool.</p><ol><li>Pastikan spindle berhenti, lalu ganti tool.</li><li>Bila perlu, jog ke posisi yang nyaman dan set ulang tinggi Z (panjang tool).</li><li>Klik <b>Lanjutkan Job</b> - job berlanjut dari baris setelah M6.</li></ol>",
+    "resume": "Lanjutkan Job",
+    "close": "Tutup"
   }
 }

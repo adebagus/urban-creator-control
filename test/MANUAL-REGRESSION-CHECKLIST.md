@@ -509,8 +509,14 @@ Siapkan: UC-200 dengan limit X/Y/Z, probe + plat, tombol E-stop; UC-100 (Mythos)
       `Alarm:10` tetap dianggap Alarm (tombol job terkunci, Buka Kunci tersedia).
 - [ ] **Homing** `$H` (sumbu dengan jarak terjauh): tidak ada "koneksi terputus" selama homing; status "Home" tampil.
 - [ ] **Job pendek**: Jalankan, Jeda, Lanjutkan, Hentikan; serial.log sama dengan file.
-- [ ] **M6 dalam job** (`$341=0`): catat perilakunya (status `Tool`; job menunggu Cycle Start). Coba tutup app saat
-      status `Tool` → muncul konfirmasi. Lihat usulan 1 di `docs/c14-grblhal-audit.md`.
+- [ ] **M6 dalam job** (`$341=0`, file 2 tool): saat M6 status `Tool`, kartu **"Ganti tool (M6)"** muncul; baris
+      setelah M6 TIDAK terkirim (serial.log berhenti di M6). **Jog** X/Y/Z bekerja (dikirim langsung); tombol
+      **Lanjutkan Job** aktif, Jeda tersembunyi; konsol tetap terkunci. Klik Lanjutkan Job (atau Lanjutkan di kartu)
+      → `~` terkirim, kartu tertutup, job lanjut dari baris setelah M6. Ulangi dengan tombol Cycle Start fisik di
+      mesin → job juga lanjut. Tutup app saat status `Tool` → muncul konfirmasi.
+- [ ] **M6 diabaikan** (`$341=4`): job tidak berhenti lebih dari ±0,5 detik di M6, tidak ada kartu.
+- [ ] **Kabel probe dilepas** (bila board melaporkan `Pn:O`): chip PROBE bergaris putus-putus, tooltip
+      "Kabel probe tidak terpasang"; pasang lagi → kembali abu-abu biasa.
 - [ ] **Ganti board tanpa restart**: Putuskan UC-200, sambung UC-100 → grup ATC/TLS/TCZ muncul, chip E-STOP mengikuti
       `Pn:R`, bantuan Mythos tampil. Kembali ke UC-200 → grup hilang lagi.
 - [ ] **GRBL 1.1 Arduino** (bila ada): banner `Grbl 1.1h` → ATC/TLS/TCZ tersembunyi, chip terakhir "RESET".

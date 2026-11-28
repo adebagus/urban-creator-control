@@ -30,7 +30,10 @@ function pinIndicatorStates(st) {
   if (m.has4thAxis || y2) {
     list.push({ pin: 'A', label: y2 ? 'Y2' : 'A', title: (y2 ? 'Limit Y2, auto-square' : 'Limit A') + ' (Pn:A)', state: has('A') ? 'on' : 'off' });
   }
-  list.push({ pin: 'P', label: 'PROBE', title: 'Probe (Pn:P)', state: has('P') ? 'probe' : 'off' });
+  // C14: grblHAL Pn:O - the probe input reads "disconnected" (its cable/clip is not plugged in)
+  list.push(has('O') ?
+    { pin: 'O', label: 'PROBE', title: 'Kabel probe tidak terpasang (Pn:O)', state: 'nocable' } :
+    { pin: 'P', label: 'PROBE', title: 'Probe (Pn:P)', state: has('P') ? 'probe' : 'off' });
   var pin = hal ? 'E' : 'R';
   var named = mythos || hal;
   var r = { pin: pin, label: named ? 'E-STOP' : 'RESET', title: (named ? 'E-stop' : 'Reset') + ' (Pn:' + pin + ')', state: has(pin) ? 'on' : 'off' };

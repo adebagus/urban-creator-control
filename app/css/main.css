@@ -742,6 +742,13 @@ select {
   background: #ce352c;
   color: #fff;
 }
+/* C14: grblHAL Pn:O - probe cable not plugged in */
+.pin-ind.pin-nocable {
+  background: transparent !important;
+  border: 1px dashed #9aa1a9 !important;
+  color: #8a8f96 !important;
+}
+
 .pin-ind.pin-probe {
   background: #ffc107;
   color: #222;

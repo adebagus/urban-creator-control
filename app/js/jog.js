@@ -476,7 +476,7 @@ $(document).ready(function() {
       }
     }
     if (allowContinuousJog) { // startJog();
-      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0") {
+      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0" || laststatus.comms.runStatus == "Tool") {
         var direction = "X-";
         var distance = 1000;
 
@@ -527,7 +527,7 @@ $(document).ready(function() {
       }
     }
     if (allowContinuousJog) { // startJog();
-      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0") {
+      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0" || laststatus.comms.runStatus == "Tool") {
         var direction = "X";
         var distance = 1000;
         if (hasSoftLimits) {
@@ -576,7 +576,7 @@ $(document).ready(function() {
       }
     }
     if (allowContinuousJog) { // startJog();
-      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0") {
+      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0" || laststatus.comms.runStatus == "Tool") {
         var direction = "Y-";
         var distance = 1000;
 
@@ -626,7 +626,7 @@ $(document).ready(function() {
       }
     }
     if (allowContinuousJog) { // startJog();
-      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0") {
+      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0" || laststatus.comms.runStatus == "Tool") {
         var direction = "Y";
         var distance = 1000;
 
@@ -676,7 +676,7 @@ $(document).ready(function() {
       }
     }
     if (allowContinuousJog) { // startJog();
-      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0") {
+      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0" || laststatus.comms.runStatus == "Tool") {
         var direction = "Z-";
         var distance = 1000;
 
@@ -726,7 +726,7 @@ $(document).ready(function() {
       }
     }
     if (allowContinuousJog) { // startJog();
-      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0") {
+      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0" || laststatus.comms.runStatus == "Tool") {
         var direction = "Z";
         var distance = 1000;
 
@@ -789,7 +789,7 @@ $(document).ready(function() {
       }
     }
     if (allowContinuousJog) { // startJog();
-      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0") {
+      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0" || laststatus.comms.runStatus == "Tool") {
         var direction = "A-";
         var distance = 1000;
 
@@ -843,7 +843,7 @@ $(document).ready(function() {
       }
     }
     if (allowContinuousJog) { // startJog();
-      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0") {
+      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0" || laststatus.comms.runStatus == "Tool") {
         var direction = "A";
         var distance = 1000;
 
@@ -979,7 +979,7 @@ function bindDiagonalJog(selector, xSign, ySign) {
     }
     ev.preventDefault();
     if (allowContinuousJog) {
-      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0") {
+      if (!waitingForStatus && laststatus.comms.runStatus == "Idle" || laststatus.comms.runStatus == "Door:0" || laststatus.comms.runStatus == "Tool") {
         var xDist = calcContinuousJogDistance('X', xSign);
         var yDist = calcContinuousJogDistance('Y', ySign);
         if (xDist < 1 || yDist < 1) {

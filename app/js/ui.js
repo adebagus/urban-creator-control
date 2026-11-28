@@ -232,8 +232,14 @@ function setControlBar(val, status) {
       $('#runBtn').hide().attr('disabled', true);
     }
     $('#chkSizeGroup').show(); $('#chkSize').attr('disabled', true);
-    $('#resumeBtn').hide().attr('disabled', true);
-    $('#pauseBtn').show().attr('disabled', false);
+    if (status && status.comms && status.comms.runStatus === 'Tool') {
+      // C14: grblHAL waits at an M6 for a cycle start - Lanjutkan Job sends it
+      $('#resumeBtn').show().attr('disabled', false);
+      $('#pauseBtn').hide().attr('disabled', true);
+    } else {
+      $('#resumeBtn').hide().attr('disabled', true);
+      $('#pauseBtn').show().attr('disabled', false);
+    }
     $('#stopBtn').show().attr('disabled', false);
     $('#toolBtn').show().attr('disabled', false);
     $('#toolBtn2').show().attr('disabled', false);
@@ -351,7 +357,8 @@ function setJogPanel(val, status) {
       editor.resize()
     }
     // $("#jogcontrols").slideDown(20);
-    $('.jogbtn').attr('disabled', true);
+    // C14: grblHAL stopped at an M6 ("Tool") lets the operator jog to change the tool
+    $('.jogbtn').attr('disabled', !(status && status.comms && status.comms.runStatus === 'Tool'));
 
   } else if (val == 4) { // Paused
     // Show panel and resize editor

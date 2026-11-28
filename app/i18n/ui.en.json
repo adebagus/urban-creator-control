@@ -343,5 +343,11 @@
     "fullscreenAsk": "Would you like to view Jog in Fullscreen mode?",
     "yes": "Yes",
     "cancel": "Cancel"
+  },
+  "toolChange": {
+    "title": "Tool change (M6)",
+    "body": "<p>The machine stopped for a tool change.</p><ol><li>Make sure the spindle has stopped, then change the tool.</li><li>If needed, jog to a convenient position and set Z (tool length) again.</li><li>Click <b>Resume Job</b> - the job continues after the M6.</li></ol>",
+    "resume": "Resume Job",
+    "close": "Close"
   }
 }

@@ -219,3 +219,146 @@ test('Grbl Settings help on grblHAL: the Indonesian help of the standard $0-$133
     assert.ok(ctx.settingsHelpFor(k, data, false), k + ' help on grblHAL / GRBL');
   }
 });
+
+// ---------- grblHAL M6: the job held while the board is in "Tool" ----------
+
+const JOB = ['G21', 'G90', 'G1 X1 F500', 'M6 T2 (change to 3 mm)', 'G1 X2', 'G1 X3', 'M2'].join('\n');
+const sentLines = (sim) => sim.wire.join('').split('\n').filter((l) => l.length > 1 || /^[A-Z]/.test(l));
+// answer every line the board has, until nothing new goes out (or a hold stops it)
+function pump(sim) {
+  for (let i = 0; i < 50; i++) {
+    const before = sim.wire.length;
+    sim.grbl.answer();
+    if (sim.wire.length === before) break;
+  }
+}
+function halJob(platform, data) {
+  const sim = createSim();
+  sim.ctx.status.machine.firmware.platform = platform || 'grblHAL';
+  sim.ctx.runJob({ isJob: true, data: data || JOB });
+  pump(sim);
+  return sim;
+}
+
+test('M6 on grblHAL: nothing of the job follows the M6 until the operator continues (Lanjutkan Job = ~)', () => {
+  const sim = halJob();
+  const lines = sentLines(sim);
+  assert.ok(lines.includes('M6 T2 (change to 3 mm)'), lines.join('|'));
+  assert.ok(!lines.includes('G1 X2'), 'held after the M6: ' + lines.join('|'));
+  assert.ok(sim.ctx.status.comms.toolChangeHold);
+  sim.rx(STATUS('Tool'));
+  pump(sim);
+  assert.ok(!sentLines(sim).includes('G1 X2'), 'still held in Tool');
+  // Lanjutkan Job
+  sim.ctx.unpause();
+  sim.advance(250);
+  pump(sim);
+  assert.ok(sim.wire.includes('~'), 'cycle start sent');
+  assert.ok(sentLines(sim).includes('G1 X2') && sentLines(sim).includes('G1 X3'), 'the job goes on');
+  assert.equal(sim.ctx.status.comms.toolChangeHold, false);
+});
+
+test('M6 on grblHAL: a jog in Tool is written at once (not behind the held job) and its ok pairs with it', () => {
+  const sim = halJob();
+  sim.rx(STATUS('Tool'));
+  const qp = sim.ctx.queuePointer;
+  sim.handlers.jog('X,5,1000');
+  const lines = sentLines(sim);
+  assert.equal(lines[lines.length - 1], '$J=G91G21X5F1000');
+  assert.ok(!lines.includes('G1 X2'));
+  assert.deepEqual([...sim.ctx.sentBuffer], ['$J=G91G21X5F1000']);
+  sim.grbl.answer();
+  assert.deepEqual([...sim.ctx.sentBuffer], []);
+  assert.ok(!sim.log.some((l) => /Ditolak|Ditunda/.test(l.response)), JSON.stringify(sim.log));
+  // job progress untouched: the queue still points at the line after the M6
+  assert.equal(sim.ctx.queuePointer, qp);
+  assert.ok(!sentLines(sim).includes('G1 X2'));
+});
+
+test('M6 on grblHAL: the machine\'s own cycle start (it leaves Tool) also lets the job go on', () => {
+  const sim = halJob();
+  sim.rx(STATUS('Tool'));
+  sim.rx(STATUS('Idle'));
+  assert.equal(sim.ctx.status.comms.toolChangeHold, false);
+  pump(sim);
+  assert.ok(sentLines(sim).includes('G1 X2'));
+});
+
+test('M6 ignored by the board (never Tool): released after two Idle reports with the M6 answered', () => {
+  const sim = createSim();
+  sim.ctx.status.machine.firmware.platform = 'grblHAL';
+  sim.ctx.runJob({ isJob: true, data: JOB });
+  for (let i = 0; i < 50 && !sim.ctx.status.comms.toolChangeHold; i++) sim.grbl.answer();
+  assert.ok(sim.ctx.status.comms.toolChangeHold);
+  // while the M6 is unanswered an Idle report does not count
+  sim.ctx.sentBuffer.push('M6 T2 (change to 3 mm)');
+  sim.rx(STATUS('Idle'));
+  assert.equal(sim.ctx.status.comms.toolChangeHold.idle, 0, 'not before its ok');
+  sim.ctx.sentBuffer.length = 0; // answered
+  sim.rx(STATUS('Idle'));
+  assert.ok(sim.ctx.status.comms.toolChangeHold, 'one Idle is not enough (it may be about to enter Tool)');
+  sim.rx(STATUS('Idle'));
+  assert.equal(sim.ctx.status.comms.toolChangeHold, false);
+  pump(sim);
+  assert.ok(sentLines(sim).includes('G1 X2'));
+});
+
+test('M6 on Mythos / Arduino GRBL: no hold (their tool change is not grblHAL\'s); M60/M61 never hold', () => {
+  const g = halJob('gnea');
+  assert.ok(!g.ctx.status.comms.toolChangeHold);
+  assert.ok(sentLines(g).includes('G1 X2'));
+  const sim = halJob('grblHAL', ['G1 X1 F500', 'M61 Q2', 'M60', 'G1 X2'].join('\n'));
+  assert.ok(!sim.ctx.status.comms.toolChangeHold);
+  assert.ok(sentLines(sim).includes('G1 X2'));
+});
+
+test('M6 hold ends with a reset / stop / alarm (sender state reset)', () => {
+  const sim = halJob();
+  assert.ok(sim.ctx.status.comms.toolChangeHold);
+  sim.ctx.resetSenderState('stopped');
+  assert.equal(sim.ctx.status.comms.toolChangeHold, false);
+});
+
+test('Pn:O (grblHAL: probe cable not plugged in): the PROBE chip shows it, dashed, with a tooltip', () => {
+  const { ctx } = load();
+  const probe = (inputs) => ctx.pinIndicatorStates(st(HAL, inputs)).find((p) => p.label === 'PROBE');
+  assert.equal(probe(['O']).state, 'nocable');
+  assert.equal(probe(['O']).title, 'Kabel probe tidak terpasang (Pn:O)');
+  assert.equal(probe(['P']).state, 'probe');
+  assert.equal(probe([]).state, 'off');
+  assert.match(read('app/css/main.css'), /\.pin-ind\.pin-nocable \{[^}]*border: 1px dashed/);
+});
+
+test('window in "Tool": Lanjutkan Job enabled (pause hidden), jog allowed; the tool change card opens once and closes when it ends', () => {
+  const ui = read('app/js/ui.js');
+  assert.match(ui, /status\.comms\.runStatus === 'Tool'\) \{\s*\/\/ C14[^\n]*\n\s*\$\('#resumeBtn'\)\.show\(\)\.attr\('disabled', false\);\s*\$\('#pauseBtn'\)\.hide\(\)/);
+  assert.match(ui, /\$\('\.jogbtn'\)\.attr\('disabled', !\(status && status\.comms && status\.comms\.runStatus === 'Tool'\)\);/);
+  assert.equal((read('app/js/jog.js').match(/laststatus\.comms\.runStatus == "Tool"/g) || []).length, 9, 'every jog handler');
+  // the card
+  const dialogs = [];
+  const closed = [];
+  const ctx = {
+    t: require('./helpers/i18n-t').i18nT(),
+    Metro: { dialog: { create: (o) => { dialogs.push(o); }, close: (el) => closed.push(el) } },
+    $: () => ({ each: (fn) => fn.call('card') }),
+    socket: { emit: (e) => dialogs.push('emit:' + e) },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(read('app/js/tool-change-card.js'), ctx);
+  const s = (rs) => ({ comms: { runStatus: rs } });
+  ctx.toolChangeCardUpdate(s('Run'));
+  ctx.toolChangeCardUpdate(s('Tool'));
+  ctx.toolChangeCardUpdate(s('Tool'));
+  assert.equal(dialogs.length, 1, 'once per entry');
+  assert.match(dialogs[0].title, /Ganti tool \(M6\)/);
+  assert.match(dialogs[0].content, /Lanjutkan Job/);
+  dialogs[0].actions[0].onclick();
+  assert.equal(dialogs[1], 'emit:resume');
+  ctx.toolChangeCardUpdate(s('Run'));
+  assert.deepEqual(closed.map(String), ['card']);
+  ctx.toolChangeCardUpdate(s('Tool'));
+  assert.equal(dialogs.filter((d) => typeof d === 'object').length, 2, 'the next M6 opens it again');
+  const en = JSON.parse(read('app/i18n/ui.en.json')).toolChange;
+  assert.ok(en.title && en.body && en.resume && en.close);
+  assert.match(read('app/index.html'), /<script type="text\/javascript" src="js\/tool-change-card\.js"><\/script>/);
+});

@@ -57,7 +57,8 @@
     "resetPending": "belum siap: handshake/reset belum selesai - tunggu sebentar, atau kirim $I",
     "paused": "job sedang jeda — Lanjutkan Job atau Hentikan Job dulu",
     "alarmAnswers": "menunggu jawaban baris yang terkirim sebelum ALARM (maks {s} detik) - coba lagi sebentar",
-    "alarm": "Mesin ALARM — kirim $X/$H dulu"
+    "alarm": "Mesin ALARM — kirim $X/$H dulu",
+    "bufferFull": "buffer controller penuh - coba lagi sebentar"
   },
   "pins": {
     "hold": "Urban Creator CONTROL menerima notifikasi FEEDHOLD dari Grbl: mungkin tombol HOLD ditekan (bila terpasang)",

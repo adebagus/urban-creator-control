@@ -70,6 +70,7 @@ const FUNCTIONS = [
   'parseVersionLine', 'parseMythosBuild', 'portIsOpen', 'onPortWriteDone', 'onPortLost', 'statusTick', 'resetWhy', 'operatorLines',
   'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind',
   'isHomingCommand', 'homingInFlight', 'homingTimeoutMs', 'noteControllerSetting', 'watchdogLimitMs',
+  'sendOperatorLineNow', 'releaseToolChangeHold', // C14
 ];
 const SOCKET_HANDLERS = ['runCommand', 'resetMachine', 'clearAlarm', 'jog', 'jogXY', 'jogTo', 'closePort'];
 const VARS = [
