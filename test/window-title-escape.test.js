@@ -3,10 +3,11 @@
 // The title text feeds two different sinks that need OPPOSITE treatment:
 //   - $('#windowtitle').html(...) is an HTML sink (nodeIntegration is on, so an
 //     unescaped file name is code execution) -> must be HTML-escaped with the
-//     app's shared recoveryEscapeHtml() (wizards/resume/resume.js).
+//     windowTitleEscape() (main.js; not resume.js's escaper - the phone jog
+//     page loads main.js without resume.js, see jog-page-deps.test.js).
 //   - document.title is a native API, not HTML -> must stay RAW; escaping it
 //     would show a literal "&lt;" in the OS title bar.
-// The real setWindowTitle() and recoveryEscapeHtml() are run in a vm sandbox.
+// The real setWindowTitle() and windowTitleEscape() are run in a vm sandbox.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,7 +17,6 @@ const vm = require('node:vm');
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8').replace(/\r\n/g, '\n');
 const MAIN = read('app/js/main.js');
-const RESUME = read('app/wizards/resume/resume.js');
 
 function extractFunction(src, name) {
   const start = src.indexOf('function ' + name + '(');
@@ -36,7 +36,7 @@ function run(fileName, opts = {}) {
     document: { set title(t) { out.title = t; }, get title() { return out.title; } },
   };
   vm.createContext(ctx);
-  vm.runInContext(extractFunction(RESUME, 'recoveryEscapeHtml'), ctx);
+  vm.runInContext(extractFunction(MAIN, 'windowTitleEscape'), ctx);
   vm.runInContext(extractFunction(MAIN, 'setWindowTitle'), ctx);
   ctx.setWindowTitle();
   return out;
@@ -84,7 +84,7 @@ test('structural: html() gets the escaped variable and document.title the raw on
   const body = extractFunction(MAIN, 'setWindowTitle');
   assert.match(body, /\$\('#windowtitle'\)\.html\(htmlString\)/);
   assert.match(body, /document\.title = "Urban Creator CONTROL" \+ string\b/);
-  assert.match(body, /recoveryEscapeHtml\(loadedFileName\)/);
-  assert.ok(!/document\.title[^\n]*recoveryEscapeHtml/.test(body), 'document.title must never be escaped');
-  assert.ok(!/htmlString\s*\+=[^\n]*\bloadedFileName\b(?!\))/.test(body.replace(/recoveryEscapeHtml\([^)]*\)/g, '')), 'raw loadedFileName in htmlString');
+  assert.match(body, /windowTitleEscape\(loadedFileName\)/);
+  assert.ok(!/document\.title[^\n]*windowTitleEscape/.test(body), 'document.title must never be escaped');
+  assert.ok(!/htmlString\s*\+=[^\n]*\bloadedFileName\b(?!\))/.test(body.replace(/windowTitleEscape\([^)]*\)/g, '')), 'raw loadedFileName in htmlString');
 });

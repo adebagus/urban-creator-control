@@ -9,6 +9,12 @@ document.addEventListener("contextmenu", function(e) {
   e.preventDefault();
 }, false);
 
+function windowTitleEscape(value) {
+  return String(value).replace(/[&<>"']/g, function(ch) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+  });
+}
+
 function setWindowTitle(status) {
 
   // Two variants of the same text, deliberately kept apart:
@@ -16,27 +22,29 @@ function setWindowTitle(status) {
   //                 escaping it would show literal "&lt;" in the OS title bar)
   //  - htmlString : HTML-escaped dynamic parts, for $().html() (nodeIntegration
   //                 is on, so unescaped file names would be code execution).
-  // recoveryEscapeHtml() is the shared escaper from wizards/resume/resume.js.
+  // windowTitleEscape() is local: the phone jog page loads main.js but not
+  // wizards/resume/resume.js (its recoveryEscapeHtml() threw there and stopped
+  // the whole 'status' handler).
   var string = ""
   var htmlString = ""
 
   if (status) {
     string += " v" + status.driver.version
-    htmlString += " v" + recoveryEscapeHtml(status.driver.version)
+    htmlString += " v" + windowTitleEscape(status.driver.version)
   } else if (laststatus) {
     string += " v" + laststatus.driver.version
-    htmlString += " v" + recoveryEscapeHtml(laststatus.driver.version)
+    htmlString += " v" + windowTitleEscape(laststatus.driver.version)
   }
 
 
   if (loadedFileName.length > 0) {
     string += " / " + loadedFileName
-    htmlString += " / " + recoveryEscapeHtml(loadedFileName)
+    htmlString += " / " + windowTitleEscape(loadedFileName)
   }
 
   if (!nostatusyet && laststatus.comms.interfaces.activePort) {
     string += " / connected to " + laststatus.comms.interfaces.activePort
-    htmlString += " / connected to " + recoveryEscapeHtml(laststatus.comms.interfaces.activePort)
+    htmlString += " / connected to " + windowTitleEscape(laststatus.comms.interfaces.activePort)
   }
 
   $('#windowtitle').html(htmlString)
