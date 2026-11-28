@@ -259,15 +259,12 @@ test('P7: TLS/TCZ toolsetter buttons exist and send the exact custom firmware co
   // instead of a distinct one); text-center keeps the row centered. A
   // green border-top (matching .atc-active's color) was later added as an
   // explicit dividing line on top of that spacing - checked via the tag's
-  // full attribute text (order-agnostic) rather than a fixed class regex.
-  const rowTagOpenMatch = html.match(/<div id="atcTlsTczRow"[^>]*>/);
-  assert.ok(rowTagOpenMatch, '#atcTlsTczRow must exist');
-  const rowTagOpen = rowTagOpenMatch[0];
-  assert.match(rowTagOpen, /class="[^"]*\btext-center\b[^"]*"/, '#atcTlsTczRow must be centered');
+  // after-bench 4: a ribbon group (its own frame and caption)
+  assert.ok(/<div id="atcTlsTczRow"[^>]*>/.test(html), '#atcTlsTczRow must exist');
   // bench 2.1.0: its own tab (Tool) in the right column - nothing else around it
   const rowStart = html.indexOf('<div id="atcTlsTczRow"');
   const nextSectionStart = html.indexOf('</div>', html.indexOf("sendGcode('$TCZ')", rowStart));
-  assert.ok(rowStart > html.indexOf('data-rpane="tool"'), '#atcTlsTczRow is in the Tool tab');
+  assert.ok(rowStart > html.indexOf('id="toolChangeCard"'), '#atcTlsTczRow is in the Ganti Tool group');
 
   const tlsIdx = html.indexOf('onclick="tlsMeasure()"');
   const tczIdx = html.indexOf("sendGcode('$TCZ')");

@@ -518,11 +518,6 @@
     "close": "Tutup",
     "moreFields": "↓ isian lain"
   },
-  "rtab": {
-    "probe": "Probe",
-    "machine": "Mesin",
-    "tool": "Tool"
-  },
   "num": {
     "format": "Angka \"{v}\" tidak dikenali. Pakai satu pemisah desimal - koma atau titik (9,8 atau 9.8) - tanpa pemisah ribuan. Tidak ada yang dikirim."
   }

@@ -17,10 +17,9 @@ const PANEL = read('app/js/probe-panel.js');
 const UI = { id: JSON.parse(read('app/i18n/ui.id.json')), en: JSON.parse(read('app/i18n/ui.en.json')) };
 const look = (o, k) => k.split('.').reduce((a, p) => (a && typeof a === 'object' ? a[p] : undefined), o);
 
-test('C2: the panel is the right column\'s Probe tab (the default), next to the jog column - inline, not a dialog', () => {
+test('C2: the panel fills the right column under the overrides, next to the jog column - inline, not a dialog', () => {
   const colB = HTML.slice(HTML.indexOf('id="c5colB"'), HTML.indexOf('<div class="dialog'));
-  assert.match(HTML, /<button type="button" class="c5rtab active" data-rtab="probe">/);
-  const order = ['id="c5overrides"', 'id="c5rtabs"', 'data-rpane="probe"', 'id="probePanel"', 'id="probeTabs"', 'id="probePanelBody"', 'id="probePanelFoot"'];
+  const order = ['id="c5overrides"', 'id="probePanel"', 'id="probeTabs"', 'id="probePanelBody"', 'id="probePanelFoot"'];
   let last = -1;
   for (const s of order) {
     const i = colB.indexOf(s);
@@ -44,10 +43,7 @@ test('C2: sized to the room left - the zoom from the middle column, then the rig
   assert.match(css, /\.probe-body \{[^}]*overflow-y: auto;/);
   assert.match(css, /#c5colB \{\s*width: 300px;/, 'a fixed-width right column - the form never widens it');
   assert.match(PANEL, /colB\.style\.height = Math\.floor\(Math\.max\(200, room \/ z\)\) \+ 'px';/);
-  // the open tab scrolls inside
-  assert.match(css, /\.c5rpane \{\s*flex: 1 1 auto;\s*min-height: 0;\s*overflow-y: auto;/);
-  // probePanelOpen picks the Probe tab
-  assert.match(PANEL, /if \(typeof c5RightTab === 'function'\) c5RightTab\('probe'\);/);
+  assert.match(css, /\.probe-panel \{\s*display: flex;\s*flex-direction: column;\s*flex: 1 1 auto;/);
 });
 
 test('C3: one way to probe - ribbon button, Wizard menu and DRO items open the panel; the OpenBuilds wizard is gone', () => {

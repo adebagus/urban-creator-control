@@ -180,7 +180,6 @@ function probePanelSelectTab(tab) {
 
 // The ribbon Probe button, the DRO menu, the Wizard menu: show and highlight it
 function probePanelOpen(tab) {
-  if (typeof c5RightTab === 'function') c5RightTab('probe'); // the right column's Probe tab
   if (tab && PROBE_TABS.indexOf(tab) !== -1) probePanelSelectTab(tab);
   if (typeof manualcontrolPanel === 'function' && !$('#manualControlPanel').is(':visible')) $('#controlTab').click();
   var el = document.getElementById('probePanel');

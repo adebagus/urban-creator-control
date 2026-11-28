@@ -8,9 +8,9 @@
 //  - the override sliders show their value above the bar (no floating hint);
 //  - a right-click on a DRO number opens its "..." menu;
 //  - bench 2.1.0 (revision): three columns - the 3D View; DRO then the jog
-//    pad (#c5colA); the overrides and the tabs Probe | Mesin | Tool (#c5colB,
-//    c5RightTab), the right column as high as the work area, its tab scrolling
-//    inside;
+//    pad (#c5colA); the overrides and the Probe panel (#c5colB), the right
+//    column as high as the work area, the panel's fields scrolling inside
+//    (Mode / Mesin / Ganti Tool are ribbon groups - after-bench 4);
 //  - on a wide screen (>= 1600 px) the two control columns are scaled up in
 //    proportion (DRO digits, jog buttons), never wider than 48% of the window;
 //    on a short one (1366 x 768) the middle column is scaled down a little if
@@ -88,7 +88,7 @@ function fitControlColumns() {
   var z = c5ControlZoom({
     winW: window.innerWidth,
     availH: main.clientHeight - 20,
-    naturalH: (document.getElementById('c5colA') || content).offsetHeight + 4, // the middle column decides; the right one follows
+    naturalH: (c5NaturalH = (document.getElementById('c5colA') || content).offsetHeight) + 4, // the middle column decides; the right one follows
     naturalW: content.offsetWidth + 20
   });
   content.style.zoom = z === 1 ? '' : String(z);
@@ -96,25 +96,24 @@ function fitControlColumns() {
   return z;
 }
 
-// The right column's tabs: Probe (default) | Mesin | Tool (GRBL Mythos only)
-var c5RightTabNow = 'probe';
+// The middle column's own height (unzoomed) when the scale was worked out. It
+// changes later too - the A row appears with a 4th axis, the ribbon wraps -
+// so a change of it (not of the scale) lays everything out again: the jog
+// pad never runs off the bottom.
+var c5NaturalH = 0;
 
-function c5RightTab(name) {
-  if (name === 'tool' && !$('#c5rtabTool').is(':visible') && $('#c5rtabTool').length && $('#c5rtabTool').css('display') === 'none') name = 'probe';
-  c5RightTabNow = name;
-  $('#c5rtabs .c5rtab').each(function() {
-    $(this).toggleClass('active', $(this).attr('data-rtab') === name);
-  });
-  $('#c5rpanes .c5rpane').each(function() {
-    $(this).toggle($(this).attr('data-rpane') === name);
-  });
-  if (typeof c5Layout === 'function') c5Layout();
-}
-
-// mythos.js: the Tool tab only for GRBL Mythos
-function c5RightTabAvailable(name, on) {
-  $('#c5rtab' + name.charAt(0).toUpperCase() + name.slice(1)).toggle(!!on);
-  if (!on && c5RightTabNow === name) c5RightTab('probe');
+function c5WatchColumns() {
+  var colA = document.getElementById('c5colA');
+  var content = document.getElementById('jogcontrols');
+  if (!colA || !content || typeof ResizeObserver === 'undefined') return;
+  var timer = null;
+  new ResizeObserver(function() {
+    var z = parseFloat(content.style.zoom) || 1;
+    var nat = Math.round(colA.getBoundingClientRect().height / z);
+    if (Math.abs(nat - c5NaturalH) <= 2) return;
+    clearTimeout(timer);
+    timer = setTimeout(c5Layout, 80);
+  }).observe(colA);
 }
 
 function c5Layout() {
@@ -134,9 +133,6 @@ if (typeof $ === 'function' && typeof document !== 'undefined') {
     if (!document.getElementById('c5main')) return; // the phone jog page
     c5SetPanel(c5PanelWanted(), false);
     // a tab click opens the panel (the tab bar is all that shows when collapsed)
-    $('#c5rtabs').on('click', '.c5rtab', function() {
-      c5RightTab($(this).attr('data-rtab'));
-    });
     $('#controlLogs').on('click', '.tabs-holder a', function() {
       if ($('#c5bottom').hasClass('collapsed')) c5SetPanel(true, true);
     });
@@ -151,6 +147,7 @@ if (typeof $ === 'function' && typeof document !== 'undefined') {
     c5Layout();
     setTimeout(c5Layout, 300); // after Metro built the sliders and tabs
     $(window).on('resize', c5Layout);
+    c5WatchColumns();
   });
 }
 

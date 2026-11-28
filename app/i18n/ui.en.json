@@ -518,11 +518,6 @@
     "close": "Close",
     "moreFields": "↓ more fields"
   },
-  "rtab": {
-    "probe": "Probe",
-    "machine": "Machine",
-    "tool": "Tool"
-  },
   "num": {
     "format": "Number \"{v}\" not understood. Use one decimal separator - comma or point (9,8 or 9.8) - and no thousands separator. Nothing was sent."
   }

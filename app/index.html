@@ -514,6 +514,53 @@
                 <span class="title" data-i18n="ui:control.group">Kontrol</span>
               </div>
 
+              <!-- after-bench 4: Mode / Mesin / Ganti Tool (they were the right column's tabs).
+                   Dimmed while not connected - never hidden, so nothing moves under the
+                   cursor (B9). Ganti Tool: GRBL Mythos only (mythos.js). -->
+              <div class="group ribbon-machine" id="ribbonModeGrp">
+                <button class="ribbon-button" id="routerToggleBtn" onclick="machineModeSelect('router')" title="Router: $32=0, $44=4 (konfirmasi dulu)" data-i18n-title="ui:machine.routerTip">
+                  <span class="icon"><span class="fas fa-toolbox"></span></span>
+                  <span class="caption">Router</span>
+                </button>
+                <button class="ribbon-button" id="laserToggleBtn" onclick="machineModeSelect('laser')" title="Laser: $32=1, $44=0 (konfirmasi dulu)" data-i18n-title="ui:machine.laserTip">
+                  <span class="icon"><span class="fas fa-bolt"></span></span>
+                  <span class="caption">Laser</span>
+                </button>
+                <span class="title" data-i18n="ui:machine.mode">Mode</span>
+              </div>
+
+              <div class="group ribbon-machine" id="ribbonMachineGrp">
+                <button class="ribbon-button machine-toggle" id="hardLimitToggle" onclick="machineToggle('hardlimit')" title="Hard Limit ($21) - ON minta konfirmasi" data-i18n-title="ui:machine.hardLimitTip">
+                  <span class="icon"><span class="fas fa-ruler-combined machine-icon"></span></span>
+                  <span class="caption">Hard Limit</span>
+                  <span class="machine-state" id="hardLimitStatusBadge">OFF</span>
+                </button>
+                <button class="ribbon-button machine-toggle" id="homingToggle" onclick="machineToggle('homing')" title="Homing ($22) - ON minta konfirmasi" data-i18n-title="ui:machine.homingTip">
+                  <span class="icon"><span class="fas fa-home machine-icon"></span></span>
+                  <span class="caption">Homing</span>
+                  <span class="machine-state" id="homingStatusBadge">OFF</span>
+                </button>
+                <span class="title" data-i18n="ui:machine.caption">Mesin</span>
+              </div>
+
+              <div class="group ribbon-machine" id="toolChangeCard" style="display: none;">
+                <div id="atcTlsTczRow" class="ribbon-row">
+                  <button class="ribbon-button" id="atcToggleBtn" onclick="toggleATC()" title="Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED)." data-i18n-title="ui:atc.atcTip">
+                    <span class="icon"><span class="fas fa-exchange-alt" id="atcToggleIcon"></span></span>
+                    <span class="caption">ATC</span>
+                  </button>
+                    <button class="ribbon-button" id="tlsBtn" onclick="tlsMeasure()" title="Set toolsetter ($TLS): jog ke toolsetter dulu, lalu klik - firmware menyimpan X/Y/Z saat ini sebagai acuan toolsetter untuk ganti tool otomatis." data-i18n-title="ui:atc.tlsTip">
+                    <span class="icon"><span class="fas fa-bullseye fg-orange"></span></span>
+                    <span class="caption">TLS</span>
+                  </button>
+                    <button class="ribbon-button" id="tczBtn" onclick="sendGcode('$TCZ')" title="Set Z aman ($TCZ): menyimpan Z saat ini sebagai tinggi aman untuk sesi ini. Hanya bisa dengan Homing OFF ($22=0) dan setelah $TLS - kalau tidak, firmware menampilkan error di log." data-i18n-title="ui:atc.tczTip">
+                    <span class="icon"><span class="fas fa-arrows-alt-v fg-orange"></span></span>
+                    <span class="caption">TCZ</span>
+                  </button>
+                  </div>
+                <span class="title" data-i18n="ui:toolCard.caption">Ganti Tool</span>
+              </div>
+
               <div class="group">
 
                 <div>
@@ -1277,50 +1324,11 @@
                       <span class="tally text-small bg-openbuilds fg-white" id="realSpeed"></span>
                     </div>
                   </div>
-                  <!-- tabs: Probe (default) | Mesin | Tool (GRBL Mythos only: mythos.js) -->
-                  <div class="c5rtabs" id="c5rtabs"><button type="button" class="c5rtab active" data-rtab="probe"><span class="fas fa-podcast fa-rotate-180"></span> <span data-i18n="ui:rtab.probe">Probe</span></button><button type="button" class="c5rtab" data-rtab="machine"><span class="fas fa-cogs"></span> <span data-i18n="ui:rtab.machine">Mesin</span></button><button type="button" class="c5rtab" data-rtab="tool" id="c5rtabTool" style="display: none;"><span class="fas fa-exchange-alt"></span> <span data-i18n="ui:rtab.tool">Tool</span></button></div>
-                  <div class="c5rpanes" id="c5rpanes">
-                    <div class="c5rpane" data-rpane="probe">
+                  <!-- after-bench 4: no tabs - the overrides and the Probe panel; Mode / Mesin / Ganti Tool are in the ribbon -->
                   <div id="probePanel" class="probe-panel">
                     <div class="probe-tabs" id="probeTabs"><span class="probe-head" title="Probe"><span class="fas fa-podcast fa-rotate-180"></span></span><button type="button" class="probe-tab" data-tab="z" data-i18n="ui:probeP.tabZ">Z</button><button type="button" class="probe-tab" data-tab="xyz" data-i18n="ui:probeP.tabXyz">XYZ Pojok</button><button type="button" class="probe-tab" data-tab="x" data-i18n="ui:probeP.tabX">X Pinggir</button><button type="button" class="probe-tab" data-tab="y" data-i18n="ui:probeP.tabY">Y Pinggir</button><button type="button" class="probe-tab" data-tab="center" data-i18n="ui:probeP.tabCenter">Tengah</button></div>
                     <div class="probe-body" id="probePanelBody"></div>
                     <div class="probe-foot" id="probePanelFoot"></div>
-                  </div>
-                    </div>
-                    <div class="c5rpane" data-rpane="machine" style="display: none;">
-                  <div id="machineToggles">
-                    <div class="c5cap" data-i18n="ui:machine.caption">Mesin</div>
-                    <button class="button light jogbtn machine-toggle" id="hardLimitToggle" onclick="machineToggle('hardlimit')" title="Hard Limit ($21) - ON minta konfirmasi" data-i18n-title="ui:machine.hardLimitTip"><span><span class="fas fa-fw fa-ruler-combined"></span> Hard Limit</span><span class="machine-state" id="hardLimitStatusBadge">OFF</span></button>
-                    <button class="button light jogbtn machine-toggle" id="homingToggle" onclick="machineToggle('homing')" title="Homing ($22) - ON minta konfirmasi" data-i18n-title="ui:machine.homingTip"><span><span class="fas fa-fw fa-home"></span> Homing</span><span class="machine-state" id="homingStatusBadge">OFF</span></button>
-                    <div class="c5cap" data-i18n="ui:machine.mode">Mode</div>
-                    <div class="machine-mode">
-                      <button class="button light jogbtn" id="routerToggleBtn" onclick="machineModeSelect('router')" title="Router: $32=0, $44=4 (konfirmasi dulu)" data-i18n-title="ui:machine.routerTip"><span class="fas fa-fw fa-toolbox"></span> Router</button><button class="button light jogbtn" id="laserToggleBtn" onclick="machineModeSelect('laser')" title="Laser: $32=1, $44=0 (konfirmasi dulu)" data-i18n-title="ui:machine.laserTip"><span class="fas fa-fw fa-bolt"></span> Laser</button>
-                    </div>
-                  </div>
-                    </div>
-                    <div class="c5rpane" data-rpane="tool" style="display: none;">
-                    <div id="toolChangeCard" class="tool-group" style="display: none;">
-                    <div class="c5cap" data-i18n="ui:toolCard.caption">Ganti Tool</div>
-                  <!-- P8: ATC/TLS/TCZ - the #atcStatusText "ATC: ON/OFF" label
-                       that used to sit under the ATC button is gone (ATC's own
-                       color now carries that status - see .atc-active in
-                       app/css/main.css and setATCButtonState() in
-                       grbl-settings.js), so ATC/TLS/TCZ are now 3 plain
-                       same-size buttons in a row, no special wrapper needed
-                       for ATC anymore. -->
-                  <div id="atcTlsTczRow" style="border-top: 1px solid #22c55e; padding-top: 8px;" class="text-center mt-4">
-                    <button class="button light jogbtn mr-2" id="atcToggleBtn" onclick="toggleATC()" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED)." data-i18n-title="ui:atc.atcTip">
-                      <span class="fas fa-fw fa-exchange-alt icon" id="atcToggleIcon"></span>ATC
-                    </button>
-                    <button class="button light jogbtn mr-2" onclick="tlsMeasure()" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set toolsetter ($TLS): jog ke toolsetter dulu, lalu klik - firmware menyimpan X/Y/Z saat ini sebagai acuan toolsetter untuk ganti tool otomatis." data-i18n-title="ui:atc.tlsTip">
-                      <span class="fas fa-fw fa-bullseye icon fg-orange"></span>TLS
-                    </button>
-                    <button class="button light jogbtn" onclick="sendGcode('$TCZ')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set Z aman ($TCZ): menyimpan Z saat ini sebagai tinggi aman untuk sesi ini. Hanya bisa dengan Homing OFF ($22=0) dan setelah $TLS - kalau tidak, firmware menampilkan error di log." data-i18n-title="ui:atc.tczTip">
-                      <span class="fas fa-fw fa-arrows-alt-v icon fg-orange"></span>TCZ
-                    </button>
-                  </div>
-                  </div>
-                    </div>
                   </div>
                 </div>
               </div>

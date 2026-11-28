@@ -199,8 +199,8 @@ test('ATC / TLS / TCZ only with Mythos; grblHAL / GRBL hide them; switching boar
   // bench 2.1.0: the group is the right column's Tool tab (the tab itself
   // hidden on other firmware); the indicator row is under the jog pad
   const html = read('app/index.html');
-  assert.match(html, /<div id="toolChangeCard" class="tool-group" style="display: none;">/);
-  assert.ok(html.indexOf('id="toolChangeCard"') > html.indexOf('data-rpane="tool"') && html.indexOf('id="pinIndicators"') < html.indexOf('id="c5colB"'));
+  assert.match(html, /<div class="group ribbon-machine" id="toolChangeCard" style="display: none;">/);
+  assert.ok(html.indexOf('id="toolChangeCard"') < html.indexOf('id="c5main"') && html.indexOf('id="pinIndicators"') < html.indexOf('id="c5colB"'));
 });
 
 test('Grbl Settings help on grblHAL: the Indonesian help of the standard $0-$133 stays, the Mythos-only entries do not show', () => {

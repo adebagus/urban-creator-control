@@ -18,6 +18,8 @@ function controllerIsBusy(status) {
 function setConnectBar(val, status) {
   // Bench 2.1.0 B9: a new state re-lays the ribbon out - ignore clicks there for a moment (ribbon-guard.js)
   if (typeof ribbonLayoutChanged === 'function') ribbonLayoutChanged(val);
+  // after-bench 4: Mode / Mesin / Ganti Tool dimmed while not connected - not hidden, so nothing moves (B9)
+  $('.ribbon-machine').toggleClass('uc-offline', !(val > 0));
   if (val == 0) { // Not Connected Yet
     // Status Badge
     $('#connectStatus').html(t('ui:status.portNot'));

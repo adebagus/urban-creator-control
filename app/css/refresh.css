@@ -167,20 +167,6 @@ body.theme_dark #c5main {
   background: var(--uc-panel);
 }
 
-/* ---- the new right-column controls ---- */
-.machine-toggle,
-.machine-mode .button {
-  border-radius: var(--uc-radius) !important;
-}
-
-.machine-mode .button:first-child {
-  border-radius: var(--uc-radius) 0 0 var(--uc-radius) !important;
-}
-
-.machine-mode .button:last-child {
-  border-radius: 0 var(--uc-radius) var(--uc-radius) 0 !important;
-}
-
 .c5cap {
   color: var(--uc-muted);
 }
@@ -188,8 +174,6 @@ body.theme_dark #c5main {
 
 /* ---- one type scale: labels 12-13 px ---- */
 .drotable button.jogbtn,
-#atcTlsTczRow .button,
-.machine-toggle,
-.machine-mode .button {
+#atcTlsTczRow .button {
   font-size: 13px;
 }

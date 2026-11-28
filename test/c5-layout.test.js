@@ -23,13 +23,13 @@ const at = (s) => {
 
 // ---------- structure ----------
 
-test('layout: three columns - 3D View (+ bottom panel); middle: DRO then the jog pad, steps, input chips; right: overrides, tabs Probe | Mesin | Tool', () => {
+test('layout: three columns - 3D View (+ bottom panel); middle: DRO then the jog pad, steps, input chips; right: overrides, the Probe panel', () => {
   // bench 2.1.0 C (revision): gSender style - DRO with the jog under it; the
   // settings used less often on the right
   const order = ['id="c5main"', 'id="c5left"', 'id="c5view"', 'id="tab-three"', 'id="renderArea"', 'id="c5bottom" class="collapsed"', 'id="controlLogs"',
     'id="c5right"', 'id="jogcontrols"', 'id="c5colA"', 'class="drotable', 'id="wcsBtn"', 'id="xGotoZeroBtn"', 'class="jogtable"', 'id="dist01"', 'id="pinIndicators"',
-    'id="c5colB"', 'id="c5overrides"', 'id="jrocell"', 'id="frocell"', 'id="trocell"', 'id="c5rtabs"', 'data-rpane="probe"', 'id="probePanel"',
-    'data-rpane="machine"', 'id="machineToggles"', 'id="hardLimitToggle"', 'id="laserToggleBtn"', 'data-rpane="tool"', 'id="toolChangeCard"', 'id="atcTlsTczRow"'];
+    'id="c5colB"', 'id="c5overrides"', 'id="jrocell"', 'id="frocell"', 'id="trocell"', 'id="probePanel"'];
+  // after-bench 4: Mode / Mesin / Ganti Tool are ribbon groups (test/ribbon-machine-groups.test.js)
   let last = -1;
   for (const s of order) {
     const i = at(s);
@@ -49,11 +49,10 @@ test('layout: three columns - 3D View (+ bottom panel); middle: DRO then the jog
   assert.equal((panel.match(/<div\b/g) || []).length, (panel.match(/<\/div>/g) || []).length);
 });
 
-test('"Ganti Tool" (ATC / TLS / TCZ) away from the jog pad: the right column\'s Tool tab, captioned, hidden (tab and group) until Mythos', () => {
-  const group = HTML.slice(at('<div id="toolChangeCard"'), at('<div id="toolChangeCard"') + 3000);
-  assert.match(HTML, /<button type="button" class="c5rtab" data-rtab="tool" id="c5rtabTool" style="display: none;">/);
-  assert.match(read('app/js/mythos.js'), /c5RightTabAvailable\('tool', mythos\)/);
-  assert.match(group, /^<div id="toolChangeCard" class="tool-group" style="display: none;">\s*<div class="c5cap" data-i18n="ui:toolCard.caption">Ganti Tool<\/div>/);
+test('"Ganti Tool" (ATC / TLS / TCZ) away from the jog pad: a ribbon group, captioned, hidden until Mythos', () => {
+  const group = HTML.slice(at('id="toolChangeCard"'), at('id="toolChangeCard"') + 3000);
+  assert.ok(at('<div class="group ribbon-machine" id="toolChangeCard"') < at('id="section-troubleshooting"'), 'the Machine Control ribbon');
+  assert.match(group, /<span class="title" data-i18n="ui:toolCard.caption">Ganti Tool<\/span>/);
   assert.match(group, /id="atcToggleBtn"/);
   assert.match(group, /onclick="tlsMeasure\(\)"/);
   assert.match(group, /sendGcode\('\$TCZ'\)/);
@@ -103,7 +102,7 @@ test('TLS asks first (stores the toolsetter position - the machine does not move
 test('point 6: no Router/Laser row and no Hard Limit / Homing badges under the DRO - they are the right column\'s toggles', () => {
   const dro = HTML.slice(at('class="drotable'), at('id="c5colB"'));
   assert.ok(!/routerToggleBtn|laserToggleBtn|hardLimitStatusBadge|homingStatusBadge/.test(dro));
-  const toggles = HTML.slice(at('id="machineToggles"'), at('data-rpane="tool"'));
+  const toggles = HTML.slice(at('id="ribbonModeGrp"'), at('id="toolChangeCard"'));
   for (const id of ['hardLimitToggle', 'hardLimitStatusBadge', 'homingToggle', 'homingStatusBadge', 'routerToggleBtn', 'laserToggleBtn']) {
     assert.ok(toggles.includes('id="' + id + '"'), id);
   }
@@ -287,6 +286,6 @@ test('wide screens: the control columns scale in proportion within 48% of the wi
   assert.equal(c5ControlZoom({ winW: 2560, availH: 2000, naturalH: 460, naturalW: 600 }), 1.45, 'capped');
   const lj = read('app/js/layout.js');
   assert.ok(!/c5DockPanel|c5-docked/.test(lj), 'bench 2.1.0: no docking - the right column is the tabs; the Log stays under the 3D View');
-  assert.match(lj, /naturalH: \(document\.getElementById\('c5colA'\) \|\| content\)\.offsetHeight \+ 4/, 'the middle column decides the scale');
+  assert.match(lj, /naturalH: \(c5NaturalH = \(document\.getElementById\('c5colA'\) \|\| content\)\.offsetHeight\) \+ 4/, 'the middle column decides the scale');
   assert.match(lj, /content\.style\.zoom = z === 1 \? '' : String\(z\);/);
 });

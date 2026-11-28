@@ -195,29 +195,12 @@
   white-space: nowrap;
 }
 
-#machineToggles {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-width: 132px;
-}
-
 .c5cap {
   font-size: 10px;
   color: #888;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: -2px;
-}
-
-.machine-toggle {
-  display: flex !important;
-  align-items: center;
-  justify-content: space-between;
-  height: 32px;
-  padding: 0 8px !important;
-  font-size: 13px;
 }
 
 .machine-state {
@@ -234,16 +217,6 @@
   color: #fff;
 }
 
-.machine-mode {
-  display: flex;
-}
-
-.machine-mode .button {
-  flex: 1 1 50%;
-  height: 32px;
-  padding: 0 4px;
-  font-size: 13px;
-}
 
 /* Bench 2.1.0 C2/D: the Probe panel under the jog pad (probe-panel.js);
    its height is set by probePanelFit (down to the bottom of column A), the
@@ -772,81 +745,74 @@
   display: none;
 }
 
-.c5rtabs {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 3px;
-}
-
-.c5rtab {
-  flex: 1 1 0;
-  padding: 5px 4px;
-  font-size: 12px;
-  font-weight: 600;
-  border: 1px solid #ccc;
-  border-radius: 6px 6px 0 0;
-  background: #f4f4f4;
-  color: #333;
-  cursor: pointer;
-}
-
-.c5rtab.active {
-  background: #fa6800;
-  border-color: #fa6800;
-  color: #fff;
-}
-
-.c5rpanes {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.c5rpane {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.c5rpane[data-rpane="probe"] {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.c5rpane[data-rpane="machine"],
-.c5rpane[data-rpane="tool"] {
-  padding: 8px;
-  border: 1px solid #ddd;
-  border-radius: 0 0 8px 8px;
-}
-
-.c5rpane #machineToggles {
-  min-width: 0;
-}
-
-.c5rpane .tool-group #atcTlsTczRow .button {
-  height: 40px;
-  font-size: 13px;
-}
-
-.theme_dark #c5overrides,
-.theme_dark .c5rpane[data-rpane="machine"],
-.theme_dark .c5rpane[data-rpane="tool"] {
+.theme_dark #c5overrides {
   border-color: #3a3e43;
 }
 
-.theme_dark .c5rtab {
-  background: #2a2a2a;
-  border-color: #444;
-  color: #ddd;
+/* after-bench 4: the ribbon's Mode / Mesin / Ganti Tool groups */
+.ribbon-machine.uc-offline {
+  opacity: 0.4;
+  pointer-events: none;
 }
 
-.theme_dark .c5rtab.active {
-  background: #fa6800;
-  border-color: #fa6800;
+.ribbon-machine .ribbon-row {
+  display: flex;
+}
+
+.ribbon-machine .ribbon-button {
+  min-width: 46px;
+}
+
+#ribbonModeGrp .ribbon-button.toggle-btn-on {
+  background: #fff1e6 !important;
+  box-shadow: inset 0 -3px 0 #fa6800;
+}
+
+#ribbonModeGrp .ribbon-button.toggle-btn-on .caption {
+  color: #c25400;
+  font-weight: 700;
+}
+
+.ribbon-button.machine-toggle {
+  position: relative;
+}
+
+.ribbon-button.machine-toggle .machine-icon {
+  color: #9e9e9e;
+}
+
+.ribbon-button.machine-toggle.machine-on .machine-icon {
+  color: #22c55e;
+}
+
+.ribbon-button.machine-toggle .machine-state {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-size: 9px;
+  line-height: 12px;
+  background: #e0e0e0;
+  color: #555;
+}
+
+.ribbon-button.machine-toggle .machine-state.status-on {
+  background: #22c55e;
   color: #fff;
+}
+
+.theme_dark #ribbonModeGrp .ribbon-button.toggle-btn-on {
+  background: #3a2614 !important;
+}
+
+.theme_dark #ribbonModeGrp .ribbon-button.toggle-btn-on .caption {
+  color: #ffb27a;
+}
+
+.theme_dark .ribbon-button.machine-toggle .machine-state {
+  background: #3a3a3a;
+  color: #bbb;
 }
 
 /* after-bench 3: more fields below - a shadow and "↓ isian lain" at the
