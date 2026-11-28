@@ -1911,13 +1911,13 @@ io.on("connection", function(socket) {
             if (data.type == "usb") {
               var output = {
                 'command': 'connect',
-                ...serverText.msg('detect.firmware', { platform: status.machine.firmware.platform, version: status.machine.firmware.version, date: status.machine.firmware.date, where: port.path }),
+                ...serverText.msg('detect.firmware', { platform: firmwareDisplayName(status.machine.firmware), version: status.machine.firmware.version, date: status.machine.firmware.date, where: port.path }),
                 'type': 'success'
               }
             } else if (data.type = "telnet") {
               var output = {
                 'command': 'connect',
-                ...serverText.msg('detect.firmware', { platform: status.machine.firmware.platform, version: status.machine.firmware.version, date: status.machine.firmware.date, where: data.ip }),
+                ...serverText.msg('detect.firmware', { platform: firmwareDisplayName(status.machine.firmware), version: status.machine.firmware.version, date: status.machine.firmware.date, where: data.ip }),
                 'type': 'success'
               }
             }
@@ -2544,6 +2544,16 @@ function probeLineInFlight() {
   if (!sentBuffer.length) return false;
   var line = String(sentBuffer[0]).replace(/\([^)]*\)|;.*$/g, '').replace(/\s+/g, '').toUpperCase();
   return /G38\.[2-5](?![\d])/.test(line);
+}
+
+// Bench 2.1.0 B6: the firmware as the operator knows it, for the connection
+// log - "gnea" (the upstream GitHub account the platform field is named
+// after) meant nothing on a GRBL Mythos board.
+function firmwareDisplayName(fw) {
+  fw = fw || {};
+  if (fw.variant === 'mythos') return 'GRBL Mythos' + (fw.axes ? ' ' + fw.axes : '');
+  if (fw.platform === 'grblHAL') return 'grblHAL';
+  return 'Grbl';
 }
 
 function portIsOpen() {
