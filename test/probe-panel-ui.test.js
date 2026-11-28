@@ -127,6 +127,8 @@ test('Mulai: only valid, touch-checked (Pn:P seen, then released), connected and
   assert.match(start, /if \(s\.tab === 'z'\) \{\s*probePanelRun\(plan\);/);
   assert.ok(start.indexOf('probePreviewShow(plan, st)') < start.indexOf('Metro.dialog.create'));
   assert.match(start, /plan\.dirs\.map/);
+  // the path goes when the question closes without a start (Batal, Esc)
+  assert.match(start, /onClose: function\(\) \{\s*if \(!probePanel\.runner \|\| probePanel\.runner\.state !== 'running'\) probePreviewClear\(\);/);
   assert.match(PANEL, /function probePanelReady\(st\) \{\s*return !!\(st && st\.comms && st\.comms\.connectionStatus === 2 && \/\^Idle\/\.test/);
 });
 

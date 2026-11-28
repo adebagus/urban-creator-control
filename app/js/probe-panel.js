@@ -287,6 +287,11 @@ function probePanelStart() {
     }).join('') + '</ol><p class="probe-hint">' + probeT('confirmPreview') + '</p></div>',
     clsDialog: 'probe-confirm-dialog',
     removeOnClose: true,
+    // Batal, Esc or the dialog closing any other way: the planned path goes
+    // too - it stays only while the probe it shows is running
+    onClose: function() {
+      if (!probePanel.runner || probePanel.runner.state !== 'running') probePreviewClear();
+    },
     actions: [{
       caption: probeT('confirmOk'),
       cls: 'js-dialog-close success',
