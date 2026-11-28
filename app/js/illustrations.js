@@ -162,30 +162,31 @@ function probeIllustrationSvg(tab, o) {
     out.push('</g>');
     var tx = function(x) { return Lc ? SIDE_X + x : 2 * SIDE_X + 135 - (SIDE_X + x); };
     text(tx(103), 70, val(o.plateZ, 'T'), 'ps-dimtext', Lc ? 'start' : 'end');
-    text(tx(4), 74, val(o.dropXY, 'turun'), 'ps-dimtext', Lc ? 'end' : 'start');
+    text(Lc ? SIDE_X + 2 : SIDE_X + 133, 106, val(o.dropXY, 'turun'), 'ps-dimtext', Lc ? 'start' : 'end');
     text(tx(42), 115, val(o.wallX, 'W'), 'ps-dimtext', Lc ? 'end' : 'start');
     text(tx(90), 132, 'X0 / Z0', 'ps-small');
   } else if (tab === 'x' || tab === 'y') {
     var plus = o.side === '+';
     var hasPlate = parseFloat(String(o.plate).replace(',', '.')) > 0;
-    rect(45, 25, 110, 90, 'ps-stock');
     var sx2, sy2, ex, ey;
     if (tab === 'x') {
-      var fx = plus ? 155 : 45;
-      if (hasPlate) rect(plus ? 155 : 39, 35, 6, 70, 'ps-plate');
-      sx2 = plus ? 185 : 15; sy2 = 70;
+      var fx = plus ? 125 : 75; // the face
+      rect(plus ? 25 : 75, 25, 100, 90, 'ps-stock');
+      if (hasPlate) rect(plus ? 125 : 69, 35, 6, 70, 'ps-plate');
+      sx2 = plus ? 182 : 18; sy2 = 70;
       bit(sx2, sy2);
-      zDown(sx2, sy2, 'move', 0, -11);
-      ex = plus ? (hasPlate ? 165 : 159) : (hasPlate ? 35 : 41);
-      xy(sx2 + (plus ? -7 : 7), sy2, ex, sy2, 'probe', 0, -8);
+      zDown(sx2, sy2, 'move', plus ? 9 : -9, -12);
+      ex = plus ? (hasPlate ? 135 : 129) : (hasPlate ? 65 : 71);
+      xy(sx2 + (plus ? -7 : 7), sy2, ex, sy2, 'probe', 0, -9);
       text(fx, 20, 'X0', 'ps-small');
     } else {
-      var fy = plus ? 25 : 115;
-      if (hasPlate) rect(60, plus ? 19 : 115, 80, 6, 'ps-plate');
-      sx2 = 100; sy2 = plus ? 8 : 132;
+      var fy = plus ? 48 : 92; // the face
+      rect(45, plus ? 48 : 20, 110, 72, 'ps-stock');
+      if (hasPlate) rect(60, plus ? 42 : 92, 80, 6, 'ps-plate');
+      sx2 = 100; sy2 = plus ? 12 : 128;
       bit(sx2, sy2);
       zDown(sx2, sy2, 'move', 12, 0);
-      ey = plus ? (hasPlate ? 17 : 21) : (hasPlate ? 123 : 119);
+      ey = plus ? (hasPlate ? 38 : 44) : (hasPlate ? 102 : 96);
       xy(sx2, sy2 + (plus ? 5 : -5), sx2, ey, 'probe', -11, 0);
       text(168, fy + 4, 'Y0', 'ps-small', 'start');
     }
@@ -200,7 +201,7 @@ function probeIllustrationSvg(tab, o) {
     line(SIDE_X + 12, 55, SIDE_X + 12, 78, 'ps-dim');
     out.push('</g>');
     var tx2 = function(x) { return plus ? 2 * SIDE_X + 135 - (SIDE_X + x) : SIDE_X + x; };
-    text(tx2(9), 70, val(o.depth, 'turun'), 'ps-dimtext', plus ? 'start' : 'end');
+    text(plus ? SIDE_X + 133 : SIDE_X + 2, 92, val(o.depth, 'turun'), 'ps-dimtext', plus ? 'end' : 'start'); // under its line, inside the view
     if (hasPlate) text(tx2(57), 45, val(o.plate, 'P'), 'ps-dimtext');
     text(tx2(64), 132, tab.toUpperCase() + '0', 'ps-small', plus ? 'end' : 'start');
   } else if (tab === 'center') {
