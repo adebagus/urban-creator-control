@@ -264,13 +264,10 @@ test('P7: TLS/TCZ toolsetter buttons exist and send the exact custom firmware co
   assert.ok(rowTagOpenMatch, '#atcTlsTczRow must exist');
   const rowTagOpen = rowTagOpenMatch[0];
   assert.match(rowTagOpen, /class="[^"]*\btext-center\b[^"]*"/, '#atcTlsTczRow must be centered');
-  assert.match(rowTagOpen, /class="[^"]*\bmt-4\b[^"]*"/, '#atcTlsTczRow must have a clear visual separator (margin-top) from the sliders above it');
-  assert.match(rowTagOpen, /border-top:\s*1px solid #22c55e/, '#atcTlsTczRow must have a green dividing line from the sliders above it');
-
-  const trocellIdx = html.indexOf('id="trocell"');
+  // bench 2.1.0: its own tab (Tool) in the right column - nothing else around it
   const rowStart = html.indexOf('<div id="atcTlsTczRow"');
-  const nextSectionStart = html.indexOf('id="c5colB"', rowStart); // C5: the "Ganti Tool" group ends the middle column
-  assert.ok(rowStart > trocellIdx, '#atcTlsTczRow must come after the 3 override slider cells, not be nested inside one of them');
+  const nextSectionStart = html.indexOf('</div>', html.indexOf("sendGcode('$TCZ')", rowStart));
+  assert.ok(rowStart > html.indexOf('data-rpane="tool"'), '#atcTlsTczRow is in the Tool tab');
 
   const tlsIdx = html.indexOf('onclick="tlsMeasure()"');
   const tczIdx = html.indexOf("sendGcode('$TCZ')");

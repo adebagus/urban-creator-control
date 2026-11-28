@@ -259,11 +259,9 @@ test('$309 note: shown by the A DRO while pendingReset309, on Mythos only', () =
 
 test('wiring: index.html has the row under ATC/TLS/TCZ and the $309 note; websocket.js renders per status', () => {
   const html = read('app/index.html');
-  const atc = html.indexOf('id="atcTlsTczRow"');
   const row = html.indexOf('id="pinIndicators"');
-  assert.ok(atc !== -1 && row > atc, 'indicator row after the ATC/TLS/TCZ row');
-  // C5: the right column (#c5colB), not under the DRO / 3D view
-  assert.ok(row > html.indexOf('id="c5colB"') && html.indexOf('id="c5colB"') > html.indexOf('id="c5right"'), 'still in the right panel, not under the DRO / 3D view');
+  // bench 2.1.0: the middle column, under the jog pad and the step buttons
+  assert.ok(row > html.indexOf('class="jogtable"') && row < html.indexOf('id="c5colB"') && html.indexOf('id="c5colA"') > html.indexOf('id="c5right"'), 'under the jog pad');
   assert.match(html, /id="mythos309PendingRow"[\s\S]{0,400}\$309 berubah — Restart controller untuk menerapkan/);
   const scripts = [...html.matchAll(/src="js\/([a-z-]+)\.js"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf('pin-indicators') > scripts.indexOf('mythos'), 'pin-indicators.js after mythos.js');

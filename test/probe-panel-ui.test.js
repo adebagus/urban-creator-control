@@ -17,9 +17,10 @@ const PANEL = read('app/js/probe-panel.js');
 const UI = { id: JSON.parse(read('app/i18n/ui.id.json')), en: JSON.parse(read('app/i18n/ui.en.json')) };
 const look = (o, k) => k.split('.').reduce((a, p) => (a && typeof a === 'object' ? a[p] : undefined), o);
 
-test('C2: the panel sits in the right column under the jog pad and the input chips - inline, not a dialog', () => {
+test('C2: the panel is the right column\'s Probe tab (the default), next to the jog column - inline, not a dialog', () => {
   const colB = HTML.slice(HTML.indexOf('id="c5colB"'), HTML.indexOf('<div class="dialog'));
-  const order = ['class="jogtable"', 'id="pinIndicators"', 'id="probePanel"', 'id="probeTabs"', 'id="probePanelBody"', 'id="probePanelFoot"'];
+  assert.match(HTML, /<button type="button" class="c5rtab active" data-rtab="probe">/);
+  const order = ['id="c5overrides"', 'id="c5rtabs"', 'data-rpane="probe"', 'id="probePanel"', 'id="probeTabs"', 'id="probePanelBody"', 'id="probePanelFoot"'];
   let last = -1;
   for (const s of order) {
     const i = colB.indexOf(s);
@@ -34,16 +35,19 @@ test('C2: the panel sits in the right column under the jog pad and the input chi
   assert.ok(!HTML.includes('id="probeZCard"'), 'the one-click card became the Z tab');
 });
 
-test('C2: sized to the room left - minimum first (the zoom is from the controls), then down to the bottom; the body scrolls', () => {
+test('C2: sized to the room left - the zoom from the middle column, then the right column down to the bottom; the body scrolls', () => {
   const layout = read('app/js/layout.js');
   const fit = layout.slice(layout.indexOf('function fitControlColumns()'), layout.indexOf('\n}\n', layout.indexOf('function fitControlColumns()')));
   assert.ok(fit.indexOf("probePanelFit()") < fit.indexOf('c5ControlZoom('), 'minimum before the zoom is worked out');
   assert.ok(fit.indexOf('probePanelFill(z)') > fit.indexOf("content.style.zoom = z === 1 ? '' : String(z);"), 'filled after');
   const css = read('app/css/layout.css');
   assert.match(css, /\.probe-body \{[^}]*overflow-y: auto;/);
-  assert.match(css, /\.probe-panel \{[^}]*width: 0;\s*min-width: 100%;/, 'as wide as the jog pad - never widens the column');
-  // the docked Log (>= 1600 px) now sits under the middle column
-  assert.match(layout, /var right = document\.getElementById\('c5colA'\);/);
+  assert.match(css, /#c5colB \{\s*width: 300px;/, 'a fixed-width right column - the form never widens it');
+  assert.match(PANEL, /colB\.style\.height = Math\.floor\(Math\.max\(200, room \/ z\)\) \+ 'px';/);
+  // the open tab scrolls inside
+  assert.match(css, /\.c5rpane \{\s*flex: 1 1 auto;\s*min-height: 0;\s*overflow-y: auto;/);
+  // probePanelOpen picks the Probe tab
+  assert.match(PANEL, /if \(typeof c5RightTab === 'function'\) c5RightTab\('probe'\);/);
 });
 
 test('C3: one way to probe - ribbon button, Wizard menu and DRO items open the panel; the OpenBuilds wizard is gone', () => {

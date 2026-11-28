@@ -515,5 +515,10 @@
     "zeroUnchanged": "Nol kerja tidak diubah.",
     "unlock": "Buka Kunci",
     "close": "Tutup"
+  },
+  "rtab": {
+    "probe": "Probe",
+    "machine": "Mesin",
+    "tool": "Tool"
   }
 }

@@ -81,7 +81,8 @@ function applyMythosMode(st) {
     $('#inputYLabel').text(y2 ? 'Y1-Limit' : 'Y-Limit');
     // C14: ATC / TLS / TCZ are GRBL Mythos commands ($341 modes, $TLS, $TCZ):
     // only with Mythos; the input indicator row below moves up into the gap
-    $('#toolChangeCard').toggle(mythos); // C5: the "Ganti Tool" card at the bottom of the right column
+    $('#toolChangeCard').toggle(mythos); // C5: the "Ganti Tool" group
+    if (typeof c5RightTabAvailable === 'function') c5RightTabAvailable('tool', mythos); // bench 2.1.0: the right column's Tool tab
     // A axis
     $('#aPos').toggle(!y2);
     $('#aY2Label').toggle(y2);

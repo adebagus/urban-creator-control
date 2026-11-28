@@ -178,6 +178,7 @@ function probePanelSelectTab(tab) {
 
 // The ribbon Probe button, the DRO menu, the Wizard menu: show and highlight it
 function probePanelOpen(tab) {
+  if (typeof c5RightTab === 'function') c5RightTab('probe'); // the right column's Probe tab
   if (tab && PROBE_TABS.indexOf(tab) !== -1) probePanelSelectTab(tab);
   if (typeof manualcontrolPanel === 'function' && !$('#manualControlPanel').is(':visible')) $('#controlTab').click();
   var el = document.getElementById('probePanel');
@@ -393,32 +394,29 @@ function probePreviewShow(plan, st) {
   probePanel.preview = g;
 }
 
-// ---- layout: the panel fills the room under the jog pad ----
-// Two phases around the C5 zoom (layout.js fitControlColumns):
-//  1. probePanelFit(): the panel at its minimum, so the zoom is worked out
-//     from the controls (DRO, sliders, jog pad) - they still grow in
-//     proportion on a wide screen;
-//  2. probePanelFill(z): then the panel takes every pixel down to the bottom
-//     of the work area - no empty space under the controls (on a wide
-//     screen that room was the docked Log's; the Log stays under the 3D
-//     View then). Its body scrolls inside when the fields need more.
-var PROBE_PANEL_MIN_H = 230;
-
+// ---- layout: the right column down to the bottom of the work area ----
+// Around the C5 zoom (layout.js fitControlColumns): probePanelFit() lets the
+// right column take its natural height (the panel at its CSS minimum) so the
+// zoom is worked out from the controls; probePanelFill(z) then makes it as
+// high as the work area - the open tab (Probe / Mesin / Tool) takes the rest
+// and scrolls inside.
 function probePanelFit() {
-  var panel = document.getElementById('probePanel');
-  if (!panel) return;
-  panel.style.height = PROBE_PANEL_MIN_H + 'px';
+  var colB = document.getElementById('c5colB');
+  if (colB) colB.style.height = '200px'; // short while the zoom is measured - the form's length never shrinks the controls
 }
 
 function probePanelFill(z) {
-  var panel = document.getElementById('probePanel');
+  var colB = document.getElementById('c5colB');
   var main = document.getElementById('c5main');
-  if (!panel || !main) return;
+  if (!colB || !main) return;
   z = z > 0 ? z : 1;
-  var room = main.getBoundingClientRect().bottom - 14 - panel.getBoundingClientRect().top; // screen px (zoomed)
-  var h = Math.floor(Math.max(150, room / z));
-  panel.style.height = h + 'px';
-  $(panel).toggleClass('probe-compact', h < 300).toggleClass('probe-tiny', h < 260);
+  var room = main.getBoundingClientRect().bottom - 12 - colB.getBoundingClientRect().top; // screen px (zoomed)
+  colB.style.height = Math.floor(Math.max(200, room / z)) + 'px';
+  var panel = document.getElementById('probePanel');
+  if (panel && panel.offsetHeight > 0) {
+    var h = panel.offsetHeight;
+    $(panel).toggleClass('probe-compact', h < 300).toggleClass('probe-tiny', h < 240);
+  }
 }
 
 if (typeof $ === 'function' && typeof document !== 'undefined') {

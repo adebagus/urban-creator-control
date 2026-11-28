@@ -23,13 +23,13 @@ const at = (s) => {
 
 // ---------- structure ----------
 
-test('layout: 3D View (left, main) with the bottom panel under it; middle: DRO, sliders with GANTI TOOL under them | MESIN, MODE; right: jog, inputs, the Probe panel', () => {
-  // bench 2.1.0 C1: "Ganti Tool" under the Jog / Feed / Tool sliders (their
-  // own column), MESIN and MODE stay where they are
+test('layout: three columns - 3D View (+ bottom panel); middle: DRO then the jog pad, steps, input chips; right: overrides, tabs Probe | Mesin | Tool', () => {
+  // bench 2.1.0 C (revision): gSender style - DRO with the jog under it; the
+  // settings used less often on the right
   const order = ['id="c5main"', 'id="c5left"', 'id="c5view"', 'id="tab-three"', 'id="renderArea"', 'id="c5bottom" class="collapsed"', 'id="controlLogs"',
-    'id="c5right"', 'id="jogcontrols"', 'id="c5colA"', 'class="drotable', 'id="c5ctl"', 'id="c5sliderCol"', 'id="c5sliders"', 'id="jrocell"', 'id="trocell"',
-    'id="toolChangeCard"', 'id="atcTlsTczRow"', 'id="machineToggles"', 'id="hardLimitToggle"', 'id="laserToggleBtn"',
-    'id="c5colB"', 'class="jogtable"', 'id="pinIndicators"', 'id="probePanel"'];
+    'id="c5right"', 'id="jogcontrols"', 'id="c5colA"', 'class="drotable', 'id="wcsBtn"', 'id="xGotoZeroBtn"', 'class="jogtable"', 'id="dist01"', 'id="pinIndicators"',
+    'id="c5colB"', 'id="c5overrides"', 'id="jrocell"', 'id="frocell"', 'id="trocell"', 'id="c5rtabs"', 'data-rpane="probe"', 'id="probePanel"',
+    'data-rpane="machine"', 'id="machineToggles"', 'id="hardLimitToggle"', 'id="laserToggleBtn"', 'data-rpane="tool"', 'id="toolChangeCard"', 'id="atcTlsTczRow"'];
   let last = -1;
   for (const s of order) {
     const i = at(s);
@@ -49,18 +49,16 @@ test('layout: 3D View (left, main) with the bottom panel under it; middle: DRO, 
   assert.equal((panel.match(/<div\b/g) || []).length, (panel.match(/<\/div>/g) || []).length);
 });
 
-test('"Ganti Tool" (ATC / TLS / TCZ) away from the jog pad: middle column under the sliders, captioned like MESIN / MODE, hidden until Mythos', () => {
-  const group = HTML.slice(at('<div id="toolChangeCard"'), at('<div id="machineToggles">'));
-  // the sliders' column: sliders, then the group - nothing of MESIN / MODE in it
-  const sliderCol = HTML.slice(at('<div id="c5sliderCol">'), at('<div id="machineToggles">'));
-  assert.ok(sliderCol.includes('id="c5sliders"') && sliderCol.includes('id="toolChangeCard"'));
-  assert.ok(!/hardLimitToggle|routerToggleBtn/.test(sliderCol));
+test('"Ganti Tool" (ATC / TLS / TCZ) away from the jog pad: the right column\'s Tool tab, captioned, hidden (tab and group) until Mythos', () => {
+  const group = HTML.slice(at('<div id="toolChangeCard"'), at('<div id="toolChangeCard"') + 3000);
+  assert.match(HTML, /<button type="button" class="c5rtab" data-rtab="tool" id="c5rtabTool" style="display: none;">/);
+  assert.match(read('app/js/mythos.js'), /c5RightTabAvailable\('tool', mythos\)/);
   assert.match(group, /^<div id="toolChangeCard" class="tool-group" style="display: none;">\s*<div class="c5cap" data-i18n="ui:toolCard.caption">Ganti Tool<\/div>/);
   assert.match(group, /id="atcToggleBtn"/);
   assert.match(group, /onclick="tlsMeasure\(\)"/);
   assert.match(group, /sendGcode\('\$TCZ'\)/);
-  const colB = HTML.slice(at('id="c5colB"'), at('id="probePanel"') + 200);
-  assert.ok(!/atcToggleBtn|tlsMeasure|\$TCZ/.test(colB), 'nothing of it near the jog buttons');
+  const middle = HTML.slice(at('id="c5colA"'), at('id="c5colB"'));
+  assert.ok(!/atcToggleBtn|tlsMeasure|\$TCZ/.test(middle), 'nothing of it near the jog buttons');
   assert.match(read('app/js/mythos.js'), /\$\('#toolChangeCard'\)\.toggle\(mythos\);/);
 });
 
@@ -103,9 +101,9 @@ test('TLS asks first (stores the toolsetter position - the machine does not move
 });
 
 test('point 6: no Router/Laser row and no Hard Limit / Homing badges under the DRO - they are the right column\'s toggles', () => {
-  const dro = HTML.slice(at('class="drotable'), at('id="c5ctl"'));
+  const dro = HTML.slice(at('class="drotable'), at('id="c5colB"'));
   assert.ok(!/routerToggleBtn|laserToggleBtn|hardLimitStatusBadge|homingStatusBadge/.test(dro));
-  const toggles = HTML.slice(at('id="machineToggles"'), at('id="c5colB"'));
+  const toggles = HTML.slice(at('id="machineToggles"'), at('data-rpane="tool"'));
   for (const id of ['hardLimitToggle', 'hardLimitStatusBadge', 'homingToggle', 'homingStatusBadge', 'routerToggleBtn', 'laserToggleBtn']) {
     assert.ok(toggles.includes('id="' + id + '"'), id);
   }
@@ -279,14 +277,16 @@ test('dark theme: disabled looks disabled (dark.css had opacity 1) and the jog d
   assert.match(read('app/css/themes/dark.css'), /\.theme_dark \.button\.disabled, \.theme_dark \.button:disabled[^{]*\{\n  opacity: 1;/, 'the cause, still in dark.css');
 });
 
-test('wide screens: the control columns scale in proportion within 48% of the width; the bottom panel docks under them', () => {
+test('wide screens: the control columns scale in proportion within 48% of the width; a short screen scales the middle column down to fit (never a scrollbar, never under 0.8)', () => {
   const { c5ControlZoom } = require('../app/js/layout');
   assert.equal(c5ControlZoom({ winW: 1366, availH: 900, naturalH: 460, naturalW: 760 }), 1, 'below 1600: as designed');
+  assert.equal(c5ControlZoom({ winW: 1366, availH: 486, naturalH: 556, naturalW: 600 }), 0.87, '1366 x 768: down to fit');
+  assert.equal(c5ControlZoom({ winW: 1366, availH: 300, naturalH: 556, naturalW: 600 }), 0.8, 'never under 0.8');
   assert.equal(c5ControlZoom({ winW: 1920, availH: 600, naturalH: 470, naturalW: 760 }), 1.21, 'width-limited (0.48 x 1920 / 760)');
   assert.equal(c5ControlZoom({ winW: 1920, availH: 500, naturalH: 460, naturalW: 600 }), 1.08, 'height-limited');
   assert.equal(c5ControlZoom({ winW: 2560, availH: 2000, naturalH: 460, naturalW: 600 }), 1.45, 'capped');
-  assert.equal(c5ControlZoom({ winW: 1920, availH: 300, naturalH: 460, naturalW: 760 }), 1, 'never smaller');
   const lj = read('app/js/layout.js');
-  assert.match(lj, /var dock = wide && room >= C5_DOCK_MIN_H;/);
+  assert.ok(!/c5DockPanel|c5-docked/.test(lj), 'bench 2.1.0: no docking - the right column is the tabs; the Log stays under the 3D View');
+  assert.match(lj, /naturalH: \(document\.getElementById\('c5colA'\) \|\| content\)\.offsetHeight \+ 4/, 'the middle column decides the scale');
   assert.match(lj, /content\.style\.zoom = z === 1 \? '' : String\(z\);/);
 });

@@ -251,14 +251,12 @@
 .probe-panel {
   display: flex;
   flex-direction: column;
-  /* as wide as the jog pad above it - its content never widens column B */
-  width: 0;
-  min-width: 100%;
-  margin-top: 8px;
+  flex: 1 1 auto;
+  margin-top: 0;
   border: 1px solid #ddd;
   border-radius: 8px;
   overflow: hidden;
-  min-height: 150px;
+  min-height: 200px;
   transition: box-shadow 0.3s;
 }
 
@@ -659,41 +657,9 @@
   color: #bbb;
 }
 
-/* wide screens (layout.js c5DockPanel): the bottom panel docked under the
-   control columns, always open */
-#c5main.c5-docked #c5right {
-  display: flex;
-  flex-direction: column;
-}
-
-#c5main.c5-docked #c5bottom {
-  margin-top: 10px;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-#c5main.c5-docked #c5toggle {
-  display: none;
-}
-
-/* the columns keep their own width (the zoom is measured from it); the docked
-   panel takes that width - long log lines wrap instead of widening it */
+/* the columns keep their own width (the zoom is measured from it) */
 #jogcontrols {
   width: max-content;
-}
-
-#c5main.c5-docked #c5colA {
-  min-width: 0;
-}
-
-#c5main.c5-docked #c5bottom {
-  /* as wide as column A - the log lines never widen it */
-  width: 0;
-  min-width: 100%;
-}
-
-#c5main.c5-docked #console {
-  word-break: break-word;
 }
 
 /* C5: the "Ganti Tool" group (ATC / TLS / TCZ, Mythos only) in the middle
@@ -733,18 +699,152 @@
   transition: opacity 0.15s;
 }
 
-/* Bench 2.1.0 C1: the sliders' column with "Ganti Tool" under the sliders */
-#c5sliderCol {
+
+
+/* ---- Bench 2.1.0 C (revision): three columns ----
+   middle #c5colA: DRO, jog pad, input chips; right #c5colB: the overrides,
+   then the tabs Probe | Mesin | Tool (height: probe-panel.js probePanelFill) */
+#c5colB {
+  width: 300px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  flex: 0 0 auto;
-  width: 186px;
+  gap: 6px;
 }
 
-/* bench 2.1.0 C2: docked under the middle column - the tab names on one line */
-#c5main.c5-docked #controlLogs .tabs-holder li a {
-  padding: 0 6px;
+#c5colA .jogtable {
+  margin: 6px auto 0;
+}
+
+#c5overrides {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 6px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.c5ovr {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+}
+
+.c5ovr .slider-value {
+  flex: 0 0 82px;
+  margin: 0;
   font-size: 12px;
+  text-align: left;
   white-space: nowrap;
+}
+
+.c5ovr .slider {
+  flex: 1 1 auto;
+  width: auto !important;
+  min-width: 60px;
+}
+
+.c5ovr .button.mini {
+  flex: 0 0 auto;
+  height: 20px;
+  line-height: 18px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.c5ovr .tally {
+  flex: 0 0 auto;
+  order: 3;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.c5ovr .button.mini {
+  order: 4;
+}
+
+.c5ovr .tally:empty {
+  display: none;
+}
+
+.c5rtabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 3px;
+}
+
+.c5rtab {
+  flex: 1 1 0;
+  padding: 5px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #ccc;
+  border-radius: 6px 6px 0 0;
+  background: #f4f4f4;
+  color: #333;
+  cursor: pointer;
+}
+
+.c5rtab.active {
+  background: #fa6800;
+  border-color: #fa6800;
+  color: #fff;
+}
+
+.c5rpanes {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.c5rpane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.c5rpane[data-rpane="probe"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.c5rpane[data-rpane="machine"],
+.c5rpane[data-rpane="tool"] {
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 0 0 8px 8px;
+}
+
+.c5rpane #machineToggles {
+  min-width: 0;
+}
+
+.c5rpane .tool-group #atcTlsTczRow .button {
+  height: 40px;
+  font-size: 13px;
+}
+
+.theme_dark #c5overrides,
+.theme_dark .c5rpane[data-rpane="machine"],
+.theme_dark .c5rpane[data-rpane="tool"] {
+  border-color: #3a3e43;
+}
+
+.theme_dark .c5rtab {
+  background: #2a2a2a;
+  border-color: #444;
+  color: #ddd;
+}
+
+.theme_dark .c5rtab.active {
+  background: #fa6800;
+  border-color: #fa6800;
+  color: #fff;
 }

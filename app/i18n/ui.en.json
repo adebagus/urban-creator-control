@@ -515,5 +515,10 @@
     "zeroUnchanged": "The work zero was not changed.",
     "unlock": "Unlock",
     "close": "Close"
+  },
+  "rtab": {
+    "probe": "Probe",
+    "machine": "Machine",
+    "tool": "Tool"
   }
 }
