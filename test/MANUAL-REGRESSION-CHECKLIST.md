@@ -84,6 +84,12 @@ board Anda semua STM32, bukan ESP32.
 - [ ] **Jog-from-Phone masih jalan**: scan QR code dari HP, buka `/jog`, coba jog
       X/Y/Z dari HP. **Harapan**: tetap berfungsi normal (fitur ini sengaja
       TIDAK dibatasi CORS-nya).
+- [ ] **(2.1.0) Halaman jog HP menampilkan status**: di HP, `/jog` → daftar port
+      terisi, Hubungkan dari HP, DRO X/Y/Z bergerak saat jog, bar status bawah
+      berubah (Port/Controller/Antrean job). Di 2.0.0/2.0.1 halaman ini diam
+      (DRO & port tidak pernah update - ffc8d03). Teks halaman HP: Indonesia
+      default; English hanya bila bahasa HP itu sendiri diubah (localStorage per
+      perangkat/origin). Jendela jog di PC ikut bahasa aplikasi.
 
 ## P4 — Security Audit
 
