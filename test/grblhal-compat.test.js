@@ -201,3 +201,21 @@ test('ATC / TLS / TCZ only with Mythos; grblHAL / GRBL hide them; switching boar
   assert.ok(html.indexOf('id="atcTlsTczRow"') < html.indexOf('id="pinIndicators"'));
   assert.doesNotMatch(html.slice(html.indexOf('id="atcTlsTczRow"') - 200, html.indexOf('id="pinIndicators"')), /visibility:\s*hidden/);
 });
+
+test('Grbl Settings help on grblHAL: the Indonesian help of the standard $0-$133 stays, the Mythos-only entries do not show', () => {
+  const ctx = { console: { log() {} } };
+  vm.createContext(ctx);
+  vm.runInContext(read('app/js/settings-help.js'), ctx);
+  const data = JSON.parse(read('app/settings-help.id.json'));
+  const keys = Object.keys(data.settings);
+  const mythosOnly = keys.filter((k) => data.settings[k].khusus_mythos);
+  assert.deepEqual(mythosOnly.sort(), ['$29', '$309', '$319', '$329', '$341', '$347', '$394'].sort());
+  for (const k of mythosOnly) {
+    assert.equal(ctx.settingsHelpFor(k, data, false), null, k + ' hidden off Mythos');
+    assert.ok(ctx.settingsHelpFor(k, data, true), k + ' shown on Mythos');
+  }
+  for (const k of keys.filter((k) => !data.settings[k].khusus_mythos)) {
+    assert.ok(Number(k.slice(1)) <= 133, k + ' is a standard setting');
+    assert.ok(ctx.settingsHelpFor(k, data, false), k + ' help on grblHAL / GRBL');
+  }
+});

@@ -311,10 +311,12 @@ function grblPopulate() {
       //console.log(key2)
       if (grblSettingsTemplate2[key2] !== undefined) {
         //template += grblSettingsTemplate2[key2].template;
+        // C14: on grblHAL its own name/description ($ES) over the template's (same input widget)
+        var own = typeof grblOwnRowLabel === 'function' ? grblOwnRowLabel(key, key2) : null;
         template += `<tr id="grblSettingsRow` + key2 + `"
-                title="` + grblSettingsTemplate2[key2].description + `">
+                title="` + (own ? own.tip : grblSettingsTemplate2[key2].description) + `">
                 <td>` + grblSettingsTemplate2[key2].key + `</td>
-                <td>` + grblSettingsTemplate2[key2].title + `</td>
+                <td>` + (own ? own.title : grblSettingsTemplate2[key2].title) + `</td>
                 <td>` + grblSettingsTemplate2[key2].template + `</td>
                 <td>` + grblSettingsTemplate2[key2].utils + `</td>
               </tr>`

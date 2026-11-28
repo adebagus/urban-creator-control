@@ -461,7 +461,10 @@ test('when the answer arrives, an untouched Advanced Settings table is rebuilt; 
 
 // --------------------------------------------------------------------------- names and rows
 
-test('names: a static template title wins; else the controller\'s name; else "unknown" (the fallback is unchanged)', () => {
+// C14 (2.1.0): on grblHAL the controller's own name ($ES) now wins over the static template - the
+// templates were written for other boards and a number can mean something else there. Without $ES
+// (Mythos, Arduino GRBL, grblHAL without ENUMS) the template title stays.
+test('names: the connected grblHAL\'s own name first; else the static template title; else "unknown"', () => {
   const e = boot();
   assert.equal(e.ctx.grblSettingName('160', true), 'unknown');
   assert.equal(e.ctx.grblSettingName('0', true), 'Step pulse time, microseconds', 'template title, as before');
@@ -471,8 +474,28 @@ test('names: a static template title wins; else the controller\'s name; else "un
   answerES(e);
   assert.equal(e.ctx.grblSettingName('160', true), 'X-axis backlash compensation');
   assert.equal(e.ctx.grblSettingName('539', false), 'Spindle off delay');
-  assert.equal(e.ctx.grblSettingName('0', true), 'Step pulse time, microseconds', 'the template still wins for a known key');
+  const own0 = e.run("grblEnum.settings['0'].name");
+  assert.ok(own0 && own0 !== 'Step pulse time, microseconds');
+  assert.equal(e.ctx.grblSettingName('0', true), own0, 'the controller\'s own name for a templated key');
+  assert.equal(e.ctx.grblSettingName('1', true), 'Step idle delay, milliseconds', 'a key the controller did not describe: the template');
   assert.equal(e.ctx.grblSettingName('9999', true), 'unknown');
+});
+
+test('C14: a templated row on grblHAL - the controller\'s name and hint, escaped; null without $ES (template stays)', () => {
+  const e = boot();
+  assert.equal(e.ctx.grblOwnRowLabel('$0', '0'), null, 'no $ES yet: the template label');
+  e.connect('grblHAL');
+  e.newopt('ENUMS');
+  e.line('$ES', '[SETTING:0|18|Step pulse time <b>|microseconds|6|#0.0|2.0|]');
+  e.line('$ES', 'ok');
+  const own = e.ctx.grblOwnRowLabel('$0', '0');
+  assert.match(own.title, /^Step pulse time &lt;b&gt;<br><small class="fg-gray">minimum 2\.0<\/small>$/);
+  assert.equal(own.tip, '$0 - Step pulse time &lt;b&gt; (minimum 2.0)');
+  // the Grbl Settings table uses it for templated rows, keeping the template's input widget
+  const gs = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app', 'js', 'grbl-settings.js'), 'utf8');
+  assert.match(gs, /\(own \? own\.title : grblSettingsTemplate2\[key2\]\.title\)/);
+  assert.match(gs, /\(own \? own\.tip : grblSettingsTemplate2\[key2\]\.description\)/);
+  assert.match(gs, /grblSettingsTemplate2\[key2\]\.template/);
 });
 
 test('names are escaped where they go into HTML and left plain for the backup file', () => {

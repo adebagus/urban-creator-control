@@ -192,16 +192,37 @@ function grblSettingDefinition(key2) {
   return undefined;
 }
 
-// The name of a setting: the static template's title first, then the controller's own name (or the
-// Mythos one), else "unknown". asHtml: the result goes into HTML (log, dialog) - the controller's text is
+// The name of a setting. C14: the connected grblHAL's own name first ($ES - only ever asked from grblHAL
+// with ENUMS, so a definition here is that controller's word on what the number means; the static templates
+// were written for other boards and the same number can differ), then the static template's title, then
+// the Mythos one, else "unknown". asHtml: the result goes into HTML (log, dialog) - the controller's text is
 // escaped, the template titles are trusted and stay as they were. For plain text (the backup file) leave it
 // false.
 function grblSettingName(key2, asHtml) {
+  var own = grblEnum.settings[String(key2)];
+  if (own && own.name) return asHtml ? grblEnumEsc(own.name) : own.name;
   var t = grblSettingsTemplate2[key2];
   if (t !== undefined) return t.title;
   var e = grblSettingDefinition(key2);
   if (e && e.name) return asHtml ? grblEnumEsc(e.name) : e.name;
   return 'unknown';
+}
+
+// C14: for a setting the static templates DO have - the controller's own label for its row when the
+// connected grblHAL described it ($ES): { title, tip } as escaped HTML/attribute text, else null (the
+// template's title and description stay). The template's input widget is kept either way; the
+// Indonesian help icon (settings-help.js) is added by key as before.
+function grblOwnRowLabel(key, key2) {
+  var e = grblEnum.settings[String(key2)];
+  if (!e || !e.name) return null;
+  var hint = grblEnumHint(e);
+  var notes = [];
+  if (hint) notes.push(hint);
+  if (e.reboot) notes.push('restart the controller after saving');
+  return {
+    title: grblEnumEsc(e.name) + (notes.length ? '<br><small class="fg-gray">' + grblEnumEsc(notes.join(' - ')) + '</small>' : ''),
+    tip: grblEnumEsc(key + ' - ' + e.name + (notes.length ? ' (' + notes.join('; ') + ')' : '')),
+  };
 }
 
 // Labels of a comma separated format list, with their index; "N/A" entries are for unavailable bits/options.
