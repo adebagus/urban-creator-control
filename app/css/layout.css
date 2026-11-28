@@ -478,3 +478,12 @@
   opacity: 0.55;
   transition: opacity 0.15s;
 }
+
+/* Bench 2.1.0 C1: the sliders' column with "Ganti Tool" under the sliders */
+#c5sliderCol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+  width: 186px;
+}

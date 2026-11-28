@@ -1028,6 +1028,9 @@
 
                   </table>
                   <div id="c5ctl">
+                    <!-- bench 2.1.0 C1: the sliders' column - "Ganti Tool" under the
+                         Jog / Feed / Tool sliders; MESIN / MODE stay on the right -->
+                    <div id="c5sliderCol">
                     <div id="c5sliders">
                   <div class="row">
                     <div class="cell" id="jrocell">
@@ -1057,17 +1060,9 @@
                     </div>
                   </div>
                     </div>
-                  <div id="machineToggles">
-                    <div class="c5cap" data-i18n="ui:machine.caption">Mesin</div>
-                    <button class="button light jogbtn machine-toggle" id="hardLimitToggle" onclick="machineToggle('hardlimit')" title="Hard Limit ($21) - ON minta konfirmasi" data-i18n-title="ui:machine.hardLimitTip"><span><span class="fas fa-fw fa-ruler-combined"></span> Hard Limit</span><span class="machine-state" id="hardLimitStatusBadge">OFF</span></button>
-                    <button class="button light jogbtn machine-toggle" id="homingToggle" onclick="machineToggle('homing')" title="Homing ($22) - ON minta konfirmasi" data-i18n-title="ui:machine.homingTip"><span><span class="fas fa-fw fa-home"></span> Homing</span><span class="machine-state" id="homingStatusBadge">OFF</span></button>
-                    <div class="c5cap" data-i18n="ui:machine.mode">Mode</div>
-                    <div class="machine-mode">
-                      <button class="button light jogbtn" id="routerToggleBtn" onclick="machineModeSelect('router')" title="Router: $32=0, $44=4 (konfirmasi dulu)" data-i18n-title="ui:machine.routerTip"><span class="fas fa-fw fa-toolbox"></span> Router</button><button class="button light jogbtn" id="laserToggleBtn" onclick="machineModeSelect('laser')" title="Laser: $32=1, $44=0 (konfirmasi dulu)" data-i18n-title="ui:machine.laserTip"><span class="fas fa-fw fa-bolt"></span> Laser</button>
-                    </div>
-                    <!-- C5: "Ganti Tool" (ATC / TLS / TCZ) in the middle column under MODE,
-                         away from the jog pad (pressed by mistake while jogging).
-                         GRBL Mythos only (mythos.js, C14). -->
+                    <!-- C5 / bench 2.1.0 C1: "Ganti Tool" (ATC / TLS / TCZ), away from the
+                         jog pad (pressed by mistake while jogging). GRBL Mythos only
+                         (mythos.js, C14). -->
                     <div id="toolChangeCard" class="tool-group" style="display: none;">
                     <div class="c5cap" data-i18n="ui:toolCard.caption">Ganti Tool</div>
                   <!-- P8: ATC/TLS/TCZ - the #atcStatusText "ATC: ON/OFF" label
@@ -1089,6 +1084,15 @@
                     </button>
                   </div>
                   </div>
+                    </div>
+                  <div id="machineToggles">
+                    <div class="c5cap" data-i18n="ui:machine.caption">Mesin</div>
+                    <button class="button light jogbtn machine-toggle" id="hardLimitToggle" onclick="machineToggle('hardlimit')" title="Hard Limit ($21) - ON minta konfirmasi" data-i18n-title="ui:machine.hardLimitTip"><span><span class="fas fa-fw fa-ruler-combined"></span> Hard Limit</span><span class="machine-state" id="hardLimitStatusBadge">OFF</span></button>
+                    <button class="button light jogbtn machine-toggle" id="homingToggle" onclick="machineToggle('homing')" title="Homing ($22) - ON minta konfirmasi" data-i18n-title="ui:machine.homingTip"><span><span class="fas fa-fw fa-home"></span> Homing</span><span class="machine-state" id="homingStatusBadge">OFF</span></button>
+                    <div class="c5cap" data-i18n="ui:machine.mode">Mode</div>
+                    <div class="machine-mode">
+                      <button class="button light jogbtn" id="routerToggleBtn" onclick="machineModeSelect('router')" title="Router: $32=0, $44=4 (konfirmasi dulu)" data-i18n-title="ui:machine.routerTip"><span class="fas fa-fw fa-toolbox"></span> Router</button><button class="button light jogbtn" id="laserToggleBtn" onclick="machineModeSelect('laser')" title="Laser: $32=1, $44=0 (konfirmasi dulu)" data-i18n-title="ui:machine.laserTip"><span class="fas fa-fw fa-bolt"></span> Laser</button>
+                    </div>
                   </div>
                   </div>
                 </div>

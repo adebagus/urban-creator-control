@@ -23,10 +23,12 @@ const at = (s) => {
 
 // ---------- structure ----------
 
-test('layout: 3D View (left, main) with the bottom panel under it; middle: DRO, sliders, MESIN, MODE, GANTI TOOL; right: jog, inputs, Probe Z Zero', () => {
+test('layout: 3D View (left, main) with the bottom panel under it; middle: DRO, sliders with GANTI TOOL under them | MESIN, MODE; right: jog, inputs, Probe Z Zero', () => {
+  // bench 2.1.0 C1: "Ganti Tool" under the Jog / Feed / Tool sliders (their
+  // own column), MESIN and MODE stay where they are
   const order = ['id="c5main"', 'id="c5left"', 'id="c5view"', 'id="tab-three"', 'id="renderArea"', 'id="c5bottom" class="collapsed"', 'id="controlLogs"',
-    'id="c5right"', 'id="jogcontrols"', 'id="c5colA"', 'class="drotable', 'id="c5ctl"', 'id="jrocell"', 'id="machineToggles"',
-    'id="laserToggleBtn"', 'id="toolChangeCard"', 'id="atcTlsTczRow"',
+    'id="c5right"', 'id="jogcontrols"', 'id="c5colA"', 'class="drotable', 'id="c5ctl"', 'id="c5sliderCol"', 'id="c5sliders"', 'id="jrocell"', 'id="trocell"',
+    'id="toolChangeCard"', 'id="atcTlsTczRow"', 'id="machineToggles"', 'id="hardLimitToggle"', 'id="laserToggleBtn"',
     'id="c5colB"', 'class="jogtable"', 'id="pinIndicators"', 'id="probeZCard"'];
   let last = -1;
   for (const s of order) {
@@ -47,8 +49,12 @@ test('layout: 3D View (left, main) with the bottom panel under it; middle: DRO, 
   assert.equal((panel.match(/<div\b/g) || []).length, (panel.match(/<\/div>/g) || []).length);
 });
 
-test('"Ganti Tool" (ATC / TLS / TCZ) away from the jog pad: middle column under MODE, captioned like MESIN / MODE, hidden until Mythos', () => {
-  const group = HTML.slice(at('<div id="toolChangeCard"'), at('id="c5colB"'));
+test('"Ganti Tool" (ATC / TLS / TCZ) away from the jog pad: middle column under the sliders, captioned like MESIN / MODE, hidden until Mythos', () => {
+  const group = HTML.slice(at('<div id="toolChangeCard"'), at('<div id="machineToggles">'));
+  // the sliders' column: sliders, then the group - nothing of MESIN / MODE in it
+  const sliderCol = HTML.slice(at('<div id="c5sliderCol">'), at('<div id="machineToggles">'));
+  assert.ok(sliderCol.includes('id="c5sliders"') && sliderCol.includes('id="toolChangeCard"'));
+  assert.ok(!/hardLimitToggle|routerToggleBtn/.test(sliderCol));
   assert.match(group, /^<div id="toolChangeCard" class="tool-group" style="display: none;">\s*<div class="c5cap" data-i18n="ui:toolCard.caption">Ganti Tool<\/div>/);
   assert.match(group, /id="atcToggleBtn"/);
   assert.match(group, /onclick="tlsMeasure\(\)"/);
