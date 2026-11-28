@@ -43,19 +43,19 @@
         <div class="toolbar" data-role="buttongroup">
 
           <select class="success" data-role="select" data-filter="false" id="portUSB" disabled>
-            <option value="">Waiting for USB</option>
+            <option value="" data-i18n="ui:connect.waiting">Menunggu USB</option>
           </select>
           <button class="button success mb-2 mr-1" onclick="selectPort()" id="connectBtn" type="button" disabled><i class="fas fa-plug"></i></button>
-          <button class="button alert mb-2 mr-1" style="display:none;" onclick="closePort()" id="disconnectBtn" type="button"><i class="fas fa-plug"></i> Disconnect</button>
+          <button class="button alert mb-2 mr-1" style="display:none;" onclick="closePort()" id="disconnectBtn" type="button"><i class="fas fa-plug"></i> <span data-i18n="ui:connect.disconnect">Putuskan</span></button>
 
           <button class="button mr-1" onclick="socket.emit('clearAlarm', 2)">
             <span class="icon">
-              <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
+              <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Berkedip merah saat mesin dalam ALARM - klik Buka Kunci" data-i18n-title="ui:estop.bellTip">
                 <i id="navbellBtn3" class="fas fa-bell fg-red" style="display: none;"></i>
                 <i class="far fa-bell"></i>
               </span>
             </span>
-            Unlock
+            <span data-i18n="ui:settings.unlock">Buka Kunci</span>
           </button>
           <button class="button mr-1" onclick="socket.emit('stop', { stop: false, jog: false, abort: true})">
             <span class="icon">
@@ -74,8 +74,8 @@
           <center>
             <nav data-role="ribbonmenu" class="mt-2">
               <ul class="tabs-holder ml-17">
-                <li onclick="mmMode();"><a id="mmMode" href="#tab-mm">mm-mode</a></li>
-                <li onclick="inMode();"><a id="inMode" href="#tab-inch">inch-mode</a></li>
+                <li onclick="mmMode();"><a id="mmMode" href="#tab-mm" data-i18n="ui:dro.mm">mode mm</a></li>
+                <li onclick="inMode();"><a id="inMode" href="#tab-inch" data-i18n="ui:dro.inch">mode inch</a></li>
               </ul>
             </nav>
             <table class="drotable mt-2">
@@ -94,7 +94,7 @@
                     <div class="float-left fg-red" data-fa-transform="right-15">
                       <span class="fa-layers fa-fw">
                         <span class="fa-layers-text fg-red" data-fa-transform="right-3">X</span>
-                        <span class="fa-layers-text fg-red" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;">WORK</span>
+                        <span class="fa-layers-text fg-red" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;" data-i18n="ui:dro.work">KERJA</span>
                         <!-- <span class="fa-layers-text fg-red" data-fa-transform="left-20 rotate--90" style="font-family: Arial; font-size: 11px;">work</span> -->
                       </span>
                     </div>
@@ -106,8 +106,8 @@
                   <div class="pos-relative">
                     <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                     <ul class="d-menu context drop-shadow drop-left" data-role="dropdown">
-                      <li><a href="#" onclick="sendGcode( 'G0 X0')"><span class="fas fa-chart-line fg-red icon"></span>Goto X0 (Work Coord) (G0 X0)</a></li>
-                      <li id="gotoXzeroMpos"><a href="#" onclick="sendGcode( 'G53 G0 X0')"><span class="fas fa-chart-line fg-red icon"></span>Goto X0 (Machine Coord) (G53 G0 X0)</a></li>
+                      <li><a href="#" onclick="sendGcode( 'G0 X0')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="X">Ke X0 (koordinat kerja)</span> (G0 X0)</a></li>
+                      <li id="gotoXzeroMpos"><a href="#" onclick="sendGcode( 'G53 G0 X0')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="X">Ke X</span>0 <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 X0)</a></li>
                       <li class="divider"></li>
                       <!-- <li class="needsXYZProbe"><a href="#" onclick="openProbeXDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span>Probe X-Zero Wizard</a></li>
                       <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span>Probe XYZ-Zero Wizard</a></li> -->
@@ -130,7 +130,7 @@
                     <div class="float-left fg-green">
                       <span class="fa-layers fa-fw">
                         <span class="fa-layers-text fg-green" data-fa-transform="right-3">Y</span>
-                        <span class="fa-layers-text fg-green" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;">WORK</span>
+                        <span class="fa-layers-text fg-green" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;" data-i18n="ui:dro.work">KERJA</span>
                       </span>
                     </div>
                     <div class="float-right fg-green" id="yPos" data-editable>0.000</div>
@@ -141,8 +141,8 @@
                   <div class="pos-relative">
                     <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                     <ul class="d-menu context drop-shadow drop-left" data-role="dropdown">
-                      <li><a href="#" onclick="sendGcode( 'G0 Y0')"><span class="fas fa-chart-line fg-green icon"></span>Goto Y0 (Work Coord) (G0 Y0)</a></li>
-                      <li id="gotoYzeroMpos"><a href="#" onclick="sendGcode( 'G53 G0 Y0')"><span class="fas fa-chart-line fg-green icon"></span>Goto Y0 (Machine Coord) (G53 G0 Y0)</a></li>
+                      <li><a href="#" onclick="sendGcode( 'G0 Y0')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Y">Ke Y0 (koordinat kerja)</span> (G0 Y0)</a></li>
+                      <li id="gotoYzeroMpos"><a href="#" onclick="sendGcode( 'G53 G0 Y0')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Y">Ke Y</span>0 <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Y0)</a></li>
                       <li class="divider"></li>
                       <!-- <li class="needsXYZProbe"><a href="#" onclick="openProbeYDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span>Probe Y-Zero Wizard</a></li>
                       <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span>Probe XYZ-Zero Wizard</a></li> -->
@@ -165,7 +165,7 @@
                     <div class="float-left fg-blue">
                       <span class="fa-layers fa-fw">
                         <span class="fa-layers-text fg-blue" data-fa-transform="right-3">Z</span>
-                        <span class="fa-layers-text fg-blue" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;">WORK</span>
+                        <span class="fa-layers-text fg-blue" data-fa-transform="left-18 rotate-270" style="font-family: Arial; font-size: 8px;" data-i18n="ui:dro.work">KERJA</span>
                       </span>
                     </div>
                     <div class="float-right fg-blue" id="zPos" data-editable>0.000</div>
@@ -176,8 +176,8 @@
                   <div class="pos-relative">
                     <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                     <ul class="d-menu context drop-shadow drop-left" data-role="dropdown">
-                      <li><a href="#" onclick="sendGcode( 'G0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span>Goto Z0 (Work Coord) (G0 Z0)</a></li>
-                      <li id="gotoZzeroMpos"><a href="#" onclick="sendGcode( 'G53 G0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span>Goto Z0 (Machine Coord) (G53 G0 Z0)</a></li>
+                      <li><a href="#" onclick="sendGcode( 'G0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Z">Ke Z0 (koordinat kerja)</span> (G0 Z0)</a></li>
+                      <li id="gotoZzeroMpos"><a href="#" onclick="sendGcode( 'G53 G0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Z">Ke Z</span>0 <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Z0)</a></li>
                       <li class="divider"></li>
                       <!-- <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard with XYZ-Touchplate</a></li>
                       <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe XYZ-Zero Wizard</a></li> -->
@@ -210,9 +210,9 @@
                       </span>
                     </button>
                     <ul class="d-menu context drop-shadow" data-role="dropdown">
-                      <li id="gotozeroWPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>GOTO X0Y0Z0 (Work Coord) (G0 Z5, G0 X0 Y0, G0 Z0) (Retract Z to Work Coord Z5)</a></li>
-                      <li id="gotozeroMPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>GOTO X0Y0Z0 (Machine Coord) (G53 G0 Z0, G0 X0 Y0, G0 Z0) (Retract Z to Machine Coord Z0)</a></li>
-                      <li id="gotozeroZmPosXYwPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>GOTOZERO (Z Machine Coord, XY Work Coord) (G53 G0 Z<span class="PullOffMPos">0</span>, G0 X0 Y0, G0 Z0) (Retract Z to  Machine Coord)</a></li>
+                      <li id="gotozeroWPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span><span data-i18n-html="ui:dro.gotozeroWork">Ke nol (koordinat kerja) (G0 Z5, G0 X0 Y0, G0 Z0) (Z naik ke Z5 kerja dulu)</span></a></li>
+                      <li id="gotozeroMPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span><span data-i18n="ui:dro.gotozeroMachine">Ke nol (koordinat mesin)</span> (G53 G0 Z<span class="PullOffMPos">0</span>, G53 G0 X<span class="PullOffMPos">0</span> Y<span class="PullOffMPos">0</span>)</a></li>
+                      <li id="gotozeroZmPosXYwPos"><a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span><span data-i18n="ui:dro.gotozeroMixA">Ke nol (Z koordinat mesin, XY koordinat kerja)</span> (G53 G0 Z<span class="PullOffMPos">0</span>, G0 X0 Y0, G0 Z0) <span data-i18n="ui:dro.gotozeroMixB">(Z naik ke koordinat mesin dulu)</span></a></li>
                     </ul>
                   </div>
                 </td>
@@ -226,11 +226,11 @@
                       </span>
                     </button>
                     <ul class="d-menu context drop-shadow drop-left" data-role="dropdown">
-                      <li><a href="#" onclick="sendGcode('G28')"><span class="fas fa-layer-group fg-grayBlue icon"></span>Go to Pre-Defined Position (G28)</a></li>
-                      <li><a href="#" onclick="sendGcode('G28.1')"><span class="fas fa-tasks fg-grayBlue icon"></span>Set Pre-Defined Position (G28.1)</a></li>
+                      <li><a href="#" onclick="sendGcode('G28')"><span class="fas fa-layer-group fg-grayBlue icon"></span><span data-i18n="ui:dro.gotoG28">Ke posisi tersimpan (G28)</span></a></li>
+                      <li><a href="#" onclick="sendGcode('G28.1')"><span class="fas fa-tasks fg-grayBlue icon"></span><span data-i18n="ui:dro.setG28">Simpan posisi ini (G28.1)</span></a></li>
                       <li class="divider"></li>
-                      <li><a href="#" onclick="sendGcode('G30')"><span class="fas fa-layer-group fg-grayBlue icon"></span>Go to Pre-Defined Position (G30)</a></li>
-                      <li><a href="#" onclick="sendGcode('G30.1')"><span class="fas fa-tasks fg-grayBlue icon"></span>Set Pre-Defined Position (G30.1)</a></li>
+                      <li><a href="#" onclick="sendGcode('G30')"><span class="fas fa-layer-group fg-grayBlue icon"></span><span data-i18n="ui:dro.gotoG30">Ke posisi tersimpan (G30)</span></a></li>
+                      <li><a href="#" onclick="sendGcode('G30.1')"><span class="fas fa-tasks fg-grayBlue icon"></span><span data-i18n="ui:dro.setG30">Simpan posisi ini (G30.1)</span></a></li>
                     </ul>
                   </div>
                 </td>
@@ -339,7 +339,7 @@
                   <td class="p-2" colspan="4">
                     <button class="button light jogbtn distbtn" id="distCONT" style="width: 100%; height: 34px; line-height: 34px;">
                       <span class=" fa-layers fa-fw">
-                        <span id="distCONTlabel" class="fa-layers-text fg-gray" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">CONTINUOUS JOG</span>
+                        <span id="distCONTlabel" class="fa-layers-text fg-gray" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;" data-i18n="ui:jog.continuous">JOG KONTINU</span>
                       </span>
                     </button>
                   </td>
@@ -349,7 +349,7 @@
                     <div id="jrocell">
 
                       <input id="jro" data-on-stop="jogOverride(arguments[0])" data-role="slider" data-accuracy="1" data-vertical="false" data-min="1" data-max="100" data-value="100" data-hint="true" data-hint-always="true"
-                        data-hint-position="bottom" data-hint-mask="Jog Rate: $1%" data-cls-hint="bg-light
+                        data-hint-position="bottom" data-hint-mask="Jog: $1%" data-cls-hint="bg-light
                             fg-dark shadow-1" data-cls-complete="bg-openbuilds">
                       <button class="button light mini mb-1" onclick="jogOverride(100);">reset</button>
                     </div>
@@ -365,7 +365,7 @@
             <div class="cell-3 pl-1 pr-1">
               <div>
                 <span class="badge inline bg-openbuilds fg-white" style="width: 100%; font-size: 0.5em;">
-                  <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Flashes red when machine has entered ALARM state, click Clear Alarm button">
+                  <span class="fa-layers" data-toggle="tooltip" data-placement="bottom" title="Berkedip merah saat mesin dalam ALARM - klik Buka Kunci" data-i18n-title="ui:estop.bellTip">
                     <i id="navbell" class="fas fa-bell fg-red" style="display: none;"></i>
                     <i class="far fa-bell"></i>
                   </span>
@@ -374,17 +374,17 @@
             </div>
             <div class="cell-3  pl-1 pr-1">
               <div>
-                <span class="badge inline bg-openbuilds fg-white" id="connectStatus" style="width: 100%; font-size: 0.5em;">Not Connected</span>
+                <span class="badge inline bg-openbuilds fg-white" id="connectStatus" style="width: 100%; font-size: 0.5em;" data-i18n="ui:status.portNot">Port: Tidak terhubung</span>
               </div>
             </div>
             <div class="cell-3  pl-1 pr-1">
               <div>
-                <span class="badge inline bg-openbuilds fg-white" id="runStatus" style="width: 100%; font-size: 0.5em;">Not Connected</span>
+                <span class="badge inline bg-openbuilds fg-white" id="runStatus" style="width: 100%; font-size: 0.5em;" data-i18n="ui:status.controllerNot">Controller: Tidak terhubung</span>
               </div>
             </div>
             <div class="cell-3  pl-1 pr-1">
               <div>
-                <span class="badge inline bg-openbuilds fg-white" id="gcodesent" style="width: 100%; font-size: 0.5em;">Job Queue: 0</span>
+                <span class="badge inline bg-openbuilds fg-white" id="gcodesent" style="width: 100%; font-size: 0.5em;" data-i18n="ui:status.queueZero">Antrean job: 0</span>
               </div>
             </div>
           </div>

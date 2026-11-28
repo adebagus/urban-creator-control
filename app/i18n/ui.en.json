@@ -334,5 +334,11 @@
     "webglNone": "No WebGL support on this computer - 3D Viewer disabled",
     "enumRead": "Read {n} setting definitions from the controller",
     "checkSizeNoHoming": "Check Size: the G53 safe height needs homing ($22=1) - using work Z {z} mm"
+  },
+  "jogPage": {
+    "fullscreenTitle": "Fullscreen View",
+    "fullscreenAsk": "Would you like to view Jog in Fullscreen mode?",
+    "yes": "Yes",
+    "cancel": "Cancel"
   }
 }

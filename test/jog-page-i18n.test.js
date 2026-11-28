@@ -66,3 +66,31 @@ test('i18n.js fetches the dictionaries next to itself, whichever page loaded it'
   const bare = loadI18n(null, 'id');
   assert.ok(bare.urls.every((u) => /^i18n\//.test(u)), bare.urls.join(','));
 });
+
+test('the texts are switched on native DOMContentLoaded, whichever jQuery copy is current then', () => {
+  // the jog page loads jQuery twice; a $(fn) on the first copy never fired there
+  const listeners = {};
+  const applied = [];
+  const ctx = {
+    localStorage: { getItem: () => 'en', setItem() {} },
+    console: { log() {} },
+    document: { readyState: 'loading', currentScript: null, addEventListener: (ev, fn) => { listeners[ev] = fn; } },
+    // jQuery copy 1, present while i18n.js loads: its ready queue never runs
+    $: function(x) { if (typeof x === 'function') return; return { find: () => ({ each() {} }), each() {} }; },
+    XMLHttpRequest: function() { this.open = () => {}; this.send = () => { this.status = 404; }; },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(read('app/js/i18n.js'), ctx);
+  assert.equal(typeof listeners.DOMContentLoaded, 'function', 'listens to DOMContentLoaded');
+  // jQuery copy 2 replaced the global by then
+  ctx.$ = function(x) { applied.push(x); return { find: () => ({ each() {} }), each() {} }; };
+  listeners.DOMContentLoaded();
+  assert.ok(applied.length > 0, 'applyI18n ran with the current $');
+  // already loaded (a script added late): applied at once
+  const late = { localStorage: ctx.localStorage, console: ctx.console, XMLHttpRequest: ctx.XMLHttpRequest, n: 0,
+    document: { readyState: 'complete', addEventListener() { throw new Error('should not wait'); } } };
+  late.$ = function() { late.n++; return { find: () => ({ each() {} }), each() {} }; };
+  vm.createContext(late);
+  vm.runInContext(read('app/js/i18n.js'), late);
+  assert.ok(late.n > 0);
+});

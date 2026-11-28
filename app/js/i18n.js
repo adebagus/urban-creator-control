@@ -129,9 +129,14 @@ function showI18nLang() {
   });
 }
 
-if (typeof $ === 'function' && typeof document !== 'undefined') {
-  $(function() {
-    applyI18n(); // the HTML carries the Indonesian texts; this switches to the chosen language
-    showI18nLang();
-  });
+// The HTML carries the Indonesian texts; this switches to the chosen language.
+// Native DOMContentLoaded, not $(fn): the phone jog page loads jQuery twice
+// (head and body), and a ready callback on the first copy never fired there.
+function i18nOnReady() {
+  applyI18n();
+  showI18nLang();
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', i18nOnReady);
+  else i18nOnReady();
 }

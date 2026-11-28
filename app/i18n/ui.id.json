@@ -334,5 +334,11 @@
     "webglNone": "Komputer ini tidak mendukung WebGL - 3D Viewer dimatikan",
     "enumRead": "{n} definisi setting dibaca dari controller",
     "checkSizeNoHoming": "Cek Ukuran: tinggi aman G53 butuh homing ($22=1) - memakai Z kerja {z} mm"
+  },
+  "jogPage": {
+    "fullscreenTitle": "Layar penuh",
+    "fullscreenAsk": "Tampilkan Jog dalam mode layar penuh?",
+    "yes": "Ya",
+    "cancel": "Batal"
   }
 }

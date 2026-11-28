@@ -6,17 +6,17 @@ $(document).ready(function() {
 
   if (!iOS) {
     Metro.dialog.create({
-      title: "Fullscreen View",
-      content: "<div>Would you like to view Jog in Fullscreen mode?</div>",
+      title: t('ui:jogPage.fullscreenTitle'),
+      content: "<div>" + t('ui:jogPage.fullscreenAsk') + "</div>",
       actions: [{
-          caption: "Yes",
+          caption: t('ui:jogPage.yes'),
           cls: "js-dialog-close success",
           onclick: function() {
             openFullscreen()
           }
         },
         {
-          caption: "Cancel",
+          caption: t('ui:jogPage.cancel'),
           cls: "js-dialog-close",
           onclick: function() {
             //

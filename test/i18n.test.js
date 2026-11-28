@@ -133,8 +133,9 @@ function uiLookup(dict, key) {
   return key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), dict);
 }
 
-test('main window: the Indonesian text in index.html is exactly ui.id.json (one source, no drift)', () => {
-  const html = read('app/index.html');
+// the main window and the phone jog page (C9: the same keys)
+for (const [page, min] of [['app/index.html', 150], ['app/jog/index.html', 25]]) test(page + ': the Indonesian text is exactly ui.id.json (one source, no drift)', () => {
+  const html = read(page);
   let n = 0;
   // the inner HTML of the element starting at `from` (nested tags of the same name counted)
   const innerOf = (tag, from) => {
@@ -162,7 +163,7 @@ test('main window: the Indonesian text in index.html is exactly ui.id.json (one 
     assert.equal(m[1], uiLookup(UI_ID, m[2]), m[2]);
     n++;
   }
-  assert.ok(n > 150, 'checked ' + n + ' texts');
+  assert.ok(n > min, 'checked ' + n + ' texts');
 });
 
 test('main window: every ui: key used exists in Indonesian and English; English has no extra keys', () => {
@@ -170,7 +171,9 @@ test('main window: every ui: key used exists in Indonesian and English; English 
   const enKeys = new Set(keysOf(UI_EN, ''));
   for (const k of enKeys) assert.ok(idKeys.has(k), 'en-only ' + k);
   const used = new Set();
-  for (const m of read('app/index.html').matchAll(/data-i18n(?:-html|-title|-placeholder|-prepend)?="ui:([^"]+)"/g)) used.add(m[1]);
+  for (const page of ['app/index.html', 'app/jog/index.html']) {
+    for (const m of read(page).matchAll(/data-i18n(?:-html|-title|-placeholder|-prepend)?="ui:([^"]+)"/g)) used.add(m[1]);
+  }
   // every window script (C9: the console/log messages too)
   for (const f of fs.readdirSync(path.join(__dirname, '..', 'app', 'js')).filter((n) => n.endsWith('.js'))) {
     for (const m of read('app/js/' + f).matchAll(/t\('ui:([^']+)'/g)) used.add(m[1]);
@@ -211,4 +214,13 @@ test('wiring: i18n.js loads before the wizards; the language menu offers both la
   assert.match(html, /<li class="i18n-lang-item" data-lang="id" onclick="i18nSetLang\('id'\)">/);
   assert.match(html, /<li class="i18n-lang-item" data-lang="en" onclick="i18nSetLang\('en'\)">/);
   assert.match(html, /class="illustration-legend"[^>]*data-i18n-html="wizards:probe\.legend_html"/);
+});
+
+test('phone jog page: no English UI text left (brand and glossary terms only)', () => {
+  const html = read('app/jog/index.html').replace(/<!--[\s\S]*?-->/g, '').replace(/<script[\s\S]*?<\/script>/g, '');
+  for (const gone of ['Waiting for USB', '> Disconnect<', 'Unlock\n', 'mm-mode', 'inch-mode', '>WORK<', 'Work Coord', 'Machine Coord',
+    'Pre-Defined Position', 'CONTINUOUS JOG', 'Jog Rate', 'Not Connected', 'Job Queue', 'Flashes red']) {
+    assert.ok(!html.includes(gone), gone);
+  }
+  assert.doesNotMatch(read('app/js/mobilejog.js'), /"Fullscreen View"|Would you like|caption: "(Yes|Cancel)"/);
 });
