@@ -5,27 +5,25 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 | File | en | id | mixed | ? |
 |---|---|---|---|---|
 | app/js/grbl-settings-templates.js | 106 | 10 | 16 | 96 |
-| index.js | 29 | 3 | 7 | 2 |
-| app/js/keyboard.js | 30 | 0 | 0 | 2 |
-| app/jog/index.html | 25 | 0 | 0 | 10 |
-| app/js/websocket.js | 18 | 0 | 0 | 13 |
+| app/js/keyboard.js | 30 | 0 | 0 | 1 |
 | app/wizards/calibration/calibrate-servo.js | 17 | 0 | 0 | 4 |
-| app/js/macros.js | 15 | 0 | 0 | 27 |
+| app/js/macros.js | 15 | 0 | 0 | 26 |
 | app/js/grbl-settings.js | 12 | 1 | 0 | 9 |
-| app/js/main.js | 12 | 0 | 0 | 5 |
+| app/js/websocket.js | 12 | 0 | 0 | 13 |
 | app/index.html | 9 | 13 | 2 | 55 |
 | app/wizards/calibration/calibrate.js | 11 | 1 | 0 | 22 |
 | app/wizards/surfacing/surfacing.js | 10 | 0 | 0 | 18 |
 | app/wizards/resume/resume.js | 3 | 2 | 5 | 0 |
-| app/js/updates.js | 6 | 0 | 0 | 1 |
-| app/js/jog.js | 4 | 0 | 0 | 0 |
-| app/js/mobilejog.js | 3 | 0 | 0 | 1 |
-| app/js/viewer.js | 3 | 0 | 0 | 0 |
+| app/js/main.js | 4 | 0 | 0 | 9 |
 | app/wizards/jobstats/jobstats.js | 3 | 0 | 0 | 3 |
 | app/js/grbl-settings-enum.js | 2 | 0 | 0 | 1 |
-| app/js/check-size.js | 0 | 0 | 1 | 0 |
+| app/js/jog.js | 2 | 0 | 0 | 0 |
+| app/js/updates.js | 2 | 0 | 0 | 0 |
+| app/js/viewer.js | 2 | 0 | 0 | 1 |
+| index.js | 2 | 0 | 0 | 1 |
 | app/js/pin-indicators.js | 1 | 0 | 0 | 2 |
 | app/js/toolchange.js | 1 | 0 | 0 | 0 |
+| app/jog/index.html | 0 | 6 | 0 | 7 |
 | app/upload.html | 0 | 0 | 0 | 1 |
 | app/js/settings-help.js | 0 | 0 | 0 | 8 |
 | app/js/widget.js | 0 | 0 | 0 | 1 |
@@ -262,54 +260,9 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `unknown` L320 (tpl): Calc
 - `unknown` L321 (tpl): Steps
 
-## index.js
-
-- `id` L1117 (server:response): Tersimpan:
-- `id` L1120 (server:response): Gagal menyimpan:
-- `en` L1299 (server:response): PORT ERROR:
-- `en` L1335 (server:response): PORT INFO: Port closed
-- `en` L1491 (server:response): Probe Completed.
-- `en` L1498 (server:response): Probe move ERROR - probe did not make contact within specified distance
-- `en` L1555 (server:response): Detected an unsupported version: Grbl
-- `en` L1589 (server:response): Detected an unsupported version: Smoothieware
-- `en` L1651 (server:response): ALARM:
-- `en` L1680 (server:response): error:
-- `en` L1768 (server:response): PORT INFO: Port is now open:
-- `en` L1779 (server:response): Attempting to detect Controller (1): (Autoreset)
-- `en` L1790 (server:response): Attempting to detect Controller (2): (Ctrl+X)
-- `en` L1805 (server:response): Attempting to detect Controller (3): (others)
-- `en` L1821 (server:response): Attempting to detect Controller (4): (DTR Enable)
-- `en` L1859 (server:response): ERROR!: No Response from Controller. Check that it is powered on, the USB cable is connected, and the correct port is selected. Closing port
-- `en` L1870 (server:response): Detecting Firmware: Detected Grbl Succesfully
-- `en` L1889 (server:response): Firmware Detected:
-- `en` L1895 (server:response): Firmware Detected:
-- `en` L2379 (server:response): Operator clicked Clear Alarm: Cleared Lockout
-- `en` L2406 (server:response): Operator clicked Clear Alarm: Cleared Lockout and Emptied Queue
-- `en` L2460 (server:response): ERROR: File Upload Failed
-- `mixed` L2537 (server:response): Koneksi ke controller terputus (
-- `id` L2935 (server:response): Ditolak, tidak dikirim:
-- `unknown` L3028 (server:response): Ditunda: dikirim setelah
-- `en` L3552 (server:response): Urban Creator CONTROL received a FEEDHOLD notification from Grbl: This could be due to someone pressing the HOLD button (if connected)
-- `en` L3568 (server:response): Urban Creator CONTROL received a RESET/ABORT notification from Grbl: This could be due to someone pressing the RESET/ABORT button (if connected)
-- `en` L3579 (server:response): Urban Creator CONTROL received a CYCLESTART/RESUME notification from Grbl: This could be due to someone pressing the CYCLESTART/RESUME button (if connected)
-- `en` L4311 (server:response): Shortcut "Abort / Emergency" (
-- `en` L4473 (server:response): Starting network scan for:
-- `en` L4483 (server:response): Network Scan error:
-- `en` L4534 (server:response): Network Scan completed. Found
-- `en` L4540 (server:response): Network Scan completed. Found
-- `en` L2752 (server:return): controller reset
-- `mixed` L2754 (server:return): port terputus/ditutup
-- `mixed` L2860 (server:return): port terputus / tidak terhubung - Connect dulu
-- `mixed` L2865 (server:return): belum siap: handshake (controller belum terdeteksi)
-- `mixed` L2869 (server:return): belum siap: handshake/reset belum selesai - tunggu sebentar, atau kirim $I
-- `mixed` L2874 (server:return): job sedang pause — Resume atau Stop dulu
-- `mixed` L2881 (server:return): Mesin ALARM — kirim $X/$H dulu
-- `unknown` L3011 (server:return): Ctrl-X (Restart)
-
 ## app/js/keyboard.js
 
-- `unknown` L166 (js:toast): Macro:
-- `en` L169 (js:printLog): [ ERROR ] Macro not found for
+- `en` L169 (js:printLog): [ ERROR ]
 - `en` L620 (js:title:): Customize Keyboard Shortcuts
 - `en` L626 (js:caption:): Save and apply
 - `en` L662 (js:caption:): Cancel
@@ -341,78 +294,6 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `en` L594 (tpl): Decrease Feed Override
 - `en` L601 (tpl): Increase Tool Override
 - `en` L608 (tpl): Decrease Tool Override
-
-## app/jog/index.html
-
-- `unknown` L5 (text): Urban Creator CONTROL
-- `unknown` L36 (text): Urban Creator CONTROL
-- `en` L45 (text): Waiting for USB
-- `en` L48 (text): Disconnect
-- `en` L56 (text): Unlock
-- `en` L76 (text): mm-mode
-- `en` L77 (text): inch-mode
-- `unknown` L87 (text): setzero
-- `unknown` L96 (text): WORK
-- `en` L108 (text): Goto X0 (Work Coord) (G0 X0)
-- `en` L109 (text): Goto X0 (Machine Coord) (G53 G0 X0)
-- `unknown` L123 (text): setzero
-- `unknown` L132 (text): WORK
-- `en` L143 (text): Goto Y0 (Work Coord) (G0 Y0)
-- `en` L144 (text): Goto Y0 (Machine Coord) (G53 G0 Y0)
-- `unknown` L158 (text): setzero
-- `unknown` L167 (text): WORK
-- `en` L178 (text): Goto Z0 (Work Coord) (G0 Z0)
-- `en` L179 (text): Goto Z0 (Machine Coord) (G53 G0 Z0)
-- `unknown` L195 (text): setzero
-- `unknown` L208 (text): gotozero
-- `en` L212 (text): GOTO X0Y0Z0 (Work Coord) (G0 Z5, G0 X0 Y0, G0 Z0) (Retract Z to Work Coord Z5)
-- `en` L213 (text): GOTO X0Y0Z0 (Machine Coord) (G53 G0 Z0, G0 X0 Y0, G0 Z0) (Retract Z to Machine Coord Z0)
-- `en` L214 (text): GOTOZERO (Z Machine Coord, XY Work Coord) (G53 G0 Z
-- `en` L214 (text): , G0 X0 Y0, G0 Z0) (Retract Z to Machine Coord)
-- `en` L228 (text): Go to Pre-Defined Position (G28)
-- `en` L229 (text): Set Pre-Defined Position (G28.1)
-- `en` L231 (text): Go to Pre-Defined Position (G30)
-- `en` L232 (text): Set Pre-Defined Position (G30.1)
-- `en` L341 (text): CONTINUOUS JOG
-- `en` L376 (text): Not Connected
-- `en` L381 (text): Not Connected
-- `en` L386 (text): Job Queue: 0
-- `en` L52 (title): Flashes red when machine has entered ALARM state, click Clear Alarm button
-- `en` L367 (title): Flashes red when machine has entered ALARM state, click Clear Alarm button
-
-## app/js/websocket.js
-
-- `en` L331 (js:.html): DONE:
-- `unknown` L345 (js:name:): + loadedFileName +
-- `en` L362 (js:.html): Job completed in
-- `en` L363 (js:.html): DONE:
-- `en` L366 (js:.html): DONE:
-- `en` L376 (js:.html): DONE:
-- `en` L385 (js:.html): DONE:
-- `en` L516 (js:title:): Grbl Alarm:
-- `en` L519 (js:caption:): Clear Alarm
-- `en` L526 (js:caption:): Cancel
-- `en` L555 (js:title:): Grbl Error:
-- `unknown` L621 (js:.html): OpenBuilds CONTROL v
-- `unknown` L743 (js:.html): disabled
-- `unknown` L744 (js:.html): disabled
-- `unknown` L745 (js:.html): disabled
-- `unknown` L806 (js:.html): HOLD/DOOR:OFF
-- `unknown` L807 (js:.html): RST:OFF
-- `unknown` L808 (js:.html): START:OFF
-- `unknown` L838 (js:.html): HOLD/DOOR:ON
-- `unknown` L842 (js:.html): RST:ON
-- `unknown` L847 (js:.html): START:ON
-- `en` L1111 (js:title:): Network Scan
-- `en` L1117 (js:caption:): Start Scan
-- `en` L1127 (js:caption:): Cancel
-- `en` L1161 (js:printLog): [connect] No Ports/IP selected/entered
-- `en` L1091 (tpl): Enter the IP address range to scan for devices.
-- `en` L1093 (tpl): Warning: This may disconnect other running instances / open connections to/from other devices
-- `unknown` L1098 (tpl): IP Range
-- `en` L1186 (tpl): Waiting for USB Flashdrive
-- `unknown` L1212 (tpl): No USB/Serial Ports
-- `en` L1238 (tpl): No Network Ports
 
 ## app/wizards/calibration/calibrate-servo.js
 
@@ -448,7 +329,6 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `en` L474 (js:content:): Are you sure you want to delete the Macro:
 - `en` L479 (js:caption:): Cancel
 - `unknown` L486 (js:caption:): Delete
-- `unknown` L61 (tpl): " + buttonsarray[i].title + "
 - `unknown` L73 (tpl): Create
 - `en` L74 (tpl): New Macro
 - `unknown` L82 (tpl): Import
@@ -510,25 +390,33 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `unknown` L965 (js:.html): ATC:
 - `en` L217 (tpl): ) runs these but not Metro's tab switch, which listens on the
 
-## app/js/main.js
+## app/js/websocket.js
 
-- `unknown` L233 (js:printLog): string
-- `en` L274 (js:printLog): [ GCODE Parser ] GCODE File (from memory) sent to backend
-- `en` L300 (js:printLog): [ GCODE Parser ] GCODE File (from gcode editor) sent to backend
-- `en` L342 (js:printLog): [ GCODE Parser ] GCODE File Loaded, please wait while we render a preview...
-- `en` L344 (js:printLog): [ GCODE Parser ] GCODE File Loaded
-- `en` L360 (js:title:): Job uses Machine Coordinates:
-- `en` L361 (js:content:): Tip: The GCODE file you loaded contains G53 commands. Please make sure to HOME the machine to establish the Machine Coordinate (G53) System properly to prevent 
-- `en` L363 (js:caption:): Close
-- `en` L97 (tpl): Changelog:
-- `unknown` L274 (tpl): [ GCODE Parser ]
-- `en` L274 (tpl): GCODE File (from memory) sent to backend
-- `unknown` L300 (tpl): [ GCODE Parser ]
-- `en` L300 (tpl): GCODE File (from gcode editor) sent to backend
-- `unknown` L342 (tpl): [ GCODE Parser ]
-- `en` L342 (tpl): GCODE File Loaded, please wait while we render a preview...
-- `unknown` L344 (tpl): [ GCODE Parser ]
-- `en` L344 (tpl): GCODE File Loaded
+- `unknown` L346 (js:name:): + loadedFileName +
+- `en` L517 (js:title:): Grbl Alarm:
+- `en` L520 (js:caption:): Clear Alarm
+- `en` L527 (js:caption:): Cancel
+- `en` L556 (js:title:): Grbl Error:
+- `unknown` L622 (js:.html): OpenBuilds CONTROL v
+- `unknown` L744 (js:.html): disabled
+- `unknown` L745 (js:.html): disabled
+- `unknown` L746 (js:.html): disabled
+- `unknown` L807 (js:.html): HOLD/DOOR:OFF
+- `unknown` L808 (js:.html): RST:OFF
+- `unknown` L809 (js:.html): START:OFF
+- `unknown` L839 (js:.html): HOLD/DOOR:ON
+- `unknown` L843 (js:.html): RST:ON
+- `unknown` L848 (js:.html): START:ON
+- `en` L1112 (js:title:): Network Scan
+- `en` L1118 (js:caption:): Start Scan
+- `en` L1128 (js:caption:): Cancel
+- `en` L1162 (js:printLog): [connect] No Ports/IP selected/entered
+- `en` L1092 (tpl): Enter the IP address range to scan for devices.
+- `en` L1094 (tpl): Warning: This may disconnect other running instances / open connections to/from other devices
+- `unknown` L1099 (tpl): IP Range
+- `en` L1187 (tpl): Waiting for USB Flashdrive
+- `unknown` L1213 (tpl): No USB/Serial Ports
+- `en` L1239 (tpl): No Network Ports
 
 ## app/index.html
 
@@ -1003,35 +891,21 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `en` L747 (js:printLog): [ Recover ] Not started:
 - `en` L754 (js:printLog): [ Recover ] Not started: the program changed since this dialog was opened. Nothing was sent.
 
-## app/js/updates.js
+## app/js/main.js
 
-- `en` L20 (js:printLog): [ update ] Checking for Updates
-- `en` L35 (js:printLog): [ Update Available! ] Urban Creator CONTROL
-- `en` L36 (js:printLog): [ Update Available! ] Download will start in 10 seconds ( cancel )
-- `en` L37 (js:printLog): [ Update Available! ] You will be prompted when its ready to be installed
-- `en` L42 (js:printLog): [ update ] You are already running Urban Creator CONTROL
-- `unknown` L69 (js:.html): cancelled
-- `en` L70 (js:printLog): [ Update Deferred! ] No problem, we will ask you again next time
-
-## app/js/jog.js
-
-- `en` L1024 (js:printLog): [ jog ] Unable to jog toward
-- `en` L1026 (js:toast): Unable to jog toward
-- `en` L1030 (js:printLog): [ jog ] Please wait for machine to be Idle, before jogging
-- `en` L1032 (js:toast): Please wait for machine to be Idle, before jogging. Try again once it is Idle
-
-## app/js/mobilejog.js
-
-- `en` L9 (js:title:): Fullscreen View
-- `en` L10 (js:content:): Would you like to view Jog in Fullscreen mode?
-- `unknown` L12 (js:caption:): Yes
-- `en` L19 (js:caption:): Cancel
-
-## app/js/viewer.js
-
-- `en` L316 (js:printLog): [ 3D Viewer ] WebGL Support found! success: this application will work optimally on this device!
-- `en` L373 (js:printLog): [ ERROR ] No WebGL Support found on this computer! Disabled 3D Viewer - Sorry!
-- `en` L374 (js:printLog): [ ERROR ]
+- `unknown` L241 (js:printLog): string
+- `unknown` L282 (js:printLog): [ GCODE Parser ] ${t('ui:log.gcodeFromMemory')}
+- `unknown` L308 (js:printLog): [ GCODE Parser ] ${t('ui:log.gcodeFromEditor')}
+- `unknown` L350 (js:printLog): [ GCODE Parser ] ${t('ui:log.gcodeLoadedRender')}
+- `unknown` L352 (js:printLog): [ GCODE Parser ] ${t('ui:log.gcodeLoaded')}
+- `en` L368 (js:title:): Job uses Machine Coordinates:
+- `en` L369 (js:content:): Tip: The GCODE file you loaded contains G53 commands. Please make sure to HOME the machine to establish the Machine Coordinate (G53) System properly to prevent 
+- `en` L371 (js:caption:): Close
+- `en` L105 (tpl): Changelog:
+- `unknown` L282 (tpl): [ GCODE Parser ]
+- `unknown` L308 (tpl): [ GCODE Parser ]
+- `unknown` L350 (tpl): [ GCODE Parser ]
+- `unknown` L352 (tpl): [ GCODE Parser ]
 
 ## app/wizards/jobstats/jobstats.js
 
@@ -1049,9 +923,27 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 - `en` L175 (js:name:): Auto-square: max squaring distance of the second Y side
 - `unknown` L176 (js:name:): Auto-square: Y2 offset after squaring (positive backs Y2 off, same as grblHAL $171)
 
-## app/js/check-size.js
+## app/js/jog.js
 
-- `mixed` L87 (js:printLog): Check Size: tinggi aman G53 butuh homing ($22=1) - memakai Z kerja
+- `en` L1024 (js:printLog): [ jog ]
+- `en` L1030 (js:printLog): [ jog ]
+
+## app/js/updates.js
+
+- `en` L20 (js:printLog): [ update ]
+- `en` L42 (js:printLog): [ update ]
+
+## app/js/viewer.js
+
+- `unknown` L316 (js:printLog): [ 3D Viewer ]
+- `en` L373 (js:printLog): [ ERROR ]
+- `en` L374 (js:printLog): [ ERROR ]
+
+## index.js
+
+- `en` L1652 (server:response): ALARM:
+- `en` L1681 (server:response): error:
+- `unknown` L3012 (server:return): Ctrl-X (Restart)
 
 ## app/js/pin-indicators.js
 
@@ -1062,6 +954,49 @@ Dibuat oleh `node build/i18n/inventory.js . docs/i18n-inventory.md`. Heuristik k
 ## app/js/toolchange.js
 
 - `en` L55 (tpl): Run Complete Job
+
+## app/jog/index.html
+
+- `unknown` L5 (text): Urban Creator CONTROL
+- `unknown` L37 (text): Urban Creator CONTROL
+- `i18n` L46 (text): Menunggu USB
+- `i18n` L49 (text): Putuskan
+- `i18n` L58 (text): Buka Kunci
+- `i18n` L77 (text): mode mm
+- `i18n` L78 (text): mode inch
+- `unknown` L88 (text): setzero
+- `i18n` L97 (text): KERJA
+- `id` L109 (text): Ke X0 (koordinat kerja)
+- `id` L110 (text): Ke X
+- `i18n` L110 (text): (koordinat mesin)
+- `unknown` L124 (text): setzero
+- `i18n` L133 (text): KERJA
+- `id` L144 (text): Ke Y0 (koordinat kerja)
+- `id` L145 (text): Ke Y
+- `i18n` L145 (text): (koordinat mesin)
+- `unknown` L159 (text): setzero
+- `i18n` L168 (text): KERJA
+- `id` L179 (text): Ke Z0 (koordinat kerja)
+- `id` L180 (text): Ke Z
+- `i18n` L180 (text): (koordinat mesin)
+- `unknown` L196 (text): setzero
+- `unknown` L209 (text): gotozero
+- `i18n` L213 (text): Ke nol (koordinat kerja) (G0 Z5, G0 X0 Y0, G0 Z0) (Z naik ke Z5 kerja dulu)
+- `i18n` L214 (text): Ke nol (koordinat mesin)
+- `i18n` L215 (text): Ke nol (Z koordinat mesin, XY koordinat kerja)
+- `i18n` L215 (text): (Z naik ke koordinat mesin dulu)
+- `i18n` L229 (text): Ke posisi tersimpan (G28)
+- `i18n` L230 (text): Simpan posisi ini (G28.1)
+- `i18n` L232 (text): Ke posisi tersimpan (G30)
+- `i18n` L233 (text): Simpan posisi ini (G30.1)
+- `i18n` L342 (text): JOG KONTINU
+- `i18n` L377 (text): Port: Tidak terhubung
+- `i18n` L382 (text): Controller: Tidak terhubung
+- `i18n` L387 (text): Antrean job: 0
+- `i18n` L53 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
+- `i18n` L53 (title): ui:estop.bellTip
+- `i18n` L368 (title): Berkedip merah saat mesin dalam ALARM - klik Buka Kunci
+- `i18n` L368 (title): ui:estop.bellTip
 
 ## app/upload.html
 
