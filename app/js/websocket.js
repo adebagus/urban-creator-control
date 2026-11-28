@@ -959,6 +959,10 @@ function initSocket() {
     if (typeof toolChangeCardUpdate === 'function') {
       toolChangeCardUpdate(status);
     }
+    // C5: Probe Z Zero - the touch check and a failed run (probe-z-zero.js)
+    if (typeof probeZStatus === 'function') {
+      probeZStatus(status);
+    }
 
 
     laststatus = status;

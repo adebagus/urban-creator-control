@@ -181,7 +181,7 @@ test('E-STOP chip on grblHAL: Pn:E red, ALARM:10 latch locked, Pn:R (its reset i
 
 test('ATC / TLS / TCZ only with Mythos; grblHAL / GRBL hide them; switching boards without restarting follows', () => {
   const { ctx, dom } = load();
-  const row = () => dom.el('#atcTlsTczRow').shown;
+  const row = () => dom.el('#toolChangeCard').shown; // C5: the "Ganti Tool" group
   const estopRow = () => dom.el('#inputRowEstop').shown;
   ctx.applyMythosMode(st(MYTHOS));
   assert.equal(row(), true, 'Mythos: shown');
@@ -196,10 +196,11 @@ test('ATC / TLS / TCZ only with Mythos; grblHAL / GRBL hide them; switching boar
   assert.equal(row(), false);
   ctx.applyMythosMode(st(MYTHOS));
   assert.equal(row(), true, 'back to Mythos: shown again');
-  // the indicator row is the next sibling and simply moves up (no space kept)
+  // C5: the group is in the middle column under MODE (display: none until
+  // Mythos - no space kept); the indicator row is under the jog pad
   const html = read('app/index.html');
-  assert.ok(html.indexOf('id="atcTlsTczRow"') < html.indexOf('id="pinIndicators"'));
-  assert.doesNotMatch(html.slice(html.indexOf('id="atcTlsTczRow"') - 200, html.indexOf('id="pinIndicators"')), /visibility:\s*hidden/);
+  assert.match(html, /<div id="toolChangeCard" class="tool-group" style="display: none;">/);
+  assert.ok(html.indexOf('id="toolChangeCard"') < html.indexOf('id="c5colB"') && html.indexOf('id="pinIndicators"') > html.indexOf('id="c5colB"'));
 });
 
 test('Grbl Settings help on grblHAL: the Indonesian help of the standard $0-$133 stays, the Mythos-only entries do not show', () => {

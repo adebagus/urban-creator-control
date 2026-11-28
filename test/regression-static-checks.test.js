@@ -244,7 +244,9 @@ test('P7: setting $347 has a real label (no more red "$347"/"?" badge)', () => {
 
 test('P7: TLS/TCZ toolsetter buttons exist and send the exact custom firmware commands', () => {
   const html = read('app/index.html');
-  assert.match(html, /sendGcode\('\$TLS'\)/);
+  // C5: TLS asks first (tlsMeasure, machine-toggles.js), then sends exactly $TLS
+  assert.match(html, /onclick="tlsMeasure\(\)"/);
+  assert.match(read('app/js/machine-toggles.js'), /sendGcode\('\$TLS'\)/);
   assert.match(html, /sendGcode\('\$TCZ'\)/);
   // Regression guard for the "buttons overlapping Zero X/Y/Z, no visual
   // separation, left-aligned" bug reported and fixed after first landing.
@@ -267,10 +269,10 @@ test('P7: TLS/TCZ toolsetter buttons exist and send the exact custom firmware co
 
   const trocellIdx = html.indexOf('id="trocell"');
   const rowStart = html.indexOf('<div id="atcTlsTczRow"');
-  const nextSectionStart = html.indexOf('<div id="controlLogs"', rowStart);
+  const nextSectionStart = html.indexOf('id="c5colB"', rowStart); // C5: the "Ganti Tool" group ends the middle column
   assert.ok(rowStart > trocellIdx, '#atcTlsTczRow must come after the 3 override slider cells, not be nested inside one of them');
 
-  const tlsIdx = html.indexOf("sendGcode('$TLS')");
+  const tlsIdx = html.indexOf('onclick="tlsMeasure()"');
   const tczIdx = html.indexOf("sendGcode('$TCZ')");
   assert.ok(tlsIdx > rowStart && tlsIdx < nextSectionStart, 'TLS button must be inside #atcTlsTczRow');
   assert.ok(tczIdx > rowStart && tczIdx < nextSectionStart, 'TCZ button must be inside #atcTlsTczRow');

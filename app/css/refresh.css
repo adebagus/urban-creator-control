@@ -1,0 +1,205 @@
+/* C5 (2.1.0) visual refresh - CSS ONLY (no markup or logic change).
+   Loaded after main.css / buttons.css / layout.css; the dark theme's own
+   stylesheet (css/themes/dark.css) is added later at run time, so the dark
+   rules here use body.theme_dark to win on specificity.
+   Orange stays for what is active or important; everything else soft.
+   Radii have no !important: a button's own inline radius (the round Stop Jog)
+   still wins. */
+:root {
+  --uc-radius: 6px;
+  --uc-radius-lg: 8px;
+  --uc-border: #dde0e4;
+  --uc-soft: #f3f4f6;
+  --uc-soft-hover: #e7e9ec;
+  --uc-panel: #ffffff;
+  --uc-page: #f1f2f4;
+  --uc-text: #2b2f33;
+  --uc-muted: #6b7280;
+  --uc-accent: #fa6800;
+  --uc-shadow: 0 1px 3px rgba(16, 24, 40, 0.10), 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+body.theme_dark {
+  --uc-border: #3a3e43;
+  --uc-soft: #2a2d31;
+  --uc-soft-hover: #33373c;
+  --uc-panel: #1d1f22;
+  --uc-page: #141517;
+  --uc-text: #e6e8eb;
+  --uc-muted: #9aa1a9;
+  --uc-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* ---- buttons: thin neutral edge + soft fill (was: an orange edge on every button) ---- */
+.button:not(.alert):not(.success) {
+  border: 1px solid var(--uc-border) !important;
+}
+
+.button,
+.ribbon-button,
+.ribbon-icon-button {
+  border-radius: var(--uc-radius);
+}
+
+.button.light,
+body.theme_dark .button.light {
+  background-color: var(--uc-soft) !important;
+  color: var(--uc-text);
+}
+
+.button.light:hover,
+body.theme_dark .button.light:hover {
+  background-color: var(--uc-soft-hover) !important;
+}
+
+.button.mini {
+  border-radius: 4px;
+}
+
+/* active / important keeps its colour */
+.button.toggle-btn-on:not(.alert):not(.success),
+.button.jogmode-active:not(.alert):not(.success) {
+  border-color: var(--uc-accent) !important;
+}
+
+.button.atc-active:not(.alert):not(.success) {
+  border-color: #22c55e !important;
+}
+
+.button.toggle-btn-on,
+body.theme_dark .button.toggle-btn-on {
+  background-color: var(--uc-accent) !important;
+  color: #fff !important;
+}
+
+.button.jogmode-active,
+body.theme_dark .button.jogmode-active {
+  background-color: #22c55e !important;
+}
+
+/* ---- disabled looks disabled in BOTH themes (dark.css set opacity: 1, so a
+   locked A+/A- under $309=1 looked as active as an enabled button) ---- */
+.button:disabled,
+.button.disabled,
+body.theme_dark .button:disabled,
+body.theme_dark .button.disabled {
+  opacity: 0.45 !important;
+  cursor: default;
+}
+
+/* ---- the jog distance labels: readable when not selected, in both themes
+   (main.css darkens them to #4a4e51 for the light theme - on the dark
+   background that read as "disabled") ---- */
+body.theme_dark .jogdistXYZ.fg-gray,
+body.theme_dark #distCONTlabel.fg-gray {
+  color: #d5d8dc !important;
+}
+
+/* ---- jog pad: as big as before, rounder, a hint of depth ---- */
+.jogtable .button.square.xlarge {
+  border-radius: var(--uc-radius-lg);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+
+/* ---- DRO ---- */
+.dro,
+body.theme_dark .dro {
+  border-radius: var(--uc-radius);
+  border-color: var(--uc-border) !important;
+}
+
+.drotable button {
+  border-radius: var(--uc-radius);
+}
+
+/* ---- chips, badges, inputs, tabs, dialogs ---- */
+.pin-ind {
+  border-radius: var(--uc-radius) !important;
+}
+
+.fixed-bottom .badge {
+  border-radius: var(--uc-radius);
+}
+
+.input,
+.select {
+  border-radius: var(--uc-radius);
+}
+
+.ribbon-menu .tabs-holder li a {
+  border-radius: var(--uc-radius) var(--uc-radius) 0 0;
+}
+
+.dialog {
+  border-radius: var(--uc-radius-lg) !important;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.22) !important;
+}
+
+.dialog .dialog-actions .button {
+  min-width: 90px;
+}
+
+/* ---- panels: the control columns and the 3D View as cards on a soft page ---- */
+#c5main,
+body.theme_dark #c5main {
+  background: var(--uc-page);
+}
+
+#c5colA,
+#c5colB {
+  background: var(--uc-panel);
+  border-radius: var(--uc-radius-lg);
+  box-shadow: var(--uc-shadow);
+  padding: 8px;
+}
+
+#c5left {
+  margin: 8px 0 8px 8px;
+  border-radius: var(--uc-radius-lg);
+  box-shadow: var(--uc-shadow);
+  overflow: hidden;
+  border-right: 0 !important;
+  background: var(--uc-panel);
+}
+
+#c5bottom {
+  background: var(--uc-panel);
+}
+
+/* ---- the new right-column controls ---- */
+.machine-toggle,
+.machine-mode .button {
+  border-radius: var(--uc-radius) !important;
+}
+
+.machine-mode .button:first-child {
+  border-radius: var(--uc-radius) 0 0 var(--uc-radius) !important;
+}
+
+.machine-mode .button:last-child {
+  border-radius: 0 var(--uc-radius) var(--uc-radius) 0 !important;
+}
+
+.c5cap {
+  color: var(--uc-muted);
+}
+
+.probe-z-btn,
+body.theme_dark .probe-z-btn {
+  border: 2px solid var(--uc-accent) !important;
+  border-radius: var(--uc-radius) !important;
+  background-color: #fff7f0 !important;
+}
+
+body.theme_dark .probe-z-btn {
+  background-color: #2b2116 !important;
+}
+
+/* ---- one type scale: labels 12-13 px ---- */
+.drotable button.jogbtn,
+#atcTlsTczRow .button,
+.machine-toggle,
+.machine-mode .button {
+  font-size: 13px;
+}

@@ -34,12 +34,10 @@ function checkSizeNum(v) {
   return (Math.round(parseFloat(v) * 1000) / 1000).toFixed(3);
 }
 
-// o: { minX, maxX, minY, maxY } bounding box (work mm); { x, y, z } work
-// position now; offsetZ (machine Z = work Z + offsetZ); mode 'work' | 'g53';
-// homing ($22=1); pullOff ($27); feedXY, feedZ (mm/min).
-// -> { lines: [...], mode: the one used, raised: Z goes up and back }
-function checkSizeMoves(o) {
-  var feedXY = Math.max(1, Math.round(parseFloat(o.feedXY)));
+// Z up to the safe height before an XY move, never down (shared with the DRO
+// "-> X0 / -> Y0" buttons, C5): o: { z work, offsetZ, mode, homing, pullOff,
+// feedZ } -> { lines: [] or [the raise], mode: the one used, raised }
+function safeZRaise(o) {
   var feedZ = Math.max(1, Math.round(parseFloat(o.feedZ)));
   var z = parseFloat(o.z);
   var lines = [];
@@ -55,6 +53,21 @@ function checkSizeMoves(o) {
     lines.push('$J=G90 G21 Z' + checkSizeNum(CHECK_SIZE_SAFE_Z_WORK) + ' F' + feedZ);
     raised = true;
   }
+  return { lines: lines, mode: mode, raised: raised };
+}
+
+// o: { minX, maxX, minY, maxY } bounding box (work mm); { x, y, z } work
+// position now; offsetZ (machine Z = work Z + offsetZ); mode 'work' | 'g53';
+// homing ($22=1); pullOff ($27); feedXY, feedZ (mm/min).
+// -> { lines: [...], mode: the one used, raised: Z goes up and back }
+function checkSizeMoves(o) {
+  var feedXY = Math.max(1, Math.round(parseFloat(o.feedXY)));
+  var feedZ = Math.max(1, Math.round(parseFloat(o.feedZ)));
+  var z = parseFloat(o.z);
+  var up = safeZRaise(o);
+  var lines = up.lines.slice();
+  var mode = up.mode;
+  var raised = up.raised;
   var xy = function(x, y) {
     lines.push('$J=G90 G21 X' + checkSizeNum(x) + ' Y' + checkSizeNum(y) + ' F' + feedXY);
   };

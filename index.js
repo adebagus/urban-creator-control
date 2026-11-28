@@ -4199,11 +4199,13 @@ if (isElectron()) {
     function createJogWindow() {
       // Create the browser window.
       jogWindow = new BrowserWindow({
-        // 1366 * 768 == minimum to cater for
-        width: 1000,
-        minWidth: 1000,
-        height: 850,
-        minHeight: 850,
+        // C5 (2.1.0): opens maximized (below), never fullscreen - the
+        // Windows taskbar stays visible. The minimum fits a 1366x768 screen's
+        // work area (it used to be 850 px high: taller than such a screen).
+        width: 1280,
+        minWidth: 1024,
+        height: 720,
+        minHeight: 600,
         fullscreen: false,
         center: true,
         resizable: true,
@@ -4227,6 +4229,7 @@ if (isElectron()) {
       });
 
       jogWindow.setOverlayIcon(nativeImage.createFromPath(iconPath), 'Icon');
+      jogWindow.maximize(); // C5: the work area, the taskbar stays visible (not setFullScreen)
       var ipaddr = ip.address();
       // jogWindow.loadURL(`//` + ipaddr + `:3000/`)
       jogWindow.loadURL(`http://localhost:${config.webPort}/`);

@@ -104,7 +104,8 @@
     "flash": "Flash Firmware UC-100 (flash.urbancreator.id)",
     "jobLog": "Log Job",
     "fromLine": "Mulai dari Baris... (juga setelah stop atau crash) ",
-    "group": "Wizard"
+    "group": "Wizard",
+    "tlsConfirm": "Tanya dulu sebelum TLS (simpan posisi toolsetter)"
   },
   "theme": {
     "dark": "Mode<br>Gelap",
@@ -148,7 +149,12 @@
     "gotoG28": "Ke posisi tersimpan (G28)",
     "setG28": "Simpan posisi ini (G28.1)",
     "gotoG30": "Ke posisi tersimpan (G30)",
-    "setG30": "Simpan posisi ini (G30.1)"
+    "setG30": "Simpan posisi ini (G30.1)",
+    "gotoXTip": "Ke X0 (koordinat kerja): Z naik dulu ke tinggi aman bila lebih rendah, lalu X - kecepatan jog, bisa dibatalkan Stop Jog",
+    "gotoYTip": "Ke Y0 (koordinat kerja): Z naik dulu ke tinggi aman bila lebih rendah, lalu Y - kecepatan jog, bisa dibatalkan Stop Jog",
+    "gotoZTip": "Langsung ke Z0 (koordinat kerja), dengan kecepatan jog",
+    "gotoATip": "Langsung ke A0 (koordinat kerja), dengan kecepatan jog - nonaktif saat A = Y2 ($309=1)",
+    "moreTip": "Lainnya (juga klik kanan pada angka DRO)"
   },
   "profile": {
     "routerTip": "Pindah ke profil Router: langsung mengirim $32=0 (mode Laser mati) dan $44=4 (homing cycle 1 = hanya Z) - tidak perlu Simpan ke Firmware.",
@@ -349,5 +355,74 @@
     "body": "<p>Mesin berhenti untuk ganti tool.</p><ol><li>Pastikan spindle berhenti, lalu ganti tool.</li><li>Bila perlu, jog ke posisi yang nyaman dan set ulang tinggi Z (panjang tool).</li><li>Klik <b>Lanjutkan Job</b> - job berlanjut dari baris setelah M6.</li></ol>",
     "resume": "Lanjutkan Job",
     "close": "Tutup"
+  },
+  "machine": {
+    "caption": "Mesin",
+    "mode": "Mode",
+    "hardLimitTip": "Hard Limit ($21) - ON minta konfirmasi",
+    "homingTip": "Homing ($22) - ON minta konfirmasi",
+    "routerTip": "Router: $32=0, $44=4 (konfirmasi dulu)",
+    "laserTip": "Laser: $32=1, $44=0 (konfirmasi dulu)",
+    "cancel": "Batal",
+    "continue": "Lanjutkan?",
+    "homingOnTitle": "<i class=\"fas fa-home\"></i> Nyalakan Homing?",
+    "homingOnWarn": "<b>Homing butuh limit switch terpasang dan teruji.</b> Tanpa switch, mesin akan terkunci (ALARM) setelah restart.",
+    "homingOnOk": "Ya, nyalakan Homing",
+    "hardLimitOnTitle": "<i class=\"fas fa-ruler-combined\"></i> Nyalakan Hard Limit?",
+    "hardLimitOnWarn": "<b>Hard Limit butuh limit switch terpasang dan teruji.</b> Tanpa switch (atau kabel switch longgar), mesin langsung berhenti dan terkunci (ALARM) saat bergerak.",
+    "hardLimitOnOk": "Ya, nyalakan Hard Limit",
+    "changes": "Setting yang berubah (langsung dikirim ke controller):",
+    "toLaserTitle": "<i class=\"fas fa-bolt\"></i> Pindah ke mode Laser?",
+    "toLaserOk": "Ya, pindah ke Laser",
+    "toRouterTitle": "<i class=\"fas fa-toolbox\"></i> Pindah ke mode Router?",
+    "toRouterOk": "Ya, pindah ke Router",
+    "laserMode": "mode Laser nyala",
+    "laserModeOff": "mode Laser mati",
+    "homingCycleOff": "homing cycle 1 mati",
+    "homingCycleZ": "homing cycle 1 = hanya Z"
+  },
+  "probeZ": {
+    "tip": "Probe Z Zero: G38.2 turun pelan sampai menyentuh plat, Z = tebal plat, lalu naik",
+    "notSet": "plat belum diatur",
+    "edit": "ubah",
+    "summary": "plat {plate} · maks {max} mm · F{feed}",
+    "up": "naik {mm} mm",
+    "setupTitle": "Probe Z Zero - pengaturan (sekali saja)",
+    "required": "wajib",
+    "plate": "Tebal plat probe",
+    "plateHint1": "Ukur plat dengan jangka sorong.",
+    "plateHint2": "Salah isi = kedalaman potong salah.",
+    "maxDist": "Jarak probe maksimum",
+    "maxDistHint": "turun sejauh ini; tidak menyentuh = gagal",
+    "feed": "Feed probe",
+    "feedHint": "pelan = lebih akurat",
+    "retract": "Naik setelah sentuh",
+    "retractHint": "Z aman setelah selesai",
+    "save": "Simpan &amp; lanjut",
+    "fillPlate": "Isi tebal plat (lebih dari 0) untuk melanjutkan. Tidak ada nilai bawaan: tiap plat berbeda.",
+    "savedNote": "Tersimpan di aplikasi; kartu Probe Z Zero menampilkan tebal ini. Klik berikutnya langsung ke langkah cek sentuh; ubah lewat tautan \"ubah\".",
+    "steps": "<div class=\"probe-z-step\"><b>1.</b> Letakkan plat di atas benda kerja, tepat di bawah mata pisau.</div><div class=\"probe-z-step\"><b>2.</b> Pasang klip magnet di mata pisau / collet.</div><div class=\"probe-z-step\"><b>3.</b> <b>Tes sambungan:</b> sentuhkan plat ke klip sampai indikator PROBE menyala.</div>",
+    "waiting": "menunggu sentuhan...",
+    "touchedOk": "sambungan OK - letakkan plat, lalu Mulai",
+    "start": "Mulai",
+    "done": "Probe Z Zero selesai: Z = {plate} mm di permukaan plat, lalu naik.",
+    "failTitle": "Probe Z Zero gagal",
+    "failNoContact": "<p class=\"probe-z-err\"><b>Mata pisau tidak menyentuh plat</b> dalam {max} mm (ALARM:5). Z kerja <b>tidak</b> diubah.</p><div class=\"probe-z-step\"><b>1.</b> Mesin terkunci: klik <b>Buka Kunci</b>.</div><div class=\"probe-z-step\"><b>2.</b> Cek klip terpasang dan plat di bawah mata pisau (tes: indikator PROBE menyala saat disentuhkan).</div><div class=\"probe-z-step\"><b>3.</b> Jog Z lebih dekat ke plat (kurang dari {max} mm), lalu coba lagi - atau perbesar jarak maks lewat \"ubah\".</div>",
+    "failOther": "<p class=\"probe-z-err\"><b>Probe berhenti dengan ALARM:{code}.</b> Z kerja <b>tidak</b> diubah.</p><div class=\"probe-z-step\">Klik <b>Buka Kunci</b>, periksa pesan di Log, lalu coba lagi.</div>",
+    "unlock": "Buka Kunci",
+    "close": "Tutup"
+  },
+  "panel": {
+    "show": "Tampilkan panel",
+    "hide": "Ciutkan panel"
+  },
+  "toolCard": {
+    "caption": "Ganti Tool"
+  },
+  "tls": {
+    "title": "Simpan posisi toolsetter ($TLS)?",
+    "ask": "<b>$TLS menyimpan posisi mesin saat ini sebagai posisi toolsetter</b> - mesin tidak bergerak. Pastikan mata pisau sudah tepat di atas toolsetter: ganti tool otomatis (M6, $341=3) akan bergerak ke posisi ini untuk mengukur panjang tool.",
+    "dontAsk": "Jangan tanya lagi (bisa diaktifkan lagi: Wizard &amp; Alat &gt; Tanya dulu sebelum TLS)",
+    "ok": "Ya, simpan posisi"
   }
 }

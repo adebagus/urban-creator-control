@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="css/splash.css" />
     <link rel="stylesheet" href="css/main.css" />
     <link rel="stylesheet" href="css/buttons.css" />
+    <link rel="stylesheet" href="css/layout.css" /> <!-- C5: the Machine Control arrangement -->
+    <link rel="stylesheet" href="css/refresh.css" /> <!-- C5: visual refresh, CSS only -->
     <link rel="stylesheet" href="css/probev2.css" />
     <link rel="stylesheet" href="/lib/furcanIconPicker/iconpicker-1.5.0.css" />
     <link type="text/css" rel="stylesheet" media="all" href="css/image-checkbox.css" />
@@ -534,6 +536,7 @@
                     <li class="disabled grblCalibrationMenu servo-active" onclick="servocalibrate();"><a href="#"><i class="fas fa-pen fa-fw"></i> <span data-i18n="ui:wizards.calServo">Kalibrasi Servo Pena Naik/Turun</span></a></li>
                     <li class="divider fg-gray"></li>
                     <li onclick="keyboardShortcutsEditor();"><a href="#"><i class="far fa-edit fa-fw"></i> <span data-i18n="ui:wizards.keyboard">Atur Shortcut Keyboard</span></a></li>
+                    <li id="tlsConfirmItem" onclick="tlsConfirmToggle()"><a href="#"><span class="fas fa-check chk-mark icon"></span><span data-i18n="ui:wizards.tlsConfirm">Tanya dulu sebelum TLS (simpan posisi toolsetter)</span></a></li>
                     <li class="divider fg-gray"></li>
                     <li onclick="socket.emit('openFlasher', true);" title="Membuka flash.urbancreator.id di browser" data-i18n-title="ui:wizards.flashTip"><a href="#"><i class="fas fa-microchip fa-fw"></i> <span data-i18n="ui:wizards.flash">Flash Firmware UC-100 (flash.urbancreator.id)</span> <i class="fas fa-external-link-alt fa-fw"></i></a></li>
                     <li class="divider fg-gray"></li>
@@ -683,11 +686,104 @@
         </nav>
 
         <div id="manualControlPanel">
-          <center>
-            <div id="jogcontrols" class="mt-1">
-              <div class="row flex-justify-center flex-align-start" style="width: 100%; height: 100%;">
-                <div class="cell border-right bd-gray ">
+          <!-- C5 (2.1.0): the 3D View is the main area (left) with Log / Macro /
+               Editor in a collapsible panel under it; right: DRO, override
+               sliders and the machine toggles | jog, ATC/TLS/TCZ, the input
+               indicators and Probe Z Zero. The blocks are the ones that were
+               here before (same ids), only arranged differently; sizes in
+               app/js/layout.js. -->
+          <div id="c5main">
+            <div id="c5left">
+              <div id="c5view" data-c5-fill="true">
+                  <div id="tab-three">
+                    <div id="renderArea"></div>
+                    <div style="position: absolute; top: 10px; right:10px; z-index: 1; max-width: 100px; max-width: 100px;" id="overlayimg">
+                      <!-- <img src="img/mch/acro55.png" style="max-width:100%; max-height:100%;">
+                    <span style="position: absolute; top: 3px; right:3px; z-index: 1;" class="fas fa-cogs"></span> -->
+                    </div>
+                    <!-- P8: one badge per distinct tool used in the loaded gcode,
+                         only shown while ATC ($341=3) is ON - see
+                         updateToolNumberOverlay() in grbl-settings.js. Manual
+                         tool-change users don't need this called out. Badge
+                         styling (.tool-badge/.tool-badge-active) lives in
+                         app/css/main.css; this is just the positioned container,
+                         gap between badges when shown as flex. -->
+                    <div style="position: absolute; top: 10px; left: 10px; z-index: 1; display: none; gap: 6px;" id="toolNumberOverlay"></div>
+                    <!-- C13: laser preview legend (app/js/laser-preview.js) -->
+                    <div id="laserLegend" style="display: none;"><span data-i18n="ui:view.laserLegend">Daya S</span> <span>0</span> <span class="laser-legend-bar"></span> <span id="laserLegendMax"></span></div>
+                    <div class="fixed-bottom m-3 mb-9">
+                      <button class="button dark" onclick="simSpeed();"><span class="icon"><span class="fas fa-tachometer-alt"></span></span><span class="caption"><span id="simspeedval">1</span>x</span>
+                      </button>
+                      <button id="runSimBtn" title="Jalankan simulasi" data-i18n-title="ui:view.simTip" class="button dark drop-shadow" onclick="sim(0)"><i class="fas fa-fighter-jet"></i> <span data-i18n="ui:view.sim">Simulasi</span></button>&nbsp;
+                      <button id="stopSimBtn" style="display: none;" title="Hentikan simulasi" data-i18n-title="ui:view.stopSimTip" class="button dark drop-shadow" onclick="simstop()"><i class="fas fa-stop"></i> <span data-i18n="ui:view.stopSim">Hentikan Sim</span></button>&nbsp;
+                      <button id="resetViewBtn" title="Kembalikan sudut kamera dan zoom" data-i18n-title="ui:view.resetTip" class="button dark drop-shadow" onclick="resetView(object)"><i class="fas fa-stop"></i> <span data-i18n="ui:view.reset">Reset Tampilan</span></button>&nbsp;
+                      <button id="laserPreviewBtn" style="display: none;" title="File laser terdeteksi (S berubah sepanjang gerak, atau $32=1): warna garis mengikuti daya S, gerak G0 dan S0 tidak digambar. Klik untuk tampilan biasa. Hanya tampilan - G-code yang dikirim tidak berubah." data-i18n-title="ui:view.laserTip" class="button dark drop-shadow" onclick="toggleLaserPreview()"><i class="fas fa-bolt"></i> <span data-i18n="ui:view.laser">Preview Laser</span></button>
+                    </div>
+                    <div id="conetext" style="position:absolute;top:0px;left:0px; padding: 0px; display:none; z-index:100;"></div>
 
+                  </div>
+                <div id="c5viewCaption"><i class="mif-3d-rotation fa-fw" id="3dviewicon"></i><span id="3dviewlabel" data-i18n="ui:tabs.view3d"> Tampilan 3D</span></div>
+              </div>
+              <div id="c5bottom" class="collapsed">
+                <button id="c5toggle" type="button" onclick="c5TogglePanel()"><span class="fas fa-chevron-up" id="c5toggleIcon"></span> <span id="c5toggleText" data-i18n="ui:panel.show">Tampilkan panel</span></button>
+            <div id="controlLogs">
+
+              <nav data-role="ribbonmenu">
+                <ul class="tabs-holder">
+                  <li><a href="#tab-one" id="consoletab"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> <span data-i18n="ui:tabs.console">Log / Konsol Serial</span></a></li>
+                  <li><a href="#tab-four" id="macrostab"><i class="fas fa-th fa-fw fg-darkOrange"></i> <span data-i18n="ui:tabs.macros">Macro</span></a></li>
+                  <li><a href="#tab-two" id="gcodeeditortab"><i class="far fa-fw fa-edit fg-darkLime"></i> <span data-i18n="ui:tabs.editor">Editor GCODE</span></a></li>
+                </ul>
+
+                <div class="content-holder" data-c5-fill="true">
+                  <div class="section" id="tab-one">
+                    <div id="console"></div>
+                    <!-- P8: was .fixed-bottom (position:fixed, floating over
+                         #console - see #tab-one/#console in app/css/main.css
+                         for why that was fragile and is now a plain in-flow
+                         column-flex sibling instead). -->
+                    <div class="mt-2 mb-2">
+                      <form class="inline-form" id="commandform" autocomplete="off">
+                        <input title="Tip: tekan F6 di mana saja untuk langsung ke kolom ini" data-i18n-title="ui:console.tip" data-prepend="&nbsp;<i class='fas fa-terminal'></i>" data-role="input" data-clear-button="false" data-role="input" id="command"
+                          type="text" autocomplete="on" class=" dark needs-connection" style="width: calc(100vw - 170px);" data-editable="true" placeholder="Ketik perintah GCODE/serial di sini untuk dikirim ke mesin" data-i18n-placeholder="ui:console.placeholder" />
+                        <button id="sendCommand" class="button dark needs-connection" type="button" title="Kirim perintah" data-i18n-title="ui:console.sendTip">
+                          <i class="fa fa-play" style="margin-right: 10px;"></i> <span data-i18n="ui:console.send">Kirim</span>
+                        </button>
+                        <button class="button dark emptylog" type="button" onclick="$('#console').empty();" title="Bersihkan layar log" data-i18n-title="ui:console.clearTip">
+                          <i class="fa fa-trash"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                  <div class="section" id="tab-two">
+                    <div id="editor"></div>
+
+                    <div class="fixed-bottom m-3 mb-9">
+                      <!-- <form class="inline-form"> -->
+                      <button title="Perbarui Tampilan 3D dengan GCODE yang diedit" data-i18n-title="ui:editor.updateTip" class="button success" onclick="parseGcodeInWebWorker(editor.getValue())"><i class="mif-3d-rotation fa-fw"></i> <span data-i18n="ui:editor.update">Perbarui 3D</span></button>&nbsp;
+                      <button title="Simpan GCODE ke file" data-i18n-title="ui:editor.saveTip" class="button primary" onclick="saveGcode();"><i class="fa fa-save icon"></i></button>&nbsp;
+                      <button title="Cari dan ganti" data-i18n-title="ui:editor.findTip" class="button dark" onclick="editor.execCommand('replace')"><i class="fas fa-search"></i> <span data-i18n="ui:editor.find">Cari/Ganti</span></button>&nbsp;
+                      <button title="Pilih semua" data-i18n-title="ui:editor.selectAllTip" class="button dark" onclick="editor.execCommand('selectall')"><i class="far fa-check-square"></i> <span data-i18n="ui:editor.selectAll">Pilih Semua</span></button>&nbsp;
+                      <button title="Urungkan" data-i18n-title="ui:editor.undoTip" class="button dark" onclick="editor.execCommand('undo')"><i class="fas fa-undo"></i> <span data-i18n="ui:editor.undo">Urungkan</span></button>&nbsp;
+                      <button title="Ulangi" data-i18n-title="ui:editor.redoTip" class="button dark" onclick="editor.execCommand('redo')"><i class="fas fa-redo"></i> <span data-i18n="ui:editor.redo">Ulangi</span></button>&nbsp;
+                      <button title="Ke akhir" data-i18n-title="ui:editor.endTip" class="button dark" onclick="editor.execCommand('gotoend')"><i class="fas fa-chevron-down"></i></button>&nbsp;
+                      <button title="Ke awal" data-i18n-title="ui:editor.startTip" class="button dark" onclick="editor.execCommand('gotostart')"><i class="fas fa-chevron-up"></i></button>&nbsp;
+                      <button title="Kosongkan editor" data-i18n-title="ui:editor.clearTip" class="button dark" onclick="editor.execCommand('selectall'); editor.execCommand('del'); parseGcodeInWebWorker(editor.getValue()); loadedFileName = ''; setWindowTitle()"><i class="fas fa-eraser"></i>
+                        <span data-i18n="ui:editor.clear">Kosongkan</span></button>&nbsp;
+                      <!-- </form> -->
+                    </div>
+                  </div>
+                  <div class="section" id="tab-four">
+                    <div id="macros"></div>
+                  </div>
+                </div>
+              </nav>
+            </div>
+              </div>
+            </div>
+            <div id="c5right">
+              <div id="jogcontrols">
+                <div class="c5col" id="c5colA">
                   <table class="drotable mt-1">
                     <tr>
                       <td>
@@ -743,7 +839,7 @@
                       </td>
                       <td>
                         <div class="pos-relative">
-                          <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
+                          <button class="button light jogbtn dro-goto" id="xGotoZeroBtn" onclick="droGotoZero('x')" title="Ke X0 (koordinat kerja): Z naik dulu ke tinggi aman bila lebih rendah, lalu X - kecepatan jog, bisa dibatalkan Stop Jog" data-i18n-title="ui:dro.gotoXTip"><span class="fg-red">&rarr; X0</span></button><button class="button light jogbtn dro-more" id="xGotoMenuBtn" title="Lainnya (juga klik kanan pada angka DRO)" data-i18n-title="ui:dro.moreTip"><i class="fas fa-ellipsis-h"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
                             <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 X0')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="X">Ke X0 (koordinat kerja)</span> (G0 X0)</a></li>
                             <li id="gotoXzeroMpos"><a href="#"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="X">Ke X</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 X0)</a></li>
@@ -778,7 +874,7 @@
                       </td>
                       <td>
                         <div class="pos-relative">
-                          <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
+                          <button class="button light jogbtn dro-goto" id="yGotoZeroBtn" onclick="droGotoZero('y')" title="Ke Y0 (koordinat kerja): Z naik dulu ke tinggi aman bila lebih rendah, lalu Y - kecepatan jog, bisa dibatalkan Stop Jog" data-i18n-title="ui:dro.gotoYTip"><span class="fg-green">&rarr; Y0</span></button><button class="button light jogbtn dro-more" id="yGotoMenuBtn" title="Lainnya (juga klik kanan pada angka DRO)" data-i18n-title="ui:dro.moreTip"><i class="fas fa-ellipsis-h"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
                             <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 Y0')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Y">Ke Y0 (koordinat kerja)</span> (G0 Y0)</a></li>
                             <li id="gotoYzeroMpos"><a href="#"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Y">Ke Y</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Y0)</a></li>
@@ -813,7 +909,7 @@
                       </td>
                       <td>
                         <div class="pos-relative">
-                          <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
+                          <button class="button light jogbtn dro-goto" id="zGotoZeroBtn" onclick="droGotoZero('z')" title="Langsung ke Z0 (koordinat kerja), dengan kecepatan jog" data-i18n-title="ui:dro.gotoZTip"><span class="fg-blue">&rarr; Z0</span></button><button class="button light jogbtn dro-more" id="zGotoMenuBtn" title="Lainnya (juga klik kanan pada angka DRO)" data-i18n-title="ui:dro.moreTip"><i class="fas fa-ellipsis-h"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
                             <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Z">Ke Z0 (koordinat kerja)</span> (G0 Z0)</a></li>
                             <li id="gotoZzeroMpos"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Z">Ke Z</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Z0)</a></li>
@@ -851,7 +947,7 @@
                       </td>
                       <td>
                         <div class="pos-relative">
-                          <button class="button light jogbtn a-axis-ctl" id="aGotoMenuBtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
+                          <button class="button light jogbtn dro-goto a-axis-ctl" id="aGotoZeroBtn" onclick="droGotoZero('a')" title="Langsung ke A0 (koordinat kerja), dengan kecepatan jog - nonaktif saat A = Y2 ($309=1)" data-i18n-title="ui:dro.gotoATip"><span class="fg-orange">&rarr; A0</span></button><button class="button light jogbtn dro-more a-axis-ctl" id="aGotoMenuBtn" title="Lainnya (juga klik kanan pada angka DRO)" data-i18n-title="ui:dro.moreTip"><i class="fas fa-ellipsis-h"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
                             <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 A0')"><span class="fas fa-chart-line fg-orange icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="A">Ke A0 (koordinat kerja)</span> (G0 A0)</a></li>
                             <li id="gotoAzeroMpos"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="A">Ke A</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 A0)</a></li>
@@ -930,38 +1026,73 @@
                       </td>
                     </tr>
 
-                    <tr>
-                      <td colspan="3" class="border-top bd-orange pt-2" style="text-align: center;">
-                        <button class="button light jogbtn mr-2" id="routerToggleBtn" onclick="toggleMachineProfile('router')" style="width: 84px;" data-role="ripple" data-ripple-color="#fa6800" title="Pindah ke profil Router: langsung mengirim $32=0 (mode Laser mati) dan $44=4 (homing cycle 1 = hanya Z) - tidak perlu Simpan ke Firmware." data-i18n-title="ui:profile.routerTip">
-                          <span class="fas fa-fw fa-toolbox icon"></span>Router
-                        </button>
-                        <button class="button light jogbtn" id="laserToggleBtn" onclick="toggleMachineProfile('laser')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Pindah ke profil Laser: langsung mengirim $32=1 (mode Laser nyala) dan $44=0 (homing cycle 1 mati) - tidak perlu Simpan ke Firmware." data-i18n-title="ui:profile.laserTip">
-                          <span class="fas fa-fw fa-bolt icon"></span>Laser
-                        </button>
-                      </td>
-                    </tr>
-
-                    <!-- P9: read-only status indicators for Hard Limits ($21)
-                         and Homing ($22) - deliberately plain <span> labels,
-                         NOT .button/.jogbtn, so they don't look clickable
-                         (they have no onclick at all - toggling these lives
-                         only in Grbl Settings, see hardlimitsenabled/
-                         homingenabled there). Kept in sync by
-                         syncHardLimitAndHomingFromFirmware() in
-                         grbl-settings.js, the same ground-truth-from-$$-dump
-                         function that already drives the checkboxes on the
-                         Grbl Settings tab. -->
-                    <tr>
-                      <td colspan="3" class="pt-2" style="text-align: center;">
-                        <span class="readonly-status-badge mr-2" id="hardLimitStatusBadge" title="Hard Limit ($21) - hanya tampilan, ubah di Pengaturan Grbl" data-i18n-title="ui:profile.hardLimitTip">Hard Limit: OFF</span>
-                        <span class="readonly-status-badge" id="homingStatusBadge" title="Homing ($22) - hanya tampilan, ubah di Pengaturan Grbl" data-i18n-title="ui:profile.homingTip">Homing: OFF</span>
-                      </td>
-                    </tr>
-
                   </table>
-                </div>
-                <div class="cell">
+                  <div id="c5ctl">
+                    <div id="c5sliders">
+                  <div class="row">
+                    <div class="cell" id="jrocell">
+                      <div class="slider-value" id="jroValue">Jog <b>100%</b></div>
+                      <button class="button light mini mb-1" onclick="jogOverride(100);">reset</button>
+                      <input id="jro" data-on-stop="jogOverride(arguments[0])" data-on-change-value="typeof sliderValueLabel === 'function' && sliderValueLabel('jro', arguments[0])" data-role="slider" data-accuracy="1" data-vertical="true" data-size="130" data-min="1" data-max="100" data-value="100" data-hint="false"
+                        data-hint-position="bottom" data-hint-mask="Jog: $1%" data-cls-hint="bg-light
+                            fg-dark shadow-1" data-cls-complete="bg-openbuilds">
+                      <span class="tally text-small bg-openbuilds fg-white" id="realJog"></span>
+                    </div>
 
+                    <div class="cell border-left bd-gray" id="frocell">
+                      <div class="slider-value" id="froValue">Feed <b>100%</b></div>
+                      <button class="button light mini mb-1" onclick="feedOverride(100);">reset</button>
+                      <input id="fro" data-on-stop="feedOverride(arguments[0])" data-on-change-value="typeof sliderValueLabel === 'function' && sliderValueLabel('fro', arguments[0])" data-role="slider" data-accuracy="5" data-vertical="true" data-size="130" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="false"
+                        data-hint-position="bottom" data-hint-mask="Feed: $1%" data-cls-hint="bg-light
+                            fg-dark shadow-1" data-cls-complete="bg-openbuilds">
+                      <span class="tally text-small bg-openbuilds fg-white" id="realFeed"></span>
+                    </div>
+                    <div class="cell border-left bd-gray" id="trocell">
+                      <div class="slider-value" id="troValue">Tool <b>100%</b></div>
+                      <button class="button light mini  mb-1" onclick="spindleOverride(100);">reset</button>
+                      <input id="tro" data-on-stop="spindleOverride(arguments[0])" data-on-change-value="typeof sliderValueLabel === 'function' && sliderValueLabel('tro', arguments[0])" data-role="slider" data-accuracy="5" data-vertical="true" data-size="130" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="false"
+                        data-hint-position="bottom" data-hint-mask="Tool: $1%" data-cls-hint="bg-light
+                            fg-dark shadow-1" data-cls-complete="bg-openbuilds">
+                      <span class="tally text-small bg-openbuilds fg-white" id="realSpeed"></span>
+                    </div>
+                  </div>
+                    </div>
+                  <div id="machineToggles">
+                    <div class="c5cap" data-i18n="ui:machine.caption">Mesin</div>
+                    <button class="button light jogbtn machine-toggle" id="hardLimitToggle" onclick="machineToggle('hardlimit')" title="Hard Limit ($21) - ON minta konfirmasi" data-i18n-title="ui:machine.hardLimitTip"><span><span class="fas fa-fw fa-ruler-combined"></span> Hard Limit</span><span class="machine-state" id="hardLimitStatusBadge">OFF</span></button>
+                    <button class="button light jogbtn machine-toggle" id="homingToggle" onclick="machineToggle('homing')" title="Homing ($22) - ON minta konfirmasi" data-i18n-title="ui:machine.homingTip"><span><span class="fas fa-fw fa-home"></span> Homing</span><span class="machine-state" id="homingStatusBadge">OFF</span></button>
+                    <div class="c5cap" data-i18n="ui:machine.mode">Mode</div>
+                    <div class="machine-mode">
+                      <button class="button light jogbtn" id="routerToggleBtn" onclick="machineModeSelect('router')" title="Router: $32=0, $44=4 (konfirmasi dulu)" data-i18n-title="ui:machine.routerTip"><span class="fas fa-fw fa-toolbox"></span> Router</button><button class="button light jogbtn" id="laserToggleBtn" onclick="machineModeSelect('laser')" title="Laser: $32=1, $44=0 (konfirmasi dulu)" data-i18n-title="ui:machine.laserTip"><span class="fas fa-fw fa-bolt"></span> Laser</button>
+                    </div>
+                    <!-- C5: "Ganti Tool" (ATC / TLS / TCZ) in the middle column under MODE,
+                         away from the jog pad (pressed by mistake while jogging).
+                         GRBL Mythos only (mythos.js, C14). -->
+                    <div id="toolChangeCard" class="tool-group" style="display: none;">
+                    <div class="c5cap" data-i18n="ui:toolCard.caption">Ganti Tool</div>
+                  <!-- P8: ATC/TLS/TCZ - the #atcStatusText "ATC: ON/OFF" label
+                       that used to sit under the ATC button is gone (ATC's own
+                       color now carries that status - see .atc-active in
+                       app/css/main.css and setATCButtonState() in
+                       grbl-settings.js), so ATC/TLS/TCZ are now 3 plain
+                       same-size buttons in a row, no special wrapper needed
+                       for ATC anymore. -->
+                  <div id="atcTlsTczRow" style="border-top: 1px solid #22c55e; padding-top: 8px;" class="text-center mt-4">
+                    <button class="button light jogbtn mr-2" id="atcToggleBtn" onclick="toggleATC()" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED)." data-i18n-title="ui:atc.atcTip">
+                      <span class="fas fa-fw fa-exchange-alt icon" id="atcToggleIcon"></span>ATC
+                    </button>
+                    <button class="button light jogbtn mr-2" onclick="tlsMeasure()" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set toolsetter ($TLS): jog ke toolsetter dulu, lalu klik - firmware menyimpan X/Y/Z saat ini sebagai acuan toolsetter untuk ganti tool otomatis." data-i18n-title="ui:atc.tlsTip">
+                      <span class="fas fa-fw fa-bullseye icon fg-orange"></span>TLS
+                    </button>
+                    <button class="button light jogbtn" onclick="sendGcode('$TCZ')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set Z aman ($TCZ): menyimpan Z saat ini sebagai tinggi aman untuk sesi ini. Hanya bisa dengan Homing OFF ($22=0) dan setelah $TLS - kalau tidak, firmware menampilkan error di log." data-i18n-title="ui:atc.tczTip">
+                      <span class="fas fa-fw fa-arrows-alt-v icon fg-orange"></span>TCZ
+                    </button>
+                  </div>
+                  </div>
+                  </div>
+                  </div>
+                </div>
+                <div class="c5col" id="c5colB">
                   <table class="jogtable">
                     <tr>
 
@@ -1184,148 +1315,18 @@
                       </td>
                     </tr>
                   </table>
-                </div>
-
-                <!-- P8: this wrapper groups the 3 override sliders AND the
-                     ATC/TLS/TCZ row together as ONE flex-column cell, so the
-                     button row below is always exactly as wide as the 3
-                     sliders combined (text-center then lands it visually
-                     under them) with no manual margin/width math needed -
-                     robust to the sliders' own width changing later. -->
-                <div class="cell border-left bd-gray" style="display: flex; flex-direction: column;">
-                  <div class="row">
-                    <div class="cell" id="jrocell">
-                      <button class="button light mini mb-1" onclick="jogOverride(100);">reset</button>
-                      <input id="jro" data-on-stop="jogOverride(arguments[0])" data-role="slider" data-accuracy="1" data-vertical="true" data-size="130" data-min="1" data-max="100" data-value="100" data-hint="true" data-hint-always="true"
-                        data-hint-position="bottom" data-hint-mask="Jog: $1%" data-cls-hint="bg-light
-                            fg-dark shadow-1" data-cls-complete="bg-openbuilds">
-                      <span class="tally text-small bg-openbuilds fg-white" id="realJog"></span>
-                    </div>
-
-                    <div class="cell border-left bd-gray" id="frocell">
-                      <button class="button light mini mb-1" onclick="feedOverride(100);">reset</button>
-                      <input id="fro" data-on-stop="feedOverride(arguments[0])" data-role="slider" data-accuracy="5" data-vertical="true" data-size="130" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="true"
-                        data-hint-always="true" data-hint-position="bottom" data-hint-mask="Feed: $1%" data-cls-hint="bg-light
-                            fg-dark shadow-1" data-cls-complete="bg-openbuilds">
-                      <span class="tally text-small bg-openbuilds fg-white" id="realFeed"></span>
-                    </div>
-                    <div class="cell border-left bd-gray" id="trocell">
-                      <button class="button light mini  mb-1" onclick="spindleOverride(100);">reset</button>
-                      <input id="tro" data-on-stop="spindleOverride(arguments[0])" data-role="slider" data-accuracy="5" data-vertical="true" data-size="130" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="true"
-                        data-hint-always="true" data-hint-position="bottom" data-hint-mask="Tool: $1%" data-cls-hint="bg-light
-                            fg-dark shadow-1" data-cls-complete="bg-openbuilds">
-                      <span class="tally text-small bg-openbuilds fg-white" id="realSpeed"></span>
-                    </div>
-                  </div>
-
-                  <!-- P8: ATC/TLS/TCZ - the #atcStatusText "ATC: ON/OFF" label
-                       that used to sit under the ATC button is gone (ATC's own
-                       color now carries that status - see .atc-active in
-                       app/css/main.css and setATCButtonState() in
-                       grbl-settings.js), so ATC/TLS/TCZ are now 3 plain
-                       same-size buttons in a row, no special wrapper needed
-                       for ATC anymore. -->
-                  <div id="atcTlsTczRow" style="border-top: 1px solid #22c55e; padding-top: 8px;" class="text-center mt-4">
-                    <button class="button light jogbtn mr-2" id="atcToggleBtn" onclick="toggleATC()" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED)." data-i18n-title="ui:atc.atcTip">
-                      <span class="fas fa-fw fa-exchange-alt icon" id="atcToggleIcon"></span>ATC
-                    </button>
-                    <button class="button light jogbtn mr-2" onclick="sendGcode('$TLS')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set toolsetter ($TLS): jog ke toolsetter dulu, lalu klik - firmware menyimpan X/Y/Z saat ini sebagai acuan toolsetter untuk ganti tool otomatis." data-i18n-title="ui:atc.tlsTip">
-                      <span class="fas fa-fw fa-bullseye icon fg-orange"></span>TLS
-                    </button>
-                    <button class="button light jogbtn" onclick="sendGcode('$TCZ')" style="width: 70px;" data-role="ripple" data-ripple-color="#fa6800" title="Set Z aman ($TCZ): menyimpan Z saat ini sebagai tinggi aman untuk sesi ini. Hanya bisa dengan Homing OFF ($22=0) dan setelah $TLS - kalau tidak, firmware menampilkan error di log." data-i18n-title="ui:atc.tczTip">
-                      <span class="fas fa-fw fa-arrows-alt-v icon fg-orange"></span>TCZ
-                    </button>
-                  </div>
+                  
                   <!-- C11: input indicators from Pn: (app/js/pin-indicators.js) -->
                   <div id="pinIndicators" class="text-center mt-2 pin-ind-offline"></div>
+                  <!-- C5: one-click Probe Z Zero (app/js/probe-z-zero.js), next to the PROBE chip -->
+                  <div id="probeZCard" class="probe-z-card">
+                    <button class="button light jogbtn probe-z-btn" id="probeZBtn" onclick="probeZZeroStart()" title="Probe Z Zero: G38.2 turun pelan sampai menyentuh plat, Z = tebal plat, lalu naik" data-i18n-title="ui:probeZ.tip"><span class="fas fa-podcast fa-rotate-180 probe-z-icon"></span><span class="probe-z-text"><span class="probe-z-title">Probe Z Zero</span><span class="probe-z-sub" id="probeZSummary" data-i18n="ui:probeZ.notSet">plat belum diatur</span></span></button>
+                    <a href="#" class="probe-z-edit" onclick="probeZZeroSetup(); return false;" data-i18n="ui:probeZ.edit">ubah</a>
+                  </div>
                 </div>
               </div>
             </div>
-
-
-            <div id="controlLogs" class="mt-2">
-
-              <nav data-role="ribbonmenu">
-                <ul class="tabs-holder">
-                  <li><a href="#tab-three" id="gcodeviewertab" onclick="fixRenderSize();"><i class="mif-3d-rotation fa-fw fg-darkCobalt" id="3dviewicon"></i><span id="3dviewlabel" data-i18n="ui:tabs.view3d"> Tampilan 3D</span></a></li>
-                  <li><a href="#tab-one" id="consoletab"><i class="fas fa-fw fa-terminal fg-darkGreen"></i> <span data-i18n="ui:tabs.console">Log / Konsol Serial</span></a></li>
-                  <li><a href="#tab-four" id="macrostab"><i class="fas fa-th fa-fw fg-darkOrange"></i> <span data-i18n="ui:tabs.macros">Macro</span></a></li>
-                  <li><a href="#tab-two" id="gcodeeditortab"><i class="far fa-fw fa-edit fg-darkLime"></i> <span data-i18n="ui:tabs.editor">Editor GCODE</span></a></li>
-                </ul>
-
-                <div class="content-holder">
-                  <div class="section" id="tab-one">
-                    <div id="console"></div>
-                    <!-- P8: was .fixed-bottom (position:fixed, floating over
-                         #console - see #tab-one/#console in app/css/main.css
-                         for why that was fragile and is now a plain in-flow
-                         column-flex sibling instead). -->
-                    <div class="mt-2 mb-2">
-                      <form class="inline-form" id="commandform" autocomplete="off">
-                        <input title="Tip: tekan F6 di mana saja untuk langsung ke kolom ini" data-i18n-title="ui:console.tip" data-prepend="&nbsp;<i class='fas fa-terminal'></i>" data-role="input" data-clear-button="false" data-role="input" id="command"
-                          type="text" autocomplete="on" class=" dark needs-connection" style="width: calc(100vw - 170px);" data-editable="true" placeholder="Ketik perintah GCODE/serial di sini untuk dikirim ke mesin" data-i18n-placeholder="ui:console.placeholder" />
-                        <button id="sendCommand" class="button dark needs-connection" type="button" title="Kirim perintah" data-i18n-title="ui:console.sendTip">
-                          <i class="fa fa-play" style="margin-right: 10px;"></i> <span data-i18n="ui:console.send">Kirim</span>
-                        </button>
-                        <button class="button dark emptylog" type="button" onclick="$('#console').empty();" title="Bersihkan layar log" data-i18n-title="ui:console.clearTip">
-                          <i class="fa fa-trash"></i>
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="section" id="tab-two">
-                    <div id="editor"></div>
-
-                    <div class="fixed-bottom m-3 mb-9">
-                      <!-- <form class="inline-form"> -->
-                      <button title="Perbarui Tampilan 3D dengan GCODE yang diedit" data-i18n-title="ui:editor.updateTip" class="button success" onclick="parseGcodeInWebWorker(editor.getValue())"><i class="mif-3d-rotation fa-fw"></i> <span data-i18n="ui:editor.update">Perbarui 3D</span></button>&nbsp;
-                      <button title="Simpan GCODE ke file" data-i18n-title="ui:editor.saveTip" class="button primary" onclick="saveGcode();"><i class="fa fa-save icon"></i></button>&nbsp;
-                      <button title="Cari dan ganti" data-i18n-title="ui:editor.findTip" class="button dark" onclick="editor.execCommand('replace')"><i class="fas fa-search"></i> <span data-i18n="ui:editor.find">Cari/Ganti</span></button>&nbsp;
-                      <button title="Pilih semua" data-i18n-title="ui:editor.selectAllTip" class="button dark" onclick="editor.execCommand('selectall')"><i class="far fa-check-square"></i> <span data-i18n="ui:editor.selectAll">Pilih Semua</span></button>&nbsp;
-                      <button title="Urungkan" data-i18n-title="ui:editor.undoTip" class="button dark" onclick="editor.execCommand('undo')"><i class="fas fa-undo"></i> <span data-i18n="ui:editor.undo">Urungkan</span></button>&nbsp;
-                      <button title="Ulangi" data-i18n-title="ui:editor.redoTip" class="button dark" onclick="editor.execCommand('redo')"><i class="fas fa-redo"></i> <span data-i18n="ui:editor.redo">Ulangi</span></button>&nbsp;
-                      <button title="Ke akhir" data-i18n-title="ui:editor.endTip" class="button dark" onclick="editor.execCommand('gotoend')"><i class="fas fa-chevron-down"></i></button>&nbsp;
-                      <button title="Ke awal" data-i18n-title="ui:editor.startTip" class="button dark" onclick="editor.execCommand('gotostart')"><i class="fas fa-chevron-up"></i></button>&nbsp;
-                      <button title="Kosongkan editor" data-i18n-title="ui:editor.clearTip" class="button dark" onclick="editor.execCommand('selectall'); editor.execCommand('del'); parseGcodeInWebWorker(editor.getValue()); loadedFileName = ''; setWindowTitle()"><i class="fas fa-eraser"></i>
-                        <span data-i18n="ui:editor.clear">Kosongkan</span></button>&nbsp;
-                      <!-- </form> -->
-                    </div>
-                  </div>
-                  <div class="section" id="tab-three">
-                    <div id="renderArea"></div>
-                    <div style="position: absolute; top: 10px; right:10px; z-index: 1; max-width: 100px; max-width: 100px;" id="overlayimg">
-                      <!-- <img src="img/mch/acro55.png" style="max-width:100%; max-height:100%;">
-                    <span style="position: absolute; top: 3px; right:3px; z-index: 1;" class="fas fa-cogs"></span> -->
-                    </div>
-                    <!-- P8: one badge per distinct tool used in the loaded gcode,
-                         only shown while ATC ($341=3) is ON - see
-                         updateToolNumberOverlay() in grbl-settings.js. Manual
-                         tool-change users don't need this called out. Badge
-                         styling (.tool-badge/.tool-badge-active) lives in
-                         app/css/main.css; this is just the positioned container,
-                         gap between badges when shown as flex. -->
-                    <div style="position: absolute; top: 10px; left: 10px; z-index: 1; display: none; gap: 6px;" id="toolNumberOverlay"></div>
-                    <!-- C13: laser preview legend (app/js/laser-preview.js) -->
-                    <div id="laserLegend" style="display: none;"><span data-i18n="ui:view.laserLegend">Daya S</span> <span>0</span> <span class="laser-legend-bar"></span> <span id="laserLegendMax"></span></div>
-                    <div class="fixed-bottom m-3 mb-9">
-                      <button class="button dark" onclick="simSpeed();"><span class="icon"><span class="fas fa-tachometer-alt"></span></span><span class="caption"><span id="simspeedval">1</span>x</span>
-                      </button>
-                      <button id="runSimBtn" title="Jalankan simulasi" data-i18n-title="ui:view.simTip" class="button dark drop-shadow" onclick="sim(0)"><i class="fas fa-fighter-jet"></i> <span data-i18n="ui:view.sim">Simulasi</span></button>&nbsp;
-                      <button id="stopSimBtn" style="display: none;" title="Hentikan simulasi" data-i18n-title="ui:view.stopSimTip" class="button dark drop-shadow" onclick="simstop()"><i class="fas fa-stop"></i> <span data-i18n="ui:view.stopSim">Hentikan Sim</span></button>&nbsp;
-                      <button id="resetViewBtn" title="Kembalikan sudut kamera dan zoom" data-i18n-title="ui:view.resetTip" class="button dark drop-shadow" onclick="resetView(object)"><i class="fas fa-stop"></i> <span data-i18n="ui:view.reset">Reset Tampilan</span></button>&nbsp;
-                      <button id="laserPreviewBtn" style="display: none;" title="File laser terdeteksi (S berubah sepanjang gerak, atau $32=1): warna garis mengikuti daya S, gerak G0 dan S0 tidak digambar. Klik untuk tampilan biasa. Hanya tampilan - G-code yang dikirim tidak berubah." data-i18n-title="ui:view.laserTip" class="button dark drop-shadow" onclick="toggleLaserPreview()"><i class="fas fa-bolt"></i> <span data-i18n="ui:view.laser">Preview Laser</span></button>
-                    </div>
-                    <div id="conetext" style="position:absolute;top:0px;left:0px; padding: 0px; display:none; z-index:100;"></div>
-
-                  </div>
-                  <div class="section" id="tab-four">
-                    <div id="macros"></div>
-                  </div>
-                </div>
-              </nav>
-            </div>
-            <!-- End controlLogs -->
-          </center>
+          </div>
         </div>
         <div id="grblPanel" style="display: none;">
           <div id="grblconfig"></div>
@@ -2089,6 +2090,10 @@
   <script type="text/javascript" src="js/mythos.js"></script>
   <script type="text/javascript" src="js/pin-indicators.js"></script>
   <script type="text/javascript" src="js/tool-change-card.js"></script>
+  <script type="text/javascript" src="js/layout.js"></script>
+  <script type="text/javascript" src="js/goto-zero.js"></script>
+  <script type="text/javascript" src="js/machine-toggles.js"></script>
+  <script type="text/javascript" src="js/probe-z-zero.js"></script>
   <script type="text/javascript" src="js/settings-help.js"></script>
   <script type="text/javascript" src="js/check-size.js"></script>
 

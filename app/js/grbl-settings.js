@@ -163,6 +163,9 @@ function grblSettings(data) {
 
 
   syncLimitStatusBadges();
+  // C5: the Router / Laser buttons are the mode display now - every $32 line
+  // ($$ dump or an accepted write) lights the right one at once
+  syncMachineProfileCheckbox();
 
   // C7: a new $309 changes the Mythos A = Y2 mode (mythos.js)
   if (typeof applyMythosMode === 'function') {
@@ -237,54 +240,10 @@ function grblPopulate() {
     var template = `
     <form id="grblSettingsTable">
 
-    <ul data-role="tabs" data-expand="true" class="mb-2">
-      <li id="grblSettingsBasicTab" onclick="showBasicSettings()"><a href="#"><small><i class="fas fa-fw fa-cog mr-1 fg-darkGreen"></i>Basic Settings</a></small></li>
-      <li id="grblSettingsAdvTab" onclick="showAdvSettings()"><a href="#"><small><i class="fas fa-fw fa-cogs mr-1 fg-darkRed"></i>Advanced Settings</a></small></li>
-    </ul>
-
-
-    <div id="grbl-settings-basic">
-        <ul class="step-list mb-3">
-          <li>
-            <h6>Select your Profile<br><small>Router leaves everything as-is. Laser turns on Laser mode ($32) and stops the Z axis from homing ($44) - nothing else is touched.</small></h6>
-            <ul class="image-checkbox-ul">
-              <li>
-                <input type="radio" name="simpleprofile" id="simpleprofile_router" value="router" onclick="selectMachine('router');">
-                <label for="simpleprofile_router"><img src="./img/toolhead/router11.png" /></label>
-                <div class="image-checkbox-text">Router</div>
-              </li>
-              <li>
-                <input type="radio" name="simpleprofile" id="simpleprofile_laser" value="laser" onclick="selectMachine('laser');">
-                <label for="simpleprofile_laser"><img src="./img/toolhead/laser.png" /></label>
-                <div class="image-checkbox-text">Laser</div>
-              </li>
-            </ul>
-          </li>
-          <li>
-            <h6>Hard Limits &amp; Homing<br><small>Applies no matter which profile above is selected.</small></h6>
-            <ul class="image-checkbox-ul">
-              <li>
-                <input type="checkbox" name="hardlimits" id="hardlimitsenabled" value="hardlimits">
-                <label for="hardlimitsenabled"><i class="fas fa-shield-alt image-checkbox-icon"></i></label>
-                <div class="image-checkbox-text">Hard Limits ($21)</div>
-              </li>
-              <li>
-                <input type="checkbox" name="homing" id="homingenabled" value="homing">
-                <label for="homingenabled"><i class="fas fa-home image-checkbox-icon"></i></label>
-                <div class="image-checkbox-text">Homing ($22)</div>
-              </li>
-            </ul>
-          </li>
-
-          <li>
-            <h6>Finished<br><small>Remember to "Save to Firmware" and Reset when Prompted. <br>If you have any custom requirements,
-                please customise the settings in the Advanced Settings section above</small></h6>
-          </li>
-
-
-        </ul>
-    </div>
-    <div id="grbl-settings-advanced" style="display: none; overflow-y: scroll; max-height: calc(100vh - 300px);">
+    <!-- C5 (2.1.0): straight to the settings table. The Basic page (Router/Laser
+         profile, Hard Limits / Homing) moved to the Machine Control screen's
+         right column (machine-toggles.js); the Basic/Advanced tabs are gone. -->
+    <div id="grbl-settings-advanced" style="overflow-y: scroll; max-height: calc(100vh - 250px);">
         <div id="grblSettingsTableView">
           <table data-role="table"
             data-table-search-title="Search for Parameters by Name or $-Key"
@@ -892,8 +851,12 @@ function syncHardLimitAndHomingFromFirmware() {
 function syncLimitStatusBadges() {
   var hardLimitsOn = parseFloat(grblParams['$21']) == 1;
   var homingOn = parseFloat(grblParams['$22']) > 0;
-  $('#hardLimitStatusBadge').text('Hard Limit: ' + (hardLimitsOn ? 'ON' : 'OFF')).toggleClass('status-on', hardLimitsOn);
-  $('#homingStatusBadge').text('Homing: ' + (homingOn ? 'ON' : 'OFF')).toggleClass('status-on', homingOn);
+  // C5: the badges are now the state pill inside the right column's Hard
+  // Limit / Homing buttons (machine-toggles.js); the button lights when ON
+  $('#hardLimitStatusBadge').text(hardLimitsOn ? 'ON' : 'OFF').toggleClass('status-on', hardLimitsOn);
+  $('#homingStatusBadge').text(homingOn ? 'ON' : 'OFF').toggleClass('status-on', homingOn);
+  $('#hardLimitToggle').toggleClass('machine-on', hardLimitsOn);
+  $('#homingToggle').toggleClass('machine-on', homingOn);
 }
 
 // P8: single source of truth for the Router/Laser radio checkmark - always

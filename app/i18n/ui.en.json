@@ -104,7 +104,8 @@
     "flash": "Flash Firmware UC-100 (flash.urbancreator.id)",
     "jobLog": "Job Log",
     "fromLine": "Start from Line... (also after a stop or crash) ",
-    "group": "Wizards"
+    "group": "Wizards",
+    "tlsConfirm": "Ask before TLS (store the toolsetter position)"
   },
   "theme": {
     "dark": "Dark<br>Mode",
@@ -148,7 +149,12 @@
     "gotoG28": "Go to Pre-Defined Position (G28)",
     "setG28": "Set Pre-Defined Position (G28.1)",
     "gotoG30": "Go to Pre-Defined Position (G30)",
-    "setG30": "Set Pre-Defined Position (G30.1)"
+    "setG30": "Set Pre-Defined Position (G30.1)",
+    "gotoXTip": "To X0 (work coordinates): Z up to the safe height first when lower, then X - jog speed, Stop Jog cancels it",
+    "gotoYTip": "To Y0 (work coordinates): Z up to the safe height first when lower, then Y - jog speed, Stop Jog cancels it",
+    "gotoZTip": "Straight to Z0 (work coordinates), at jog speed",
+    "gotoATip": "Straight to A0 (work coordinates), at jog speed - disabled while A = Y2 ($309=1)",
+    "moreTip": "More (also right-click on the DRO number)"
   },
   "profile": {
     "routerTip": "Switch to Router profile: sends $32=0 (Laser mode OFF) and $44=4 (homing cycle 1 = Z only) immediately - no separate Save to Firmware needed.",
@@ -349,5 +355,74 @@
     "body": "<p>The machine stopped for a tool change.</p><ol><li>Make sure the spindle has stopped, then change the tool.</li><li>If needed, jog to a convenient position and set Z (tool length) again.</li><li>Click <b>Resume Job</b> - the job continues after the M6.</li></ol>",
     "resume": "Resume Job",
     "close": "Close"
+  },
+  "machine": {
+    "caption": "Machine",
+    "mode": "Mode",
+    "hardLimitTip": "Hard Limit ($21) - ON asks for confirmation",
+    "homingTip": "Homing ($22) - ON asks for confirmation",
+    "routerTip": "Router: $32=0, $44=4 (confirmation first)",
+    "laserTip": "Laser: $32=1, $44=0 (confirmation first)",
+    "cancel": "Cancel",
+    "continue": "Continue?",
+    "homingOnTitle": "<i class=\"fas fa-home\"></i> Turn Homing on?",
+    "homingOnWarn": "<b>Homing needs limit switches fitted and tested.</b> Without switches the machine will be locked (ALARM) after a restart.",
+    "homingOnOk": "Yes, turn Homing on",
+    "hardLimitOnTitle": "<i class=\"fas fa-ruler-combined\"></i> Turn Hard Limit on?",
+    "hardLimitOnWarn": "<b>Hard Limit needs limit switches fitted and tested.</b> Without switches (or with a loose switch wire) the machine stops and locks (ALARM) while moving.",
+    "hardLimitOnOk": "Yes, turn Hard Limit on",
+    "changes": "Settings that change (sent to the controller at once):",
+    "toLaserTitle": "<i class=\"fas fa-bolt\"></i> Switch to Laser mode?",
+    "toLaserOk": "Yes, switch to Laser",
+    "toRouterTitle": "<i class=\"fas fa-toolbox\"></i> Switch to Router mode?",
+    "toRouterOk": "Yes, switch to Router",
+    "laserMode": "laser mode on",
+    "laserModeOff": "laser mode off",
+    "homingCycleOff": "homing cycle 1 off",
+    "homingCycleZ": "homing cycle 1 = Z only"
+  },
+  "probeZ": {
+    "tip": "Probe Z Zero: G38.2 down slowly until it touches the plate, Z = plate thickness, then up",
+    "notSet": "plate not set",
+    "edit": "edit",
+    "summary": "plate {plate} · max {max} mm · F{feed}",
+    "up": "up {mm} mm",
+    "setupTitle": "Probe Z Zero - settings (once)",
+    "required": "required",
+    "plate": "Probe plate thickness",
+    "plateHint1": "Measure the plate with calipers.",
+    "plateHint2": "A wrong value = a wrong cutting depth.",
+    "maxDist": "Max probe distance",
+    "maxDistHint": "goes down this far; no touch = fail",
+    "feed": "Probe feed",
+    "feedHint": "slower = more accurate",
+    "retract": "Retract after touch",
+    "retractHint": "safe Z when done",
+    "save": "Save &amp; continue",
+    "fillPlate": "Enter the plate thickness (more than 0) to continue. There is no default: every plate differs.",
+    "savedNote": "Saved in the app; the Probe Z Zero card shows this thickness. The next click goes straight to the touch check; change it with \"edit\".",
+    "steps": "<div class=\"probe-z-step\"><b>1.</b> Put the plate on the workpiece, right under the bit.</div><div class=\"probe-z-step\"><b>2.</b> Clip the magnet to the bit / collet.</div><div class=\"probe-z-step\"><b>3.</b> <b>Test the wiring:</b> touch the plate to the clip until the PROBE indicator lights.</div>",
+    "waiting": "waiting for a touch...",
+    "touchedOk": "wiring OK - place the plate, then Start",
+    "start": "Start",
+    "done": "Probe Z Zero done: Z = {plate} mm at the plate surface, then up.",
+    "failTitle": "Probe Z Zero failed",
+    "failNoContact": "<p class=\"probe-z-err\"><b>The bit did not touch the plate</b> within {max} mm (ALARM:5). Work Z was <b>not</b> changed.</p><div class=\"probe-z-step\"><b>1.</b> The machine is locked: click <b>Unlock</b>.</div><div class=\"probe-z-step\"><b>2.</b> Check the clip is on and the plate is under the bit (test: the PROBE indicator lights when touched).</div><div class=\"probe-z-step\"><b>3.</b> Jog Z closer to the plate (less than {max} mm) and try again - or raise the max distance with \"edit\".</div>",
+    "failOther": "<p class=\"probe-z-err\"><b>Probing stopped with ALARM:{code}.</b> Work Z was <b>not</b> changed.</p><div class=\"probe-z-step\">Click <b>Unlock</b>, check the message in the Log, then try again.</div>",
+    "unlock": "Unlock",
+    "close": "Close"
+  },
+  "panel": {
+    "show": "Show panel",
+    "hide": "Collapse panel"
+  },
+  "toolCard": {
+    "caption": "Tool Change"
+  },
+  "tls": {
+    "title": "Store the toolsetter position ($TLS)?",
+    "ask": "<b>$TLS stores the current machine position as the toolsetter position</b> - the machine does not move. Make sure the bit is right above the toolsetter: the automatic tool change (M6, $341=3) moves here to measure the tool length.",
+    "dontAsk": "Don't ask again (turn it back on: Wizards &amp; Tools &gt; Ask before TLS)",
+    "ok": "Yes, store the position"
   }
 }

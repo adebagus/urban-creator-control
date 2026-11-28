@@ -59,15 +59,17 @@ function loadSettings() {
   return { ctx, dom };
 }
 
-test('bench: "$22=1" accepted (console) -> "Homing: ON" at once; "$22=0" -> OFF', () => {
+// C5 (2.1.0): the badge is the state pill inside the right column's Homing / Hard Limit button
+test('bench: "$22=1" accepted (console) -> Homing ON at once; "$22=0" -> OFF', () => {
   const { ctx, dom } = loadSettings();
   ctx.grblSettings('$22=0');
-  assert.equal(dom.el('#homingStatusBadge').text, 'Homing: OFF');
+  assert.equal(dom.el('#homingStatusBadge').text, 'OFF');
   ctx.grblSettings('$22=1'); // what websocket.js calls for {command:"$22=1", response:"ok"}
-  assert.equal(dom.el('#homingStatusBadge').text, 'Homing: ON');
+  assert.equal(dom.el('#homingStatusBadge').text, 'ON');
   assert.ok(dom.el('#homingStatusBadge').classes.has('status-on'));
+  assert.ok(dom.el('#homingToggle').classes.has('machine-on'), 'the button lights');
   ctx.grblSettings('$22=0');
-  assert.equal(dom.el('#homingStatusBadge').text, 'Homing: OFF');
+  assert.equal(dom.el('#homingStatusBadge').text, 'OFF');
   assert.ok(!dom.el('#homingStatusBadge').classes.has('status-on'));
 });
 
@@ -75,8 +77,9 @@ test('a $$ dump line updates the badges too (Hard Limit as well)', () => {
   const { ctx, dom } = loadSettings();
   ctx.grblSettings('$21=1');
   ctx.grblSettings('$22=1');
-  assert.equal(dom.el('#hardLimitStatusBadge').text, 'Hard Limit: ON');
-  assert.equal(dom.el('#homingStatusBadge').text, 'Homing: ON');
+  assert.equal(dom.el('#hardLimitStatusBadge').text, 'ON');
+  assert.ok(dom.el('#hardLimitToggle').classes.has('machine-on'));
+  assert.equal(dom.el('#homingStatusBadge').text, 'ON');
 });
 
 test('websocket.js asks for a $$ after an accepted $21=/$22= (one, even for both)', () => {

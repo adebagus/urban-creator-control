@@ -604,7 +604,10 @@ function resizeControlPanels() {
     // get measured correctly the moment they're actually shown/resized.
     if (!el || el.offsetParent === null) return;
     var top = el.getBoundingClientRect().top;
-    var newHeight = window.innerHeight - top - CONTROL_PANEL_BOTTOM_MARGIN;
+    // C5: inside the new layout a panel fills its own box (the 3D View area,
+    // the bottom panel), not the window down to its bottom edge
+    var box = el.closest ? el.closest('[data-c5-fill]') : null;
+    var newHeight = box ? Math.floor(box.getBoundingClientRect().bottom - top) : window.innerHeight - top - CONTROL_PANEL_BOTTOM_MARGIN;
     if (newHeight > 0) {
       el.style.height = newHeight + 'px';
     }
