@@ -1,3 +1,50 @@
+# UC CONTROL 2.1.0
+
+Tampilan kerja baru, dua bahasa, preview laser, dan dukungan board grblHAL (UC-200) di samping GRBL Mythos (UC-100).
+
+## Tampilan Kontrol Mesin
+
+- Jendela terbuka **maximized** (taskbar tetap terlihat). Muat di layar 1366×768.
+- **3D View jadi area utama** di kiri. Log / Konsol, Macro, dan Editor GCODE ada di panel bawah yang bisa diciutkan.
+  Di layar lebar (≥1600 px) kontrol membesar proporsional dan panel Log menempel di bawah kontrol.
+- Kolom tengah: DRO, slider Jog/Feed/Tool, **Mesin** (Hard Limit, Homing), **Mode** (Router / Laser),
+  **Ganti Tool** (ATC / TLS / TCZ, hanya GRBL Mythos). Kolom kanan: jog, indikator input, Probe Z Zero.
+- **Hard Limit / Homing ON** dan **Router / Laser** meminta konfirmasi yang menyebut setting yang berubah.
+- **Probe Z Zero** sekali klik: tebal plat diisi sekali (tanpa nilai bawaan), cek sentuh klip sebelum mulai,
+  pesan jelas bila probe tidak menyentuh (ALARM:5).
+- DRO punya tombol langsung **→ X0 / → Y0 / → Z0 / → A0**. → X0 dan → Y0 menaikkan Z dulu ke tinggi aman bila
+  lebih rendah. Menu lama tetap ada di tombol "⋯" dan klik kanan pada angka DRO.
+- **TLS** meminta konfirmasi (bisa "Jangan tanya lagi"). Grbl Settings langsung menampilkan tabel setting.
+- Tampilan lebih rapi (sudut membulat, oranye hanya untuk yang aktif); kontras mode gelap diperbaiki.
+
+## GRBL Mythos (UC-100)
+
+- Firmware Mythos dan variannya (3A / 4A / 4A-AS) terdeteksi dan ditampilkan di Troubleshooting.
+- Indikator input di halaman utama: X Y Z Y2 PROBE E-STOP; E-stop yang terkunci ditandai gembok.
+- `$309=1` (A = Y2, auto-square): kontrol A dikunci dan DRO menulis `A = Y2 (auto-square)`.
+- Bantuan setting berbahasa Indonesia di Grbl Settings (ikon i) dengan 4 kalkulator.
+- **Cek Ukuran** (Check Size) naik ke tinggi aman, keliling, lalu kembali ke posisi awal.
+
+## grblHAL (UC-200) dan GRBL 1.1 Arduino
+
+- E-STOP grblHAL (`Pn:E`, ALARM:10), status `Alarm:n`, teks alarm/error grblHAL lengkap.
+- Grbl Settings memakai nama dan keterangan dari firmware grblHAL sendiri.
+- **Ganti tool M6** di grblHAL: job berhenti di M6, kartu "Ganti tool", jog boleh, lalu Lanjutkan Job.
+- Chip PROBE menandai kabel probe yang tidak terpasang (`Pn:O`).
+
+## Lainnya
+
+- **Bahasa Indonesia** (default) dan **English** — Troubleshooting > Bahasa. Termasuk wizard probe/kalibrasi,
+  pesan log, dan halaman jog HP.
+- **Preview laser** di 3D View: warna mengikuti daya S, gerak G0/S0 tidak digambar. File besar dimuat lebih cepat
+  (raster 270 ribu baris: dari ±2,1 s menjadi ±1,3 s).
+- **Ekspor Log & Info (.zip)** di Troubleshooting untuk dukungan teknis.
+- Halaman jog HP kembali menampilkan status dan DRO (di 2.0.0/2.0.1 diam).
+- Fitur OpenBuilds yang tidak dipakai dihapus (Interface, flasher bawaan); flash firmware UC-100 lewat
+  flash.urbancreator.id. Installer ±34 MB lebih kecil.
+
+---
+
 # UC CONTROL 2.0.1 — Patch Stabilitas
 
 Rilis ini fokus pada keandalan saat mengirim job ke mesin. Tidak ada fitur baru; perubahan cara aplikasi
