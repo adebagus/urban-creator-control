@@ -45,8 +45,7 @@ const MAIN_WINDOW_ONLY = {
   setMachineButton: 'grbl-settings.js: restoring a settings backup file (Grbl Settings tab)',
   fixGrblHALSettings: 'grbl-settings.js: same',
   selectMachine: 'grbl-settings.js: radio buttons of the Grbl Settings tab',
-  xstepspermm: 'grbl-settings-templates.js: onclick in the Grbl Settings tab',
-  ystepspermm: 'same', zstepspermm: 'same',
+  openSettingsHelp: 'grbl-settings-templates.js: the Kalkulator button in the Grbl Settings tab (bench 2.1.0 B11)',
   init: 'grbl-settings-templates.js: the word "init(" inside a description',
   runCheckSize: 'jog.js: #chkSize, main window ribbon',
 };

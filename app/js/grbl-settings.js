@@ -294,6 +294,7 @@ function grblPopulate() {
   </form>
       `
     $('#grblconfig').append(template)
+    if (typeof applyI18n === 'function') applyI18n('#grblconfig'); // bench 2.1.0 B11: the Kalkulator buttons
 
     $('#grblSettingsTable').on('keyup paste click change', 'input, select', function() {
       checkifchanged()

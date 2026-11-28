@@ -58,7 +58,7 @@ test('renderer code: no OpenBuilds URL or product name shown; probe and screw na
   assert.match(probe, /name: "XYZ Probe Plus"/);
   assert.match(probe, /name: "Z Touch Plate"/);
   assert.ok(!/OpenBuilds (XYZ|Z) /.test(probe + read('app/index.html')));
-  assert.match(read('app/wizards/calibration/calibrate.js'), /<option value="8" selected>T8 lead 8 \(4 start\)/);
+  // bench 2.1.0 B11: the old steps/mm wizard (calibrate.js, its T8 preset) is gone - test/calc-steps-button.test.js
 });
 
 test('OpenBuilds logo files and dead OpenBuilds assets are gone', () => {

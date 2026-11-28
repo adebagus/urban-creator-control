@@ -443,5 +443,8 @@
     "range": "IP Range",
     "start": "Start Scan",
     "cancel": "Cancel"
+  },
+  "grblSettings": {
+    "calcBtn": "Calculator"
   }
 }

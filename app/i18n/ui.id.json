@@ -443,5 +443,8 @@
     "range": "Rentang IP",
     "start": "Mulai Pindai",
     "cancel": "Batal"
+  },
+  "grblSettings": {
+    "calcBtn": "Kalkulator"
   }
 }

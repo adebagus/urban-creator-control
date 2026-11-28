@@ -363,7 +363,9 @@ function settingsHelpApply(n, value) {
 
 var settingsHelpPanelSeq = 0;
 
-function openSettingsHelp(n) {
+// toCalc (bench 2.1.0 B11, the Utility column's Kalkulator button): opened
+// scrolled to its calculator, the first field focused.
+function openSettingsHelp(n, toCalc) {
   var h = settingsHelpFor(n, null, settingsHelpIsMythos());
   if (!h) return;
   var name = typeof grblSettingName === 'function' ? grblSettingName(n, false) : '';
@@ -406,6 +408,13 @@ function openSettingsHelp(n) {
     if (isFinite(v)) settingsHelpApply(n, v);
   });
   settingsHelpRefreshCalc(kind, n, root);
+  if (toCalc) {
+    var calcEl = root.find('.settings-help-h').last();
+    setTimeout(function() { // after Metro has laid the dialog out
+      if (calcEl.length && calcEl[0].scrollIntoView) calcEl[0].scrollIntoView({ block: 'start', behavior: 'smooth' });
+      root.find('.settings-help-calc').find('input, select').first().trigger('focus');
+    }, 150);
+  }
 }
 
 function loadSettingsHelp(lang) {

@@ -284,13 +284,8 @@ var grblSettingsTemplate2 = {
     description: `Grbl needs to know how far each step will take the tool in reality.  - use the tools on the right to compute/calibrate`,
     template: `<input  id="val-100-input" data-role="input" data-clear-button="false" data-append="steps/mm" type="text">`,
     utils: `<center>
-            <button title="Calculate X-Axis Steps per mm" class="button " type="button" onclick="xstepspermm()">
-            <span class="fa-layers fa-fw">
-            <i class="fas fa-calculator" data-fa-transform="shrink-2"></i>
-            <span class="fa-layers-text" data-fa-transform="up-16" style="font-weight:600; font-family: Arial; font-size: 10px;">Calc</span>
-            <span class="fa-layers-text" data-fa-transform="down-19" style="font-weight:600; font-family: Arial; font-size: 10px;">Steps</span>
-            </span>
-            </button>
+            <!-- bench 2.1.0 B11: the (i) help's own calculator - one calculator only -->
+            <button class="button settings-calc-btn" type="button" onclick="openSettingsHelp('100', true)"><i class="fas fa-calculator"></i> <span data-i18n="ui:grblSettings.calcBtn">Kalkulator</span></button>
             </center>`
   },
   101: {
@@ -299,13 +294,8 @@ var grblSettingsTemplate2 = {
     description: `Grbl needs to know how far each step will take the tool in reality.  - use the tools on the right to compute/calibrate1`,
     template: `<input  id="val-101-input" data-role="input" data-clear-button="false" data-append="steps/mm" type="text">`,
     utils: `<center>
-            <button title="Calculate Y-Axis Steps per mm" class="button" type="button" onclick="ystepspermm()">
-            <span class="fa-layers fa-fw">
-            <i class="fas fa-calculator" data-fa-transform="shrink-2"></i>
-            <span class="fa-layers-text" data-fa-transform="up-16" style="font-weight:600; font-family: Arial; font-size: 10px;">Calc</span>
-            <span class="fa-layers-text" data-fa-transform="down-19" style="font-weight:600; font-family: Arial; font-size: 10px;">Steps</span>
-            </span>
-            </button>
+            <!-- bench 2.1.0 B11: the (i) help's own calculator - one calculator only -->
+            <button class="button settings-calc-btn" type="button" onclick="openSettingsHelp('101', true)"><i class="fas fa-calculator"></i> <span data-i18n="ui:grblSettings.calcBtn">Kalkulator</span></button>
             </center>`
   },
   102: {
@@ -314,13 +304,8 @@ var grblSettingsTemplate2 = {
     description: `Grbl needs to know how far each step will take the tool in reality.  - use the tools on the right to compute/calibrate`,
     template: `<input  id="val-102-input" data-role="input" data-clear-button="false" data-append="steps/mm" type="text">`,
     utils: `<center>
-            <button title="Calculate Z-Axis Steps per mm" class="button" type="button" onclick="zstepspermm()">
-            <span class="fa-layers fa-fw">
-            <i class="fas fa-calculator" data-fa-transform="shrink-2"></i>
-            <span class="fa-layers-text" data-fa-transform="up-16" style="font-weight:600; font-family: Arial; font-size: 10px;">Calc</span>
-            <span class="fa-layers-text" data-fa-transform="down-19" style="font-weight:600; font-family: Arial; font-size: 10px;">Steps</span>
-            </span>
-            </button>
+            <!-- bench 2.1.0 B11: the (i) help's own calculator - one calculator only -->
+            <button class="button settings-calc-btn" type="button" onclick="openSettingsHelp('102', true)"><i class="fas fa-calculator"></i> <span data-i18n="ui:grblSettings.calcBtn">Kalkulator</span></button>
             </center>`
   },
   103: {
@@ -328,7 +313,10 @@ var grblSettingsTemplate2 = {
     title: `A-axis steps per degree`,
     description: `Grbl needs to know how far each step will take the tool in reality.`,
     template: `<input  id="val-103-input" data-role="input" data-clear-button="false" data-append="steps/deg" type="text">`,
-    utils: ``
+    utils: `<center>
+            <!-- bench 2.1.0 B11: the (i) help's own calculator - one calculator only -->
+            <button class="button settings-calc-btn" type="button" onclick="openSettingsHelp('103', true)"><i class="fas fa-calculator"></i> <span data-i18n="ui:grblSettings.calcBtn">Kalkulator</span></button>
+            </center>`
   },
   110: {
     key: `$110`,
