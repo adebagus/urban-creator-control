@@ -435,5 +435,13 @@
     "clear": "Clear Alarm",
     "cancel": "Batal",
     "estopHint": "Lepas E-stop dulu, baru Clear Alarm."
+  },
+  "scan": {
+    "title": "Pindai Jaringan",
+    "intro": "Masukkan rentang alamat IP yang akan dipindai untuk mencari perangkat.",
+    "warning": "Peringatan: pemindaian dapat memutus aplikasi lain yang sedang berjalan / koneksi yang terbuka ke atau dari perangkat lain.",
+    "range": "Rentang IP",
+    "start": "Mulai Pindai",
+    "cancel": "Batal"
   }
 }

@@ -435,5 +435,13 @@
     "clear": "Clear Alarm",
     "cancel": "Cancel",
     "estopHint": "Release the E-stop first, then Clear Alarm."
+  },
+  "scan": {
+    "title": "Network Scan",
+    "intro": "Enter the IP address range to scan for devices.",
+    "warning": "Warning: this may disconnect other running instances / open connections to/from other devices.",
+    "range": "IP Range",
+    "start": "Start Scan",
+    "cancel": "Cancel"
   }
 }

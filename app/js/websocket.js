@@ -1159,13 +1159,13 @@ function scanNetwork() {
   var scanTemplate = `
   <div class="row mt-2">
     <div class="cell-md-12 mb-1">
-      Enter the IP address range to scan for devices.  <p>
-      <small>Warning: This may disconnect other running instances / open connections to/from other devices</small>
+      ` + t('ui:scan.intro') + `  <p>
+      <small>` + t('ui:scan.warning') + `</small>
     </div>
   </div>
   <hr>
   <div class="row mt-2">
-    <div class="cell-md-3 mb-1">IP Range</div>
+    <div class="cell-md-3 mb-1">` + t('ui:scan.range') + `</div>
     <div class="cell-md-9 mb-1">
       <form class="inline-form">
         <input id="scanIp1" type="number" data-clear-button="false" style="width: 80px;" data-append="." data-editable="true" value="` + currentIp[0] + `">.
@@ -1178,13 +1178,13 @@ function scanNetwork() {
   `
 
   Metro.dialog.create({
-    title: "<i class='fas fa-network-wired fa-fw'></i> Network Scan",
+    title: "<i class='fas fa-network-wired fa-fw'></i> " + t('ui:scan.title'),
     content: scanTemplate,
     toTop: true,
     width: '75%',
     clsDialog: 'dark',
     actions: [{
-      caption: "Start Scan",
+      caption: t('ui:scan.start'),
       cls: "js-dialog-close success",
       onclick: function() {
         var network = $("#scanIp1").val() + '.' + $("#scanIp2").val() + '.' + $("#scanIp3").val();
@@ -1194,7 +1194,7 @@ function scanNetwork() {
         $('#consoletab').click();
       }
     }, {
-      caption: "Cancel",
+      caption: t('ui:scan.cancel'),
       cls: "js-dialog-close",
       onclick: function() {
         //
