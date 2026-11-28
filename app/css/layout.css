@@ -471,3 +471,10 @@
   font-size: 12px;
   color: #666;
 }
+
+/* Bench 2.1.0 B9: the ribbon just re-laid itself out (connection state
+   changed) - clicks are ignored for 1 s (ribbon-guard.js), shown dimmed */
+#section-jog.ribbon-settling button:not(#stopBtn):not(.estop) {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
