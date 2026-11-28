@@ -138,8 +138,6 @@
     "work": "KERJA",
     "inputTip": "Enter: ke posisi ini, Shift+Enter: set posisi ini",
     "gotoWork": "Ke {p}0 (koordinat kerja)",
-    "gotoMachine": "Ke {p}",
-    "machineCoord": "(koordinat mesin)",
     "probeAxis": "Wizard Probe Nol {p}",
     "probeXyz": "Wizard Probe Nol XYZ",
     "gotozeroWork": "Ke nol (koordinat kerja) (G0 Z5, G0 X0 Y0, G0 Z0) (Z naik ke Z5 kerja dulu)",
@@ -154,7 +152,10 @@
     "gotoYTip": "Ke Y0 (koordinat kerja): Z naik dulu ke tinggi aman bila lebih rendah, lalu Y - kecepatan jog, bisa dibatalkan Stop Jog",
     "gotoZTip": "Langsung ke Z0 (koordinat kerja), dengan kecepatan jog",
     "gotoATip": "Langsung ke A0 (koordinat kerja), dengan kecepatan jog - nonaktif saat A = Y2 ($309=1)",
-    "moreTip": "Lainnya (juga klik kanan pada angka DRO)"
+    "moreTip": "Lainnya (juga klik kanan pada angka DRO)",
+    "gotoHome": "Ke posisi home {p}",
+    "gotoMachineZero": "Ke {p}0 mesin",
+    "zFirst": "- Z naik dulu"
   },
   "profile": {
     "routerTip": "Pindah ke profil Router: langsung mengirim $32=0 (mode Laser mati) dan $44=4 (homing cycle 1 = hanya Z) - tidak perlu Simpan ke Firmware.",

@@ -106,8 +106,8 @@
                   <div class="pos-relative">
                     <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                     <ul class="d-menu context drop-shadow drop-left" data-role="dropdown">
-                      <li><a href="#" onclick="sendGcode( 'G0 X0')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="X">Ke X0 (koordinat kerja)</span> (G0 X0)</a></li>
-                      <li id="gotoXzeroMpos"><a href="#" onclick="sendGcode( 'G53 G0 X0')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="X">Ke X</span>0 <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 X0)</a></li>
+                      <li><a href="#" onclick="droGotoZero('x')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="X">Ke X0 (koordinat kerja)</span> <span data-i18n="ui:dro.zFirst">- Z naik dulu</span></a></li>
+                      <li id="gotoXzeroMpos"><a href="#"><span class="fas fa-home fg-red icon"></span><span data-i18n="ui:dro.gotoHome" data-i18n-vars="X">Ke posisi home X</span> (G53 X<span class="PullOffMPos">0</span>)</a></li>
                       <li class="divider"></li>
                       <!-- <li class="needsXYZProbe"><a href="#" onclick="openProbeXDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span>Probe X-Zero Wizard</a></li>
                       <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span>Probe XYZ-Zero Wizard</a></li> -->
@@ -141,8 +141,8 @@
                   <div class="pos-relative">
                     <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                     <ul class="d-menu context drop-shadow drop-left" data-role="dropdown">
-                      <li><a href="#" onclick="sendGcode( 'G0 Y0')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Y">Ke Y0 (koordinat kerja)</span> (G0 Y0)</a></li>
-                      <li id="gotoYzeroMpos"><a href="#" onclick="sendGcode( 'G53 G0 Y0')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Y">Ke Y</span>0 <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Y0)</a></li>
+                      <li><a href="#" onclick="droGotoZero('y')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Y">Ke Y0 (koordinat kerja)</span> <span data-i18n="ui:dro.zFirst">- Z naik dulu</span></a></li>
+                      <li id="gotoYzeroMpos"><a href="#"><span class="fas fa-home fg-green icon"></span><span data-i18n="ui:dro.gotoHome" data-i18n-vars="Y">Ke posisi home Y</span> (G53 Y<span class="PullOffMPos">0</span>)</a></li>
                       <li class="divider"></li>
                       <!-- <li class="needsXYZProbe"><a href="#" onclick="openProbeYDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span>Probe Y-Zero Wizard</a></li>
                       <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span>Probe XYZ-Zero Wizard</a></li> -->
@@ -176,8 +176,8 @@
                   <div class="pos-relative">
                     <button class="button light jogbtn" style="width: 42px;"><i class="fas fa-caret-down fg-openbuilds"></i></button>
                     <ul class="d-menu context drop-shadow drop-left" data-role="dropdown">
-                      <li><a href="#" onclick="sendGcode( 'G0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Z">Ke Z0 (koordinat kerja)</span> (G0 Z0)</a></li>
-                      <li id="gotoZzeroMpos"><a href="#" onclick="sendGcode( 'G53 G0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Z">Ke Z</span>0 <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Z0)</a></li>
+                      <li><a href="#" onclick="droGotoZero('z')"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Z">Ke Z0 (koordinat kerja)</span></a></li>
+                      <li id="gotoZzeroMpos"><a href="#"><span class="fas fa-home fg-blue icon"></span><span data-i18n="ui:dro.gotoHome" data-i18n-vars="Z">Ke posisi home Z</span> (G53 Z<span class="PullOffMPos">0</span>)</a></li>
                       <li class="divider"></li>
                       <!-- <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard with XYZ-Touchplate</a></li>
                       <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe XYZ-Zero Wizard</a></li> -->
@@ -427,6 +427,8 @@
   <script type="text/javascript" src="../js/grbl-settings-templates.js"></script>
   <script type="text/javascript" src="../js/grbl-settings-enum.js"></script>
   <script type="text/javascript" src="../js/metroactions.js"></script>
+  <script type="text/javascript" src="../js/check-size.js"></script> <!-- bench 2.1.0 B4: safeZRaise for goto-zero.js -->
+  <script type="text/javascript" src="../js/goto-zero.js"></script> <!-- droGotoZero / droGotoHome (DRO menu) -->
   <script type="text/javascript" src="../js/jog.js"></script>
   <script type="text/javascript" src="../js/mobilejog.js"></script>
 

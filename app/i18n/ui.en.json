@@ -138,8 +138,6 @@
     "work": "WORK",
     "inputTip": "Enter to Go, Shift+Enter to Set",
     "gotoWork": "Goto {p}0 (Work Coord)",
-    "gotoMachine": "Goto {p}",
-    "machineCoord": "(Machine Coord)",
     "probeAxis": "Probe {p}-Zero Wizard",
     "probeXyz": "Probe XYZ-Zero Wizard",
     "gotozeroWork": "GOTOZERO (Work Coord) (G0 Z5, G0 X0 Y0, G0 Z0) (Retract Z to Work Coord Z5)",
@@ -154,7 +152,10 @@
     "gotoYTip": "To Y0 (work coordinates): Z up to the safe height first when lower, then Y - jog speed, Stop Jog cancels it",
     "gotoZTip": "Straight to Z0 (work coordinates), at jog speed",
     "gotoATip": "Straight to A0 (work coordinates), at jog speed - disabled while A = Y2 ($309=1)",
-    "moreTip": "More (also right-click on the DRO number)"
+    "moreTip": "More (also right-click on the DRO number)",
+    "gotoHome": "Go to {p} home position",
+    "gotoMachineZero": "Go to machine {p}0",
+    "zFirst": "- Z up first"
   },
   "profile": {
     "routerTip": "Switch to Router profile: sends $32=0 (Laser mode OFF) and $44=4 (homing cycle 1 = Z only) immediately - no separate Save to Firmware needed.",

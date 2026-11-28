@@ -416,28 +416,18 @@ $(document).ready(function() {
     sendGcode('G0 Z0');
   });
 
+  // Bench 2.1.0 B4: "Ke posisi home X/Y/Z" - Z up first like -> X0, then
+  // G53 to the home position, $J= at the jog speed (goto-zero.js)
   $('#gotoXzeroMpos').on('click', function(ev) {
-    if (grblParams['$22'] == 1) {
-      sendGcode('G53 G0 X-' + grblParams["$27"]);
-    } else {
-      sendGcode('G53 G0 X0');
-    }
+    droGotoHome('x');
   });
 
   $('#gotoYzeroMpos').on('click', function(ev) {
-    if (grblParams['$22'] == 1) {
-      sendGcode('G53 G0 Y-' + grblParams["$27"]);
-    } else {
-      sendGcode('G53 G0 Y0');
-    }
+    droGotoHome('y');
   });
 
   $('#gotoZzeroMpos').on('click', function(ev) {
-    if (grblParams['$22'] == 1) {
-      sendGcode('G53 G0 Z-' + grblParams["$27"]);
-    } else {
-      sendGcode('G53 G0 Z0');
-    }
+    droGotoHome('z');
   });
 
   $('#gotozeroZmPosXYwPos').on('click', function(ev) {

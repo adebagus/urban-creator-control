@@ -841,8 +841,8 @@
                         <div class="pos-relative">
                           <button class="button light jogbtn dro-goto" id="xGotoZeroBtn" onclick="droGotoZero('x')" title="Ke X0 (koordinat kerja): Z naik dulu ke tinggi aman bila lebih rendah, lalu X - kecepatan jog, bisa dibatalkan Stop Jog" data-i18n-title="ui:dro.gotoXTip"><span class="fg-red">&rarr; X0</span></button><button class="button light jogbtn dro-more" id="xGotoMenuBtn" title="Lainnya (juga klik kanan pada angka DRO)" data-i18n-title="ui:dro.moreTip"><i class="fas fa-ellipsis-h"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 X0')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="X">Ke X0 (koordinat kerja)</span> (G0 X0)</a></li>
-                            <li id="gotoXzeroMpos"><a href="#"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="X">Ke X</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 X0)</a></li>
+                            <li><a href="#" onclick="droGotoZero('x')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="X">Ke X0 (koordinat kerja)</span> <span data-i18n="ui:dro.zFirst">- Z naik dulu</span></a></li>
+                            <li id="gotoXzeroMpos"><a href="#"><span class="fas fa-home fg-red icon"></span><span data-i18n="ui:dro.gotoHome" data-i18n-vars="X">Ke posisi home X</span> (G53 X<span class="PullOffMPos">0</span>)</a></li>
                             <li class="divider"></li>
                             <li class="needsXYZProbe"><a href="#" onclick="openProbeXDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="X">Wizard Probe Nol X</span></a></li>
                             <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span><span data-i18n="ui:dro.probeXyz">Wizard Probe Nol XYZ</span></a></li>
@@ -876,8 +876,8 @@
                         <div class="pos-relative">
                           <button class="button light jogbtn dro-goto" id="yGotoZeroBtn" onclick="droGotoZero('y')" title="Ke Y0 (koordinat kerja): Z naik dulu ke tinggi aman bila lebih rendah, lalu Y - kecepatan jog, bisa dibatalkan Stop Jog" data-i18n-title="ui:dro.gotoYTip"><span class="fg-green">&rarr; Y0</span></button><button class="button light jogbtn dro-more" id="yGotoMenuBtn" title="Lainnya (juga klik kanan pada angka DRO)" data-i18n-title="ui:dro.moreTip"><i class="fas fa-ellipsis-h"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 Y0')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Y">Ke Y0 (koordinat kerja)</span> (G0 Y0)</a></li>
-                            <li id="gotoYzeroMpos"><a href="#"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Y">Ke Y</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Y0)</a></li>
+                            <li><a href="#" onclick="droGotoZero('y')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Y">Ke Y0 (koordinat kerja)</span> <span data-i18n="ui:dro.zFirst">- Z naik dulu</span></a></li>
+                            <li id="gotoYzeroMpos"><a href="#"><span class="fas fa-home fg-green icon"></span><span data-i18n="ui:dro.gotoHome" data-i18n-vars="Y">Ke posisi home Y</span> (G53 Y<span class="PullOffMPos">0</span>)</a></li>
                             <li class="divider"></li>
                             <li class="needsXYZProbe"><a href="#" onclick="openProbeYDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="Y">Wizard Probe Nol Y</span></a></li>
                             <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span><span data-i18n="ui:dro.probeXyz">Wizard Probe Nol XYZ</span></a></li>
@@ -911,8 +911,8 @@
                         <div class="pos-relative">
                           <button class="button light jogbtn dro-goto" id="zGotoZeroBtn" onclick="droGotoZero('z')" title="Langsung ke Z0 (koordinat kerja), dengan kecepatan jog" data-i18n-title="ui:dro.gotoZTip"><span class="fg-blue">&rarr; Z0</span></button><button class="button light jogbtn dro-more" id="zGotoMenuBtn" title="Lainnya (juga klik kanan pada angka DRO)" data-i18n-title="ui:dro.moreTip"><i class="fas fa-ellipsis-h"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 Z0')"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Z">Ke Z0 (koordinat kerja)</span> (G0 Z0)</a></li>
-                            <li id="gotoZzeroMpos"><a href="#"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="Z">Ke Z</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 Z0)</a></li>
+                            <li><a href="#" onclick="droGotoZero('z')"><span class="fas fa-chart-line fg-blue icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Z">Ke Z0 (koordinat kerja)</span></a></li>
+                            <li id="gotoZzeroMpos"><a href="#"><span class="fas fa-home fg-blue icon"></span><span data-i18n="ui:dro.gotoHome" data-i18n-vars="Z">Ke posisi home Z</span> (G53 Z<span class="PullOffMPos">0</span>)</a></li>
                             <li class="divider"></li>
                             <!-- <li><a href="#" onclick="z0probe()()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
                             <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="Z">Wizard Probe Nol Z</span></a></li>
@@ -949,8 +949,8 @@
                         <div class="pos-relative">
                           <button class="button light jogbtn dro-goto a-axis-ctl" id="aGotoZeroBtn" onclick="droGotoZero('a')" title="Langsung ke A0 (koordinat kerja), dengan kecepatan jog - nonaktif saat A = Y2 ($309=1)" data-i18n-title="ui:dro.gotoATip"><span class="fg-orange">&rarr; A0</span></button><button class="button light jogbtn dro-more a-axis-ctl" id="aGotoMenuBtn" title="Lainnya (juga klik kanan pada angka DRO)" data-i18n-title="ui:dro.moreTip"><i class="fas fa-ellipsis-h"></i></button>
                           <ul class="d-menu context drop-shadow drop-right" data-role="dropdown">
-                            <li><a href="#" onclick="sendGcode( 'G90\nG21\nG0 A0')"><span class="fas fa-chart-line fg-orange icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="A">Ke A0 (koordinat kerja)</span> (G0 A0)</a></li>
-                            <li id="gotoAzeroMpos"><a href="#"><span class="fas fa-chart-line fg-orange icon"></span><span data-i18n="ui:dro.gotoMachine" data-i18n-vars="A">Ke A</span><span class="PullOffMPos">0</span> <span data-i18n="ui:dro.machineCoord">(koordinat mesin)</span> (G53 G0 A0)</a></li>
+                            <li><a href="#" onclick="droGotoZero('a')"><span class="fas fa-chart-line fg-orange icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="A">Ke A0 (koordinat kerja)</span></a></li>
+                            <li id="gotoAzeroMpos"><a href="#" onclick="droGotoHome('a')"><span class="fas fa-chart-line fg-orange icon"></span><span data-i18n="ui:dro.gotoMachineZero" data-i18n-vars="A">Ke A0 mesin</span> (G53 A0)</a></li>
                             <!-- <li class="divider"></li> -->
                             <!-- <li><a href="#" onclick="z0probe()()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
                             <!-- <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
