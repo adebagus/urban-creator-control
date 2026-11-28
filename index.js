@@ -1490,7 +1490,10 @@ io.on("connection", function(socket) {
           }
 
           // [PRB:0.000,0.000,0.000:0]
-          //if (data.indexOf("[PRB:") === 0 && command != "$#" && command != undefined) {
+          // Bench 2.1.0: $# lists the LAST probe result too ("...:0" when
+          // nothing was probed since power-up) - that is not a probe that
+          // just failed. Only a G38.2-G38.5 still owed its "ok" (the [PRB:]
+          // line comes before it) is announced and sent as prbResult.
           if (data.indexOf("[PRB:") === 0) {
             debug_log(data)
             var prbLen = data.substr(5).search(/\]/);
@@ -1500,7 +1503,9 @@ io.on("connection", function(socket) {
             status.machine.probe.y = prbData[1];
             status.machine.probe.z = prbData[2].split(':')[0];
             status.machine.probe.state = success;
-            if (success > 0) {
+            if (!probeLineInFlight()) {
+              // $# (or anything else that lists it): stored, not announced
+            } else if (success > 0) {
               var output = {
                 'command': '[ PROBE ]',
                 ...serverText.msg('probe.done'),
@@ -1515,7 +1520,7 @@ io.on("connection", function(socket) {
               }
               io.sockets.emit('data', output);
             }
-            io.sockets.emit('prbResult', status.machine.probe);
+            if (probeLineInFlight()) io.sockets.emit('prbResult', status.machine.probe);
           };
 
           if (data.indexOf("[GC:") === 0) {
@@ -2531,6 +2536,14 @@ function machineSend(gcode, realtime) {
       onPortLost('port tidak terbuka lagi');
     }
   }
+}
+
+// Bench 2.1.0 #3: is the oldest line still owed an answer a probe move
+// (G38.2 / .3 / .4 / .5)? Its [PRB:] report arrives before its "ok".
+function probeLineInFlight() {
+  if (!sentBuffer.length) return false;
+  var line = String(sentBuffer[0]).replace(/\([^)]*\)|;.*$/g, '').replace(/\s+/g, '').toUpperCase();
+  return /G38\.[2-5](?![\d])/.test(line);
 }
 
 function portIsOpen() {

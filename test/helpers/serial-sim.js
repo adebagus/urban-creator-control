@@ -71,7 +71,7 @@ const FUNCTIONS = [
   'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind',
   'isHomingCommand', 'homingInFlight', 'homingTimeoutMs', 'noteControllerSetting', 'watchdogLimitMs',
   'sendOperatorLineNow', 'releaseToolChangeHold', // C14
-  'finishJobAtIdle', // bench 2.1.0
+  'finishJobAtIdle', 'probeLineInFlight', // bench 2.1.0
 ];
 const SOCKET_HANDLERS = ['runCommand', 'resetMachine', 'clearAlarm', 'jog', 'jogXY', 'jogTo', 'closePort'];
 const VARS = [
