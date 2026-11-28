@@ -95,7 +95,11 @@ function tlsAskWanted() {
 }
 
 function showTlsConfirmMenu() {
-  $('#tlsConfirmItem .chk-mark').css('visibility', tlsAskWanted() ? 'visible' : 'hidden');
+  var on = tlsAskWanted();
+  $('#tlsConfirmItem .chk-mark').css('visibility', on ? 'visible' : 'hidden');
+  // after-bench 5: an ON/OFF button in Troubleshooting > Pengaturan
+  $('#tlsConfirmItem').toggleClass('machine-on', on);
+  $('#tlsConfirmState').text(on ? 'ON' : 'OFF').toggleClass('status-on', on);
 }
 
 function tlsConfirmToggle() {

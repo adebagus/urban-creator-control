@@ -95,10 +95,11 @@ test('wiring: the button runs runCheckSize - runCommand, jog speeds, no F5000, n
   assert.match(run, /feedXY: Math\.min\(parseFloat\(jogRateX\), parseFloat\(jogRateY\)\), feedZ: jogRateZ/);
   const html = read('app/index.html');
   assert.match(html, /src="js\/check-size\.js"/);
-  assert.match(html, /id="chkSizeSafeWork"/);
-  // review: "run" is an action, not an on/off option - a play icon, not a box
-  assert.match(html, /<span class="fas fa-play icon[^"]*"><\/span><span data-i18n="ui:checkSize\.run">Jalankan Cek Ukuran<\/span>/); // C9 wording
-  assert.match(html, /id="chkSizeSafeG53"/);
+  // after-bench 5: one click runs it (no dropdown); the safe height is an
+  // ON/OFF-style button in Troubleshooting > Pengaturan (Z5 / G53)
+  assert.match(html, /<button id="chkSize" class="ribbon-button"/);
+  assert.match(html, /id="chkSizeSafeBtn" onclick="toggleCheckSizeSafeZMode\(\)"/);
+  assert.match(cs, /function toggleCheckSizeSafeZMode\(\) \{[\s\S]*?if \(checkSizeSafeZMode\(\) === 'work' && !homing\) \{/);
 });
 
 // ---------- through the real sender ----------

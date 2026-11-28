@@ -47,7 +47,7 @@ test('the buttons keep their actions and confirmations: $32/$44 mode, $21/$22 wi
   assert.match(css, /\.ribbon-button\.machine-toggle\.machine-on \.machine-icon \{\s*color: #22c55e;/);
   assert.match(read('app/js/grbl-settings.js'), /\$\('#hardLimitToggle'\)\.toggleClass\('machine-on', hardLimitsOn\);/);
   // the active mode lit
-  assert.match(css, /#ribbonModeGrp \.ribbon-button\.toggle-btn-on \{/);
+  assert.match(css, /\.ribbon-button\.toggle-btn-on \{/);
   assert.match(read('app/js/grbl-settings.js'), /\$\('#laserToggleBtn'\)\.toggleClass\('toggle-btn-on', isLaser\);/);
 });
 

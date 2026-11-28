@@ -105,8 +105,17 @@ function runCheckSize() {
 // The menu's check marks; the G53 entry is only usable with homing on.
 function showCheckSizeSafeZMode() {
   var mode = checkSizeSafeZMode();
+  // after-bench 5: Troubleshooting > Pengaturan, one button: Z5 (work) / G53
+  $('#chkSizeSafeState').text(mode === 'g53' ? 'G53' : 'Z5').toggleClass('status-on', mode === 'g53');
+}
+
+// the button: work Z 5 mm <-> the top of Z in machine coordinates (G53,
+// only with homing on - otherwise said why and left at Z5)
+function toggleCheckSizeSafeZMode() {
   var homing = typeof grblParams !== 'undefined' && parseInt(grblParams['$22'], 10) === 1;
-  $('#chkSizeSafeWork .chk-mark').css('visibility', mode === 'work' ? 'visible' : 'hidden');
-  $('#chkSizeSafeG53 .chk-mark').css('visibility', mode === 'g53' ? 'visible' : 'hidden');
-  $('#chkSizeSafeG53').toggleClass('disabled', !homing);
+  if (checkSizeSafeZMode() === 'work' && !homing) {
+    if (typeof printLog === 'function') printLog(t('ui:ribbonX.chkSafeNeedHoming'));
+    return;
+  }
+  setCheckSizeSafeZMode(checkSizeSafeZMode() === 'work' ? 'g53' : 'work');
 }

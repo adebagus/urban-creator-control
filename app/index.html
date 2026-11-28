@@ -82,29 +82,15 @@
                   </span>
                   <span class="caption" data-i18n-html="ui:settings.restore">Pulihkan<br>Backup</span>
                 </button> -->
-                <div>
-                  <button id="" class="ribbon-button dropdown-toggle">
-                    <span class="icon">
-                      <span class="fa-layers fa-fw">
-                        <i class="fas fa-upload"></i>
-                      </span>
-                    </span>
-                    <span class="caption" data-i18n-html="ui:settings.restore">Pulihkan<br>Backup</span>
-                  </button>
-                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
-                    <li class="btn-file">
-                      <a href="#">
-                        <input class="btn-file" id="grblBackupFile" type="file" accept=".txt, .settings, .grbl" />
-                        <i class="fas fa-folder-open"></i>
-                        <span data-i18n="ui:settings.restoreFile">Pulihkan dari file backup</span>
-                      </a>
-                    </li>
-                    <li class="divider fg-gray"></li>
-                    <div id="restoreBackupMenu">
-                    </div>
-                  </ul>
-                </div>
-
+                <!-- after-bench 5: one click = a dialog: the backup file, the auto backups -->
+                <button class="ribbon-button" id="restoreBackupBtn" onclick="restoreBackupDialog()">
+                  <span class="icon"><i class="fas fa-upload"></i></span>
+                  <span class="caption" data-i18n-html="ui:settings.restore">Pulihkan<br>Backup</span>
+                </button>
+                <ul class="ribbon-menu-src" id="restoreBackupSrc" style="display: none;">
+                  <li class="btn-file"><a href="#"><input class="btn-file" id="grblBackupFile" type="file" accept=".txt, .settings, .grbl" /><i class="fas fa-folder-open"></i> <span data-i18n="ui:settings.restoreFile">Pulihkan dari file backup</span></a></li>
+                  <div id="restoreBackupMenu"></div>
+                </ul>
                 <span class="title" data-i18n="ui:settings.group">Pengaturan Grbl</span>
               </div>
               <div class="group">
@@ -323,43 +309,17 @@
               </div>
 
               <div class="group">
-                <div>
-                  <!-- Still used with browser based Open - don't delete -->
-                  <button id="openGcodeBtn" class="ribbon-button dropdown-toggle" title="Buka file GCODE" data-i18n-title="ui:file.openTip">
-                    <span class="icon">
-                      <span class="far fa-folder-open fg-amber"></span>
-                    </span>
-                    <span class="caption" data-i18n-html="ui:file.open">Buka<br>G-CODE</span>
-                  </button>
-                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
-                    <li class="btn-file"><a href="#"><input class="btn-file" id="file" type="file" accept=".gcode, .gc, .tap, .nc, .cnc" /><i class="far fa-folder-open fa-fw"></i> <span data-i18n-html="ui:file.openFromFile_html"><b>Buka GCODE</b> dari file (*.gcode, *.gc, *.tap, *.nc,</span> *.cnc)</a>
-                    </li>
-                    <li class="divider fg-gray"></li>
-
-                    <li class="" onclick="socket.emit('lightburn', true);"><a href="#"><img width="16" src="affiliates/lightburn/lightburn.png"> Lightburn</a></li>
-                    <li class="" onclick="socket.emit('vectric', true);"><a href="#"><img width="16" src="affiliates/vectric/vectric.svg"> Vectric</a></li>
-
-                  </ul>
-                </div>
-
-                <div>
-                  <!-- Used in Electron only -->
-                  <button id="openGcodeBtnElectron19" class="ribbon-button dropdown-toggle" title="Buka file GCODE" data-i18n-title="ui:file.openTip">
-                    <span class="icon">
-                      <span class="far fa-folder-open fg-amber"></span>
-                    </span>
-                    <span class="caption" data-i18n-html="ui:file.open">Buka<br>G-CODE</span>
-                  </button>
-                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
-                    <li class="btn-file" onclick="socket.emit('openFile')"><a href="#"><i class="far fa-folder-open fa-fw"></i> <span data-i18n-html="ui:file.openFromFileFull_html"><b>Buka GCODE</b> dari file (*.gcode, *.gc, *.tap, *.nc, *.cnc)</span></a> </li>
-                    <li class="divider fg-gray"></li>
-
-                    <li class="" onclick="socket.emit('lightburn', true);"><a href="#"><img width="16" src="affiliates/lightburn/lightburn.png"> Lightburn</a></li>
-                    <li class="" onclick="socket.emit('vectric', true);"><a href="#"><img width="16" src="affiliates/vectric/vectric.svg"> Vectric</a></li>
-
-                  </ul>
-                </div>
-
+                <!-- after-bench 5: one click = the open dialog, the recent files in it
+                     (ribbon-actions.js openGcodeDialog); main.js shows one of the two -->
+                <button class="ribbon-button" id="openGcodeBtn" onclick="openGcodeDialog()" title="Buka file GCODE" data-i18n-title="ui:file.openTip">
+                  <span class="icon"><span class="far fa-folder-open fg-amber"></span></span>
+                  <span class="caption" data-i18n-html="ui:file.open">Buka<br>G-CODE</span>
+                </button>
+                <button class="ribbon-button" id="openGcodeBtnElectron19" onclick="openGcodeDialog()" title="Buka file GCODE" data-i18n-title="ui:file.openTip">
+                  <span class="icon"><span class="far fa-folder-open fg-amber"></span></span>
+                  <span class="caption" data-i18n-html="ui:file.open">Buka<br>G-CODE</span>
+                </button>
+                <input class="btn-file" id="file" type="file" accept=".gcode, .gc, .tap, .nc, .cnc" style="display: none;" />
                 <span class="title" data-i18n="ui:file.group">File</span>
               </div>
 
@@ -377,13 +337,13 @@
                 </button>
 
                 <div>
-                  <button id="runToolsBtn" class="ribbon-button dropdown-toggle" title="Jalankan job dengan ganti tool" data-i18n-title="ui:job.runToolsTip">
+                  <button id="runToolsBtn" class="ribbon-button" onclick="runToolsDialog()" title="Jalankan job dengan ganti tool" data-i18n-title="ui:job.runToolsTip">
                     <span class="icon">
                       <i class="fas fa-play"></i>
                     </span>
                     <span class="caption" data-i18n-html="ui:job.run">Jalankan<br>Job</span>
                   </button>
-                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100" id="toolChangesMenu">
+                  <ul class="ribbon-menu-src" id="toolChangesMenu" style="display: none;">
                   </ul>
                 </div>
 
@@ -413,70 +373,28 @@
                   <span class="caption" data-i18n-html="ui:job.fromLine">Mulai dari<br>Baris</span>
                 </button>
 
-                <div>
-                  <button id="toolBtn" class="ribbon-button dropdown-toggle">
-                    <span class="icon">
-                      <span class="fa-layers fa-fw">
-                        <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
-                        <i class="fas fa-screwdriver" data-fa-transform="rotate-135 down-3"></i>
-                        <i class="fas fa-check fg-green" data-fa-transform="down-3"></i>
-                      </span>
+                <!-- after-bench 5: Tool Nyala = M3 at the S field's value (the last one, in the
+                     overrides box with Coolant / Kabut); Tool Mati = M5 + M9 -->
+                <button id="toolBtn" class="ribbon-button" onclick="toolOn()" title="Tool nyala: M3 dengan S terakhir (kolom S di kanan)" data-i18n-title="ui:ribbonX.toolOnTip">
+                  <span class="icon">
+                    <span class="fa-layers fa-fw">
+                      <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
+                      <i class="fas fa-screwdriver" data-fa-transform="rotate-135 down-3"></i>
+                      <i class="fas fa-check fg-green" data-fa-transform="down-3"></i>
                     </span>
-                    <span class="caption" data-i18n-html="ui:tool.on">Tool<br>Nyala</span>
-                  </button>
-                  <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0))"><a class="grblmode" href="#"><span data-i18n-html="ui:tool.router">Router nyala (M3 S</span><span class="ToolOnS100">1000</span>)</a></li>
-                    <li>
-                      <a href="#" class="dropdown-toggle" data-i18n="ui:tool.spindleVar">Spindle kecepatan variabel nyala (M3 Sxxx)</a>
-                      <ul class="ribbon-dropdown" data-role="dropdown">
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.05).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="5">Spindle nyala 5% RPM</span> (M3 S<span class="ToolOnS5">50</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.1).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="10">Spindle nyala 10% RPM</span> (M3 S<span class="ToolOnS10">100</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.25).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="25">Spindle nyala 25% RPM</span> (M3 S<span class="ToolOnS25">250</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.5).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="50">Spindle nyala 50% RPM</span> (M3 S<span class="ToolOnS50">500</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.75).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="75">Spindle nyala 75% RPM</span> (M3 S<span class="ToolOnS75">750</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.spindlePct" data-i18n-vars="100">Spindle nyala 100% RPM</span> (M3 S<span class="ToolOnS100">1000</span>)</a></li>
-                      </ul>
-                    </li>
-                    <li>
-                      <a href="#" class="dropdown-toggle" data-i18n="ui:tool.laserVar">Laser nyala (M3 Sxxx)</a>
-                      <ul class="ribbon-dropdown" data-role="dropdown">
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.01).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="1">Laser nyala daya 1%</span> (M3 S<span class="ToolOnS1">10</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.05).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="5">Laser nyala daya 5%</span> (M3 S<span class="ToolOnS5">50</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.1).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="10">Laser nyala daya 10%</span> (M3 S<span class="ToolOnS10">100</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.25).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="25">Laser nyala daya 25%</span> (M3 S<span class="ToolOnS25">250</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.5).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="50">Laser nyala daya 50%</span> (M3 S<span class="ToolOnS50">500</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 0.75).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="75">Laser nyala daya 75%</span> (M3 S<span class="ToolOnS75">750</span>)</a></li>
-                        <li onclick="sendGcode('M3 S'+(parseInt(grblParams.$30) * 1).toFixed(0)+'\n G1F1000')"><a href="#"><span data-i18n="ui:tool.laserPct" data-i18n-vars="100">Laser nyala daya 100%</span> (M3 S<span class="ToolOnS100">1000</span>)</a></li>
-                      </ul>
-                    </li>
-                    <!-- <li class="divider"></li> -->
-                    <li onclick="sendGcode('M3 S'+parseInt(grblParams.$30).toFixed(0))"><a class="grblmode" href="#"><span data-i18n-html="ui:tool.plasma">Plasma nyala (M3 S</span><span class="ToolOnS100">1000</span>)</a></li>
-                    <li class="divider fg-gray"></li>
-                    <li id="menuMisting" style="display: none;" onclick="sendGcode('M7')"><a class="grblmode" href="#" data-i18n="ui:tool.mist">Kabut (mist) nyala (M7)</a></li>
-                    <li onclick="sendGcode('M8')"><a class="grblmode" href="#" data-i18n="ui:tool.coolantOn">Coolant nyala (M8)</a></li>
-                    <!-- <li><a class="grblmode" href="#" onclick="sendGcode('M9 S1000')">Coolant Off (M9)</a></li> -->
-
-                  </ul>
-                </div>
-
-                <div>
-                  <button id="toolBtn2" class="ribbon-button dropdown-toggle">
-                    <span class="icon">
-                      <span class="fa-layers fa-fw">
-                        <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
-                        <i class="fas fa-screwdriver" data-fa-transform="rotate-135 down-3"></i>
-                        <i class="fas fa-times fg-red" data-fa-transform="down-3"></i>
-                      </span>
+                  </span>
+                  <span class="caption" data-i18n-html="ui:tool.on">Tool<br>Nyala</span>
+                </button>
+                <button id="toolBtn2" class="ribbon-button" onclick="toolOff()" title="Tool mati: M5 (spindle / laser) dan M9 (coolant)" data-i18n-title="ui:ribbonX.toolOffTip">
+                  <span class="icon">
+                    <span class="fa-layers fa-fw">
+                      <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
+                      <i class="fas fa-screwdriver" data-fa-transform="rotate-135 down-3"></i>
+                      <i class="fas fa-times fg-red" data-fa-transform="down-3"></i>
                     </span>
-                    <span class="caption" data-i18n-html="ui:tool.off">Tool<br>Mati</span>
-                  </button>
-                  <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li onclick="sendGcode('M5')"><a class="grblmode" href="#" data-i18n="ui:tool.allOff">Router / Spindle / Laser / Plasma mati (M5)</a></li>
-                    <li class="divider fg-gray"></li>
-                    <li onclick="sendGcode('M9')"><a class="grblmode" href="#" data-i18n="ui:tool.coolantOff">Coolant mati (M9)</a></li>
-
-                  </ul>
-                </div>
+                  </span>
+                  <span class="caption" data-i18n-html="ui:tool.off">Tool<br>Mati</span>
+                </button>
 
                 <button id="grblProbeMenu" class="ribbon-button" onclick="probePanelOpen();" disabled>
                   <span class="icon">
@@ -488,20 +406,13 @@
                 </button>
 
 
-                <!-- C10: the icon runs Check Size; the caption opens its options (app/js/check-size.js) -->
-                <div class="ribbon-split-button" id="chkSizeGroup">
-                  <button id="chkSize" class="ribbon-main" title="Cek Ukuran: Z naik ke tinggi aman, keliling batas job, kembali ke posisi awal" data-i18n-title="ui:checkSize.tip">
-                    <span class="icon">
-                      <i class="far fa-square"></i>
-                    </span>
+                <!-- C10 / after-bench 5: one click runs Check Size (jog.js); its safe height is a
+                     setting in Troubleshooting > Pengaturan -->
+                <div id="chkSizeGroup">
+                  <button id="chkSize" class="ribbon-button" title="Cek Ukuran: Z naik ke tinggi aman, keliling batas job, kembali ke posisi awal" data-i18n-title="ui:checkSize.tip">
+                    <span class="icon"><i class="far fa-square"></i></span>
+                    <span class="caption" data-i18n-html="ui:checkSize.caption">Cek<br>Ukuran</span>
                   </button>
-                  <span class="ribbon-split dropdown-toggle" onclick="showCheckSizeSafeZMode()" data-i18n-html="ui:checkSize.caption">Cek<br>Ukuran</span>
-                  <ul class="ribbon-dropdown chk-size-menu" data-role="dropdown" data-duration="100">
-                    <li onclick="if (!$('#chkSize').attr('disabled')) runCheckSize()"><a href="#"><span class="fas fa-play icon fg-green"></span><span data-i18n="ui:checkSize.run">Jalankan Cek Ukuran</span></a></li>
-                    <li class="divider fg-gray"></li>
-                    <li id="chkSizeSafeWork" onclick="setCheckSizeSafeZMode('work')"><a href="#"><span class="fas fa-check chk-mark icon"></span><span data-i18n="ui:checkSize.safeWork">Tinggi aman: Z kerja 5 mm (default)</span></a></li>
-                    <li id="chkSizeSafeG53" onclick="if (!$(this).hasClass('disabled')) setCheckSizeSafeZMode('g53')"><a href="#"><span class="fas fa-check chk-mark icon"></span><span data-i18n="ui:checkSize.safeG53">Tinggi aman: Z mesin maksimum (G53, perlu homing)</span></a></li>
-                  </ul>
                 </div>
 
                 <button id="homeBtn" class="ribbon-button">
@@ -562,37 +473,13 @@
               </div>
 
               <div class="group">
-
-                <div>
-                  <button id="" class="ribbon-button dropdown-toggle">
-                    <span class="icon">
-                      <span class="fa-layers fa-fw">
-                        <i class="fas fa-hat-wizard"></i>
-                      </span>
-                    </span>
-                    <span class="caption" data-i18n-html="ui:wizards.caption">Wizard<br>& Alat</span>
-                  </button>
-                  <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
-                    <li onclick="probePanelOpen();"><a href="#"><i class="fas fa-podcast fa-rotate-180 fa-fw"></i> <span data-i18n="ui:wizards.probe">Probe (panel di bawah jog)</span></a></li>
-                    <li onclick="populateSurfaceToolForm();"><a href="#"><i class="fas fa-exchange-alt"></i> <span data-i18n="ui:wizards.surfacing">Wizard Surfacing / Perataan</span></a></li>
-                    <li onclick="jogWidget();"><a href="#"><i class="fas fa-mobile-alt"></i> <span data-i18n="ui:wizards.mobileJog">Widget Jog di HP</span></a></li>
-                    <li class="divider fg-gray"></li>
-                    <li class="disabled grblCalibrationMenu" onclick="xstepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-h fa-fw"></i> <span data-i18n="ui:wizards.calX">Kalibrasi Steps/mm Sumbu X</span></a></li>
-                    <li class="disabled grblCalibrationMenu" onclick="ystepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-v fa-fw"></i> <span data-i18n="ui:wizards.calY">Kalibrasi Steps/mm Sumbu Y</span></a></li>
-                    <li class="disabled grblCalibrationMenu" onclick="zstepscalibrate();"><a href="#"><i class="fas fas fa-sort-amount-down-alt fa-fw"></i> <span data-i18n="ui:wizards.calZ">Kalibrasi Steps/mm Sumbu Z</span></a></li>
-                    <li class="disabled grblCalibrationMenu servo-active" onclick="servocalibrate();"><a href="#"><i class="fas fa-pen fa-fw"></i> <span data-i18n="ui:wizards.calServo">Kalibrasi Servo Pena Naik/Turun</span></a></li>
-                    <li class="divider fg-gray"></li>
-                    <li onclick="keyboardShortcutsEditor();"><a href="#"><i class="far fa-edit fa-fw"></i> <span data-i18n="ui:wizards.keyboard">Atur Shortcut Keyboard</span></a></li>
-                    <li id="tlsConfirmItem" onclick="tlsConfirmToggle()"><a href="#"><span class="fas fa-check chk-mark icon"></span><span data-i18n="ui:wizards.tlsConfirm">Tanya dulu sebelum TLS (simpan posisi toolsetter)</span></a></li>
-                    <li class="divider fg-gray"></li>
-                    <li onclick="socket.emit('openFlasher', true);" title="Membuka flash.urbancreator.id di browser" data-i18n-title="ui:wizards.flashTip"><a href="#"><i class="fas fa-microchip fa-fw"></i> <span data-i18n="ui:wizards.flash">Flash Firmware UC-100 (flash.urbancreator.id)</span> <i class="fas fa-external-link-alt fa-fw"></i></a></li>
-                    <li class="divider fg-gray"></li>
-                    <li onclick="showJobLog();"><a href="#"><i class="fas fa-history fa-fw"></i> <span data-i18n="ui:wizards.jobLog">Log Job</span></a></li>
-                    <li class="divider fg-gray"></li>
-                    <li onclick="recoverCrashedJob();"><a href="#"><i class="fas fa-fw fa-forward"></i> <span data-i18n="ui:wizards.fromLine">Mulai dari Baris... (juga setelah stop atau crash) </span></a></li>
-                  </ul>
-                </div>
-
+                <!-- after-bench 5: the wizard used most, one click; the rest of the old
+                     "Wizard & Alat" menu is in Troubleshooting (Alat, Kalibrasi, Pengaturan,
+                     Dukungan); Probe and Mulai dari Baris have their own buttons -->
+                <button class="ribbon-button" id="surfacingBtn" onclick="populateSurfaceToolForm();" title="Wizard Surfacing / Perataan" data-i18n-title="ui:wizards.surfacing">
+                  <span class="icon"><span class="fas fa-th-large"></span></span>
+                  <span class="caption" data-i18n-html="ui:ribbonX.surfacing">Surfacing</span>
+                </button>
                 <span class="title" data-i18n="ui:wizards.group">Wizard</span>
               </div>
 
@@ -639,16 +526,13 @@
 
             <div class="section" id="section-troubleshooting">
               <div class="group">
-                <div>
-                  <button id="diagbtn" class="ribbon-button dropdown-toggle">
-                    <span class="icon">
-                      <span class="fa-layers fa-fw">
-                        <i class="fas fa-stethoscope"></i>
-                      </span>
-                    </span>
-                    <span class="caption" data-i18n-html="ui:diag.caption">Diagnostik<br>Aplikasi</span>
-                  </button>
-                  <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
+                <!-- after-bench 5: no dropdowns - Diagnostik opens its list in a dialog, the
+                     languages are two buttons, two app settings as ON/OFF buttons -->
+                <button class="ribbon-button" id="diagbtn" onclick="diagnosticsDialog()">
+                  <span class="icon"><i class="fas fa-stethoscope"></i></span>
+                  <span class="caption" data-i18n-html="ui:diag.caption">Diagnostik<br>Aplikasi</span>
+                </button>
+                <ul class="ribbon-menu-src" id="diagMenu" style="display: none;">
                     <li onclick="disable3Dviewer = !disable3Dviewer; saveDiagnostics(); location.reload();" id="disable3DviewerTick"><a href="#"><i class="mif-3d-rotation fa-fw"></i> <span data-i18n="ui:diag.no3d">Matikan 3D Viewer (untuk komputer lambat)</span></a></li>
                     <li onclick="socket.emit('gpuinfo')"><a href="#"><i class="fa fa-microchip fa-fw"></i> <span data-i18n="ui:diag.gpu">Tampilkan info GPU</span></a></li>
                     <li class="divider"></li>
@@ -659,21 +543,26 @@
                     <li class="divider"></li>
                     <li onclick="disableSerialLog =! disableSerialLog; saveDiagnostics(); location.reload();" id="disableSerialLogTick"><a href="#"><i class="fas fa-fw fa-terminal"></i> <span data-i18n="ui:diag.noSerialLog">Matikan Serial Log</span></a></li>
                     <li onclick="disableDROupdates = !disableDROupdates; saveDiagnostics(); location.reload();" id="disableDROupdatesTick"><a href="#"><i class="fas fa-fw fa-list-ol"></i> <span data-i18n="ui:diag.noDro">Matikan update DRO/status</span></a></li>
-                    <li class="divider"></li>
-                </div>
+                    </ul>
                 <!-- C9: UI language (js/i18n.js) - the same in both languages, so it can always be found -->
-                <div>
-                  <button id="langBtn" class="ribbon-button dropdown-toggle" title="Bahasa / Language" onclick="showI18nLang()">
-                    <span class="icon">
-                      <i class="fas fa-language"></i>
-                    </span>
-                    <span class="caption">Bahasa<br>Language</span>
-                  </button>
-                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100">
-                    <li class="i18n-lang-item" data-lang="id" onclick="i18nSetLang('id')"><a href="#"><span class="fas fa-check chk-mark icon"></span>Bahasa Indonesia</a></li>
-                    <li class="i18n-lang-item" data-lang="en" onclick="i18nSetLang('en')"><a href="#"><span class="fas fa-check chk-mark icon"></span>English</a></li>
-                  </ul>
-                </div>
+                <button class="ribbon-button i18n-lang-item" data-lang="id" onclick="i18nSetLang('id')" title="Bahasa Indonesia">
+                  <span class="icon"><span class="lang-code">ID</span></span>
+                  <span class="caption">Bahasa<br>Indonesia</span>
+                </button>
+                <button class="ribbon-button i18n-lang-item" data-lang="en" onclick="i18nSetLang('en')" title="English">
+                  <span class="icon"><span class="lang-code">EN</span></span>
+                  <span class="caption">English<br>&nbsp;</span>
+                </button>
+                <button class="ribbon-button machine-toggle" id="tlsConfirmItem" onclick="tlsConfirmToggle()" title="Tanya dulu sebelum TLS (simpan posisi toolsetter)" data-i18n-title="ui:wizards.tlsConfirm">
+                  <span class="icon"><span class="fas fa-bullseye machine-icon"></span></span>
+                  <span class="caption" data-i18n-html="ui:ribbonX.tlsAsk">Tanya<br>dulu TLS</span>
+                  <span class="machine-state" id="tlsConfirmState">ON</span>
+                </button>
+                <button class="ribbon-button machine-toggle" id="chkSizeSafeBtn" onclick="toggleCheckSizeSafeZMode()" title="Tinggi aman Cek Ukuran: Z kerja 5 mm, atau atas Z mesin (G53, perlu Homing)" data-i18n-title="ui:ribbonX.chkSafeTip">
+                  <span class="icon"><span class="far fa-square machine-icon"></span></span>
+                  <span class="caption" data-i18n-html="ui:ribbonX.chkSafe">Cek Ukuran<br>Z aman</span>
+                  <span class="machine-state" id="chkSizeSafeState">Z5</span>
+                </button>
                 <span class="title" data-i18n="ui:diag.group">Pengaturan</span>
               </div>
 
@@ -700,7 +589,48 @@
                   </span>
                   <span class="caption" data-i18n-html="ui:support.export">Ekspor Log<br>&amp; Info (.zip)</span>
                 </button>
+                <button class="ribbon-button" id="flashBtn" onclick="socket.emit('openFlasher', true);" title="Membuka flash.urbancreator.id di browser" data-i18n-title="ui:wizards.flashTip">
+                  <span class="icon"><i class="fas fa-microchip"></i></span>
+                  <span class="caption" data-i18n-html="ui:ribbonX.flash">Flash<br>UC-100</span>
+                </button>
                 <span class="title" data-i18n="ui:support.group">Dukungan</span>
+              </div>
+
+              <!-- after-bench 5: from the old "Wizard & Alat" menu -->
+              <div class="group">
+                <button class="ribbon-button" id="jogPhoneBtn" onclick="jogWidget();" title="Widget Jog di HP" data-i18n-title="ui:wizards.mobileJog">
+                  <span class="icon"><i class="fas fa-mobile-alt"></i></span>
+                  <span class="caption" data-i18n-html="ui:ribbonX.jogPhone">Jog<br>HP</span>
+                </button>
+                <button class="ribbon-button" id="shortcutBtn" onclick="keyboardShortcutsEditor();" title="Atur Shortcut Keyboard" data-i18n-title="ui:wizards.keyboard">
+                  <span class="icon"><i class="far fa-keyboard"></i></span>
+                  <span class="caption" data-i18n-html="ui:ribbonX.shortcut">Shortcut<br>Keyboard</span>
+                </button>
+                <button class="ribbon-button" id="jobLogBtn" onclick="showJobLog();" title="Log Job" data-i18n-title="ui:wizards.jobLog">
+                  <span class="icon"><i class="fas fa-history"></i></span>
+                  <span class="caption" data-i18n-html="ui:ribbonX.jobLog">Log<br>Job</span>
+                </button>
+                <span class="title" data-i18n="ui:ribbonX.tools">Alat</span>
+              </div>
+
+              <div class="group">
+                <button class="ribbon-button grblCalibrationMenu disabled" id="calXBtn" onclick="xstepscalibrate();" title="Kalibrasi Steps/mm Sumbu X" data-i18n-title="ui:wizards.calX">
+                  <span class="icon"><i class="fas fa-arrows-alt-h"></i></span>
+                  <span class="caption">X</span>
+                </button>
+                <button class="ribbon-button grblCalibrationMenu disabled" id="calYBtn" onclick="ystepscalibrate();" title="Kalibrasi Steps/mm Sumbu Y" data-i18n-title="ui:wizards.calY">
+                  <span class="icon"><i class="fas fa-arrows-alt-v"></i></span>
+                  <span class="caption">Y</span>
+                </button>
+                <button class="ribbon-button grblCalibrationMenu disabled" id="calZBtn" onclick="zstepscalibrate();" title="Kalibrasi Steps/mm Sumbu Z" data-i18n-title="ui:wizards.calZ">
+                  <span class="icon"><i class="fas fa-sort-amount-down-alt"></i></span>
+                  <span class="caption">Z</span>
+                </button>
+                <button class="ribbon-button grblCalibrationMenu disabled servo-active" id="calServoBtn" onclick="servocalibrate();" title="Kalibrasi Servo Pena Naik/Turun" data-i18n-title="ui:wizards.calServo">
+                  <span class="icon"><i class="fas fa-pen"></i></span>
+                  <span class="caption" data-i18n-html="ui:ribbonX.servo">Servo</span>
+                </button>
+                <span class="title" data-i18n="ui:ribbonX.calib">Kalibrasi</span>
               </div>
 
               <div class="group" style="width: 100px;">
@@ -1323,6 +1253,13 @@
                       <button class="button light mini" onclick="spindleOverride(100);">reset</button>
                       <span class="tally text-small bg-openbuilds fg-white" id="realSpeed"></span>
                     </div>
+                    <!-- after-bench 5: what Tool Nyala uses (the last S), Coolant (M8), Kabut (M7) -->
+                    <div class="c5ovr c5tool" id="toolSRow">
+                      <div class="slider-value" data-i18n="ui:ribbonX.toolS">Tool S</div>
+                      <input type="text" inputmode="decimal" id="toolOnS" class="c5tool-s" title="S untuk Tool Nyala (kosong: $30, mode laser 1 %)" data-i18n-title="ui:ribbonX.toolSTip">
+                      <button class="button light mini" id="coolantOnBtn" onclick="sendGcode('M8')" data-i18n="ui:ribbonX.coolant">Coolant</button>
+                      <button class="button light mini" id="menuMisting" style="display: none;" onclick="sendGcode('M7')" data-i18n="ui:ribbonX.mist">Kabut</button>
+                    </div>
                   </div>
                   <!-- after-bench 4: no tabs - the overrides and the Probe panel; Mode / Mesin / Ganti Tool are in the ribbon -->
                   <div id="probePanel" class="probe-panel">
@@ -1833,6 +1770,7 @@
 
   <script type="text/javascript" src="js/main.js"></script>
   <script type="text/javascript" src="js/updates.js"></script>
+  <script type="text/javascript" src="js/ribbon-actions.js"></script> <!-- after-bench 5: no dropdowns -->
   <script type="text/javascript" src="js/ribbon-guard.js"></script> <!-- bench 2.1.0 B9: no click on a ribbon button that just moved -->
   <script type="text/javascript" src="js/ui.js"></script>
 

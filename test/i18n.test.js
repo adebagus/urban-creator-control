@@ -213,8 +213,9 @@ test('wiring: i18n.js loads before the wizards; the language menu offers both la
   assert.equal(scripts.findIndex((s) => s.startsWith('js/')), scripts.indexOf('js/i18n.js'), 'i18n.js is the first app script');
   assert.ok(scripts.indexOf('js/i18n.js') < scripts.indexOf('wizards/calibration/calibrate-axis.js'));
   assert.ok(scripts.indexOf('js/i18n.js') < scripts.indexOf('js/probe-panel.js'));
-  assert.match(html, /<li class="i18n-lang-item" data-lang="id" onclick="i18nSetLang\('id'\)">/);
-  assert.match(html, /<li class="i18n-lang-item" data-lang="en" onclick="i18nSetLang\('en'\)">/);
+  // after-bench 5: two buttons, no dropdown
+  assert.match(html, /<button class="ribbon-button i18n-lang-item" data-lang="id" onclick="i18nSetLang\('id'\)"/);
+  assert.match(html, /<button class="ribbon-button i18n-lang-item" data-lang="en" onclick="i18nSetLang\('en'\)"/);
 });
 
 test('phone jog page: no English UI text left (brand and glossary terms only)', () => {

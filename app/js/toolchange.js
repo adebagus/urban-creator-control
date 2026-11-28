@@ -52,9 +52,9 @@ function populateToolChanges(gcode) {
     $('#toolChangesMenu').empty();
     var dropdownTemplate = ``;
     if (toolchanges[0].lineNum > 0) {
-      dropdownTemplate += `<li onclick="runGcodeAllTools()"><a href="#" onclick=""><i class="fas fa-play"></i> Run Complete Job</a></li>`
+      dropdownTemplate += `<li onclick="runGcodeAllTools()"><a href="#" onclick=""><i class="fas fa-play"></i> ` + t('ui:ribbonX.runAll') + `</a></li>`
       dropdownTemplate += `<li class="divider"></li>`
-      dropdownTemplate += `<li onclick="runGcodeSection(` + 0 + `,` + toolchanges[0].lineNum + `)"><a href="#" onclick=""><i class="fas fa-play"></i> Run Header (lines 1-` + toolchanges[0].lineNum + `)</a></li>`
+      dropdownTemplate += `<li onclick="runGcodeSection(` + 0 + `,` + toolchanges[0].lineNum + `)"><a href="#" onclick=""><i class="fas fa-play"></i> ` + t('ui:ribbonX.runHeader', { n: toolchanges[0].lineNum }) + `</a></li>`
 
     }
     for (i = 0; i < toolchanges.length; i++) {
@@ -63,16 +63,16 @@ function populateToolChanges(gcode) {
         endline = toolchanges[i + 1].lineNum
       }
       dropdownTemplate += `<li onclick="runGcodeSection(` + toolchanges[i].lineNum + `,` + endline + `)">`
-      dropdownTemplate += `<a href="#" onclick=""><i class="fas fa-play"></i> Run Tool `
+      dropdownTemplate += `<a href="#" onclick=""><i class="fas fa-play"></i> ` + t('ui:ribbonX.runTool') + ` `
       if (toolchanges[i].toolNum) {
         dropdownTemplate += toolchanges[i].toolNum + ` `
       }
-      dropdownTemplate += ` from line ` + (toolchanges[i].lineNum + 1) + ` `
+      dropdownTemplate += ` ` + t('ui:ribbonX.fromLine', { n: toolchanges[i].lineNum + 1 }) + ` `
       if (toolchanges[i].toolComment) {
-        dropdownTemplate += `/ Tool Details: ` + toolchanges[i].toolComment + ` `
+        dropdownTemplate += `/ ` + t('ui:ribbonX.toolDetails') + `: ` + toolchanges[i].toolComment + ` `
       }
       if (toolchanges[i].sectionComment) {
-        dropdownTemplate += `/ Section ` + toolchanges[i].sectionComment + ` `
+        dropdownTemplate += `/ ` + t('ui:ribbonX.section') + ` ` + toolchanges[i].sectionComment + ` `
       }
       dropdownTemplate += `</a></li>`
     }

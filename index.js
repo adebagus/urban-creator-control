@@ -791,6 +791,32 @@ const supportBundle = require('./supportBundle'); // D3
 // Bench 2.1.0 B7: where the last support zip was written - the only file
 // "Buka folder" (showSupportBundle) ever shows; the page sends no path.
 var lastSupportBundlePath = '';
+
+// After-bench 5: the recent G-code files for the "Buka G-CODE" dialog -
+// newest first, no duplicates, at most RECENT_FILES_MAX, in
+// userData/recent-files.json. The page only ever sends an index into this list.
+var RECENT_FILES_MAX = 8;
+
+function recentFilesPath() {
+  return path.join(getUserDataDir(), 'recent-files.json');
+}
+
+function loadRecentFiles() {
+  try {
+    var a = JSON.parse(fs.readFileSync(recentFilesPath(), 'utf8'));
+    return Array.isArray(a) ? a.filter(function(p) { return typeof p === 'string' && p.length > 0; }) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function rememberRecentFile(p) {
+  var list = loadRecentFiles().filter(function(x) { return x !== p; });
+  list.unshift(p);
+  try {
+    fs.writeFileSync(recentFilesPath(), JSON.stringify(list.slice(0, RECENT_FILES_MAX)));
+  } catch (e) {}
+}
 const serverText = require('./serverText'); // C9: log messages in the app language
 
 const jobRecovery = require('./jobRecovery').createJobRecovery({
@@ -1074,6 +1100,21 @@ io.on("connection", function(socket) {
   socket.on("scannetwork", function(data) {
     scanForTelnetDevices(data)
   })
+
+  // after-bench 5: the recent files for the open dialog (name, folder, still there?)
+  socket.on("getRecentFiles", function(ack) {
+    if (typeof ack !== 'function') return;
+    ack(loadRecentFiles().map(function(p) {
+      return { name: path.basename(p), dir: path.dirname(p), exists: fs.existsSync(p) };
+    }));
+  });
+
+  // only an index into the server's own list - never a path from the page
+  socket.on("openRecentFile", function(i) {
+    var list = loadRecentFiles();
+    var p = list[parseInt(i, 10)];
+    if (typeof p === 'string' && fs.existsSync(p)) readFile(p);
+  });
 
   socket.on("openFile", function(data) {
     dialog.showOpenDialog(jogWindow, {
@@ -2508,6 +2549,7 @@ function readFile(filePath) {
               gcode: data,
               filename: filename
             }
+            rememberRecentFile(filePath); // after-bench 5: "File terakhir" in the open dialog
             io.sockets.emit('gcodeupload', payload);
             uploadedgcode = data;
             return data

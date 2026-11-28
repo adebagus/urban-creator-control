@@ -19,20 +19,14 @@ const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const HTML = read('app/index.html');
 
-function wizardsMenu() {
-  const start = HTML.indexOf('data-i18n-html="ui:wizards.caption"'); // C9: "Wizard & Alat" / "Wizards & Tools"
-  assert.notEqual(start, -1);
-  return HTML.slice(start, HTML.indexOf('</ul>', start));
-}
-
-test('menu: no USB flashdrive prep, no OpenBuilds flashing tool; a flash.urbancreator.id entry instead', () => {
-  const menu = wizardsMenu();
-  assert.ok(!/Prepare USB Flashdrive/i.test(menu));
+test('no USB flashdrive prep, no OpenBuilds flashing tool; a flash.urbancreator.id button instead (after-bench 5: no "Wizard & Alat" menu)', () => {
+  assert.ok(!/Prepare USB Flashdrive/i.test(HTML));
   assert.ok(!/openFlashingTool|populateFlashDrivePrepForm/.test(HTML));
-  assert.match(menu, /<li onclick="socket\.emit\('openFlasher', true\);"[^>]*><a href="#"><i class="fas fa-microchip fa-fw"><\/i> <span data-i18n="ui:wizards\.flash">Flash Firmware UC-100 \(flash\.urbancreator\.id\)/);
-  // the rest of the menu is untouched (C9: its texts by key)
-  for (const key of ['surfacing', 'mobileJog', 'calX', 'keyboard', 'jobLog', 'fromLine']) {
-    assert.ok(menu.includes('data-i18n="ui:wizards.' + key + '"'), key);
+  assert.ok(!HTML.includes('data-i18n-html="ui:wizards.caption"'), 'the menu is gone');
+  assert.match(HTML, /id="flashBtn" onclick="socket\.emit\('openFlasher', true\);" title="Membuka flash\.urbancreator\.id di browser"/);
+  // its other entries are buttons now (the tooltip keeps the full wording)
+  for (const key of ['surfacing', 'mobileJog', 'calX', 'keyboard', 'jobLog']) {
+    assert.ok(HTML.includes('data-i18n-title="ui:wizards.' + key + '"'), key);
   }
 });
 

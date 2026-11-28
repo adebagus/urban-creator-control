@@ -48,7 +48,7 @@ test('C2: sized to the room left - the zoom from the middle column, then the rig
 
 test('C3: one way to probe - ribbon button, Wizard menu and DRO items open the panel; the OpenBuilds wizard is gone', () => {
   assert.match(HTML, /<button id="grblProbeMenu" class="ribbon-button" onclick="probePanelOpen\(\);"/);
-  assert.match(HTML, /<li onclick="probePanelOpen\(\);"><a href="#"><i class="fas fa-podcast fa-rotate-180 fa-fw"><\/i> <span data-i18n="ui:wizards\.probe">/);
+  // after-bench 5: the "Wizard & Alat" menu is gone; the ribbon Probe button is the way in (plus the DRO items)
   for (const tab of ['x', 'y', 'z', 'xyz']) assert.ok(HTML.includes(`onclick="probePanelOpen('${tab}')"`), tab);
   for (const gone of ['openProbeDialog', 'openProbeXDialog', 'openProbeYDialog', 'openProbeZDialog', 'xyzProbeWindow', 'editCustomProbeDialog', 'probev2', 'holefinder', 'probe-z-zero.js', 'needsXYZProbe']) {
     assert.ok(!HTML.replace(/<!--[\s\S]*?-->/g, '').includes(gone), gone);

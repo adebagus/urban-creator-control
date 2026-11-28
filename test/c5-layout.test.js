@@ -70,7 +70,7 @@ test('TLS asks first (stores the toolsetter position - the machine does not move
     t: (k) => k, sendGcode: (g) => sent.push(g),
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } },
     Metro: { dialog: { create: (o) => dialogs.push(o) } },
-    $: (sel) => ({ is: () => checked.v, css() {}, find: () => ({ css() {} }) }),
+    $: (sel) => ({ is: () => checked.v, css() {}, find: () => ({ css() {} }), toggleClass() { return this; }, text() { return this; } }),
   };
   vm.createContext(ctx);
   vm.runInContext(read('app/js/machine-toggles.js'), ctx);
@@ -94,7 +94,9 @@ test('TLS asks first (stores the toolsetter position - the machine does not move
   assert.equal(store.tlsConfirm, 'on');
   ctx.tlsMeasure();
   assert.equal(dialogs.length, 3);
-  assert.match(HTML, /<li id="tlsConfirmItem" onclick="tlsConfirmToggle\(\)"><a href="#"><span class="fas fa-check chk-mark icon"><\/span>/);
+  // after-bench 5: an ON/OFF button in Troubleshooting > Pengaturan (no menu)
+  assert.match(HTML, /<button class="ribbon-button machine-toggle" id="tlsConfirmItem" onclick="tlsConfirmToggle\(\)"/);
+  assert.match(HTML, /<span class="machine-state" id="tlsConfirmState">ON<\/span>/);
   // what the firmware does (GRBL_Mythos CHANGELOG_FIXED19: $TLS = store the current machine position)
   assert.match(JSON.parse(read('app/i18n/ui.id.json')).tls.ask, /mesin tidak bergerak/);
 });

@@ -126,6 +126,7 @@ i18nLoadSync();
 function showI18nLang() {
   $('.i18n-lang-item').each(function() {
     $(this).find('.chk-mark').css('visibility', $(this).attr('data-lang') === i18nLang ? 'visible' : 'hidden');
+    $(this).toggleClass('toggle-btn-on', $(this).attr('data-lang') === i18nLang); // after-bench 5: two buttons
   });
 }
 

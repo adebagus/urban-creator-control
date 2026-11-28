@@ -62,7 +62,7 @@ function populateRestoreMenu() {
     backupItem.innerHTML = `
       <a href="#" onclick="restoreAutoBackup(${index})">
         <i class="fas fa-clock fa-fw"></i>
-        Restore AutoBackup: ${formattedTimestamp} (${backup.note || 'No note'})
+        ${t('ui:ribbonX.restoreAuto', { when: formattedTimestamp, note: backup.note || '-' })}
       </a>
     `;
 

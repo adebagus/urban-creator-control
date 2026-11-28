@@ -422,8 +422,8 @@ test('ribbon label: the button says "Start from Line" (caption, icon, tooltip) a
   assert.match(btn, /title="Mulai dari Baris: mulai job dari baris mana saja - juga untuk melanjutkan setelah stop atau crash" data-i18n-title="ui:job\.fromLineTip"/);
   assert.equal(ui.en.job.fromLineTip, 'Start from Line: start the job from any line - also to continue after a stop or a crash');
   assert.ok(!/Recover<br>Job|Recover a stopped\/crashed|fa-route/.test(btn), 'the old label / tooltip / icon are gone');
-  assert.match(html, /<li onclick="recoverCrashedJob\(\);"><a href="#"><i class="fas fa-fw fa-forward"><\/i> <span data-i18n="ui:wizards\.fromLine">Mulai dari Baris\.\.\. \(juga setelah stop atau crash\) <\/span><\/a><\/li>/);
-  assert.equal(ui.en.wizards.fromLine, 'Start from Line... (also after a stop or crash) ');
+  // after-bench 5: the "Wizard & Alat" menu is gone - this ribbon button is the one way in
+  assert.equal((html.match(/onclick="recoverCrashedJob\(\);"/g) || []).length, 1);
   assert.ok(!/Recover stopped\/crashed job/.test(html));
 });
 
