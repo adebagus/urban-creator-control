@@ -1,7 +1,9 @@
 # Wizard illustrations
 
-Brand-free line drawings for the probe and steps/mm calibration wizards
-(UC CONTROL 2.1.0). They replace OpenBuilds' renders, which showed the
+Brand-free line drawings for the steps/mm calibration wizard (UC CONTROL
+2.1.0). The Probe panel (2.1.0 bench build) draws its own pictures inline -
+`probeIllustrationSvg()` in `app/js/illustrations.js`, arrows following the
+chosen corner / side / hole-boss; the old probe wizard and its pictures are gone. They replace OpenBuilds' renders, which showed the
 OpenBuilds logo on the probe block and OpenBuilds machines.
 
 Every picture is referenced through **one table**: `app/js/illustrations.js`
@@ -17,14 +19,6 @@ Z blue), and symbols only (X Y Z, T, Ø, 1 2, mm) - no words to translate; the w
 
 | Key | File | Must show | Shown at |
 |---|---|---|---|
-| probe-auto | probe/auto.svg | block on the stock corner, bit in the hole, bit diameter unknown (?) | 450 px high |
-| probe-xyz | probe/xyz.svg | Z on the block top, then X and Y inside the hole; T = block thickness, Ø = hole | 450 px high |
-| probe-x | probe/x.svg | bit touching the left (X) face | 450 px high |
-| probe-y | probe/y.svg | bit touching the front (Y) face | 450 px high |
-| probe-z | probe/z.svg | bit coming down onto the block top | 450 px high |
-| probe-endmill | probe/endmill.svg | bit in the hole, both sides touched to measure Ø | 450 px high |
-| probe-xyz-icon | probe/xyztouch.svg | the probe block, small | 32 x 32 |
 | calibrate-x1..3, -y1..3, -z1..3 | calibrate/{x,y,z}{1,2,3}.svg | 1 first mark at the carriage; 2 second mark after the requested move (X/Y 100 mm, Z 50 mm); 3 measure the real distance | 400 x 500 |
 
-Not replaced (no brand on them): probe/../xyzprobe/zplate.png, ztouch.png,
-custom.png and the servo calibration pictures in img/calibrate/servo/.
+Not replaced (no brand on them): the servo calibration pictures in img/calibrate/servo/.

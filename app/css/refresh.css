@@ -185,16 +185,6 @@ body.theme_dark #c5main {
   color: var(--uc-muted);
 }
 
-.probe-z-btn,
-body.theme_dark .probe-z-btn {
-  border: 2px solid var(--uc-accent) !important;
-  border-radius: var(--uc-radius) !important;
-  background-color: #fff7f0 !important;
-}
-
-body.theme_dark .probe-z-btn {
-  background-color: #2b2116 !important;
-}
 
 /* ---- one type scale: labels 12-13 px ---- */
 .drotable button.jogbtn,

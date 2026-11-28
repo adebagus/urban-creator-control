@@ -494,8 +494,6 @@ $(document).ready(function() {
     } else {
       jog('X', '-' + jogdistXYZ, jogRateX);
     }
-    $('#runNewProbeBtn').addClass("disabled")
-    $('#confirmNewProbeBtn').removeClass("disabled")
   });
   $('.xM').on('touchend mouseup', function(ev) {
     ev.preventDefault();
@@ -543,8 +541,6 @@ $(document).ready(function() {
     } else {
       jog('X', jogdistXYZ, jogRateX);
     }
-    $('#runNewProbeBtn').addClass("disabled")
-    $('#confirmNewProbeBtn').removeClass("disabled")
   });
   $('.xP').on('touchend mouseup', function(ev) {
     // console.log("xp up")
@@ -594,8 +590,6 @@ $(document).ready(function() {
     } else {
       jog('Y', '-' + jogdistXYZ, jogRateY);
     }
-    $('#runNewProbeBtn').addClass("disabled")
-    $('#confirmNewProbeBtn').removeClass("disabled")
   });
   $('.yM').on('touchend mouseup', function(ev) {
     ev.preventDefault();
@@ -644,8 +638,6 @@ $(document).ready(function() {
     } else {
       jog('Y', jogdistXYZ, jogRateY);
     }
-    $('#runNewProbeBtn').addClass("disabled")
-    $('#confirmNewProbeBtn').removeClass("disabled")
   });
   $('.yP').on('touchend mouseup', function(ev) {
     ev.preventDefault();
@@ -694,8 +686,6 @@ $(document).ready(function() {
     } else {
       jog('Z', '-' + jogdistXYZ, jogRateZ);
     }
-    $('#runNewProbeBtn').addClass("disabled")
-    $('#confirmNewProbeBtn').removeClass("disabled")
   });
   $('.zM').on('touchend mouseup', function(ev) {
     ev.preventDefault();
@@ -744,8 +734,6 @@ $(document).ready(function() {
     } else {
       jog('Z', jogdistXYZ, jogRateZ);
     }
-    $('#runNewProbeBtn').addClass("disabled")
-    $('#confirmNewProbeBtn').removeClass("disabled")
   });
   $('.zP').on('touchend mouseup', function(ev) {
     ev.preventDefault();
@@ -807,8 +795,6 @@ $(document).ready(function() {
     } else {
       jog('A', '-' + jogdistA, jogRateA);
     }
-    $('#runNewProbeBtn').addClass("disabled")
-    $('#confirmNewProbeBtn').removeClass("disabled")
   });
   $('.aM').on('touchend mouseup', function(ev) {
     ev.preventDefault();
@@ -861,8 +847,6 @@ $(document).ready(function() {
     } else {
       jog('A', jogdistA, jogRateA);
     }
-    $('#runNewProbeBtn').addClass("disabled")
-    $('#confirmNewProbeBtn').removeClass("disabled")
   });
   $('.aP').on('touchend mouseup', function(ev) {
     ev.preventDefault();
@@ -991,8 +975,6 @@ function bindDiagonalJog(selector, xSign, ySign) {
     } else {
       jogXY(xSign * jogdistXYZ, ySign * jogdistXYZ, Math.min(jogRateX, jogRateY));
     }
-    $('#runNewProbeBtn').addClass("disabled")
-    $('#confirmNewProbeBtn').removeClass("disabled")
   });
   $(selector).on('touchend mouseup', function(ev) {
     ev.preventDefault();

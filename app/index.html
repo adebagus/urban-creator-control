@@ -15,7 +15,6 @@
     <link rel="stylesheet" href="css/buttons.css" />
     <link rel="stylesheet" href="css/layout.css" /> <!-- C5: the Machine Control arrangement -->
     <link rel="stylesheet" href="css/refresh.css" /> <!-- C5: visual refresh, CSS only -->
-    <link rel="stylesheet" href="css/probev2.css" />
     <link rel="stylesheet" href="/lib/furcanIconPicker/iconpicker-1.5.0.css" />
     <link type="text/css" rel="stylesheet" media="all" href="css/image-checkbox.css" />
 
@@ -479,7 +478,7 @@
                   </ul>
                 </div>
 
-                <button id="grblProbeMenu" class="ribbon-button" onclick="openProbeDialog();" disabled>
+                <button id="grblProbeMenu" class="ribbon-button" onclick="probePanelOpen();" disabled>
                   <span class="icon">
                     <span class="fa-layers fa-fw">
                       <i class="fas fa-podcast fa-rotate-180"></i>
@@ -527,6 +526,7 @@
                     <span class="caption" data-i18n-html="ui:wizards.caption">Wizard<br>& Alat</span>
                   </button>
                   <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
+                    <li onclick="probePanelOpen();"><a href="#"><i class="fas fa-podcast fa-rotate-180 fa-fw"></i> <span data-i18n="ui:wizards.probe">Probe (panel di bawah jog)</span></a></li>
                     <li onclick="populateSurfaceToolForm();"><a href="#"><i class="fas fa-exchange-alt"></i> <span data-i18n="ui:wizards.surfacing">Wizard Surfacing / Perataan</span></a></li>
                     <li onclick="jogWidget();"><a href="#"><i class="fas fa-mobile-alt"></i> <span data-i18n="ui:wizards.mobileJog">Widget Jog di HP</span></a></li>
                     <li class="divider fg-gray"></li>
@@ -844,8 +844,8 @@
                             <li><a href="#" onclick="droGotoZero('x')"><span class="fas fa-chart-line fg-red icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="X">Ke X0 (koordinat kerja)</span> <span data-i18n="ui:dro.zFirst">- Z naik dulu</span></a></li>
                             <li id="gotoXzeroMpos"><a href="#"><span class="fas fa-home fg-red icon"></span><span data-i18n="ui:dro.gotoHome" data-i18n-vars="X">Ke posisi home X</span> (G53 X<span class="PullOffMPos">0</span>)</a></li>
                             <li class="divider"></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeXDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="X">Wizard Probe Nol X</span></a></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span><span data-i18n="ui:dro.probeXyz">Wizard Probe Nol XYZ</span></a></li>
+                            <li><a href="#" onclick="probePanelOpen('x')"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="X">Probe X (panel)</span></a></li>
+                            <li><a href="#" onclick="probePanelOpen('xyz')"><span class="fas fa-podcast fa-rotate-180 fg-red icon"></span><span data-i18n="ui:dro.probeXyz">Probe XYZ Pojok (panel)</span></a></li>
                           </ul>
                         </div>
                       </td>
@@ -879,8 +879,8 @@
                             <li><a href="#" onclick="droGotoZero('y')"><span class="fas fa-chart-line fg-green icon"></span><span data-i18n="ui:dro.gotoWork" data-i18n-vars="Y">Ke Y0 (koordinat kerja)</span> <span data-i18n="ui:dro.zFirst">- Z naik dulu</span></a></li>
                             <li id="gotoYzeroMpos"><a href="#"><span class="fas fa-home fg-green icon"></span><span data-i18n="ui:dro.gotoHome" data-i18n-vars="Y">Ke posisi home Y</span> (G53 Y<span class="PullOffMPos">0</span>)</a></li>
                             <li class="divider"></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeYDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="Y">Wizard Probe Nol Y</span></a></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span><span data-i18n="ui:dro.probeXyz">Wizard Probe Nol XYZ</span></a></li>
+                            <li><a href="#" onclick="probePanelOpen('y')"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="Y">Probe Y (panel)</span></a></li>
+                            <li><a href="#" onclick="probePanelOpen('xyz')"><span class="fas fa-podcast fa-rotate-180 fg-green icon"></span><span data-i18n="ui:dro.probeXyz">Probe XYZ Pojok (panel)</span></a></li>
                           </ul>
                         </div>
                       </td>
@@ -915,8 +915,8 @@
                             <li id="gotoZzeroMpos"><a href="#"><span class="fas fa-home fg-blue icon"></span><span data-i18n="ui:dro.gotoHome" data-i18n-vars="Z">Ke posisi home Z</span> (G53 Z<span class="PullOffMPos">0</span>)</a></li>
                             <li class="divider"></li>
                             <!-- <li><a href="#" onclick="z0probe()()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
-                            <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="Z">Wizard Probe Nol Z</span></a></li>
-                            <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span><span data-i18n="ui:dro.probeXyz">Wizard Probe Nol XYZ</span></a></li>
+                            <li><a href="#" onclick="probePanelOpen('z')"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span><span data-i18n="ui:dro.probeAxis" data-i18n-vars="Z">Probe Z (panel)</span></a></li>
+                            <li><a href="#" onclick="probePanelOpen('xyz')"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span><span data-i18n="ui:dro.probeXyz">Probe XYZ Pojok (panel)</span></a></li>
                           </ul>
                         </div>
                       </td>
@@ -953,8 +953,8 @@
                             <li id="gotoAzeroMpos"><a href="#" onclick="droGotoHome('a')"><span class="fas fa-chart-line fg-orange icon"></span><span data-i18n="ui:dro.gotoMachineZero" data-i18n-vars="A">Ke A0 mesin</span> (G53 A0)</a></li>
                             <!-- <li class="divider"></li> -->
                             <!-- <li><a href="#" onclick="z0probe()()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
-                            <!-- <li><a href="#" onclick="openProbeZDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
-                            <!-- <li class="needsXYZProbe"><a href="#" onclick="openProbeDialog()"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe XYZ-Zero Wizard</a></li> -->
+                            <!-- <li><a href="#" onclick="probePanelOpen('z')"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe Z-Zero Wizard</a></li> -->
+                            <!-- <li><a href="#" onclick="probePanelOpen('xyz')"><span class="fas fa-podcast fa-rotate-180 fg-blue icon"></span>Probe XYZ-Zero Wizard</a></li> -->
                         </div>
                         </ul>
                       </td>
@@ -1036,7 +1036,7 @@
                     <div class="cell" id="jrocell">
                       <div class="slider-value" id="jroValue">Jog <b>100%</b></div>
                       <button class="button light mini mb-1" onclick="jogOverride(100);">reset</button>
-                      <input id="jro" data-on-stop="jogOverride(arguments[0])" data-on-change-value="typeof sliderValueLabel === 'function' && sliderValueLabel('jro', arguments[0])" data-role="slider" data-accuracy="1" data-vertical="true" data-size="130" data-min="1" data-max="100" data-value="100" data-hint="false"
+                      <input id="jro" data-on-stop="jogOverride(arguments[0])" data-on-change-value="typeof sliderValueLabel === 'function' && sliderValueLabel('jro', arguments[0])" data-role="slider" data-accuracy="1" data-vertical="true" data-size="100" data-min="1" data-max="100" data-value="100" data-hint="false"
                         data-hint-position="bottom" data-hint-mask="Jog: $1%" data-cls-hint="bg-light
                             fg-dark shadow-1" data-cls-complete="bg-openbuilds">
                       <span class="tally text-small bg-openbuilds fg-white" id="realJog"></span>
@@ -1045,7 +1045,7 @@
                     <div class="cell border-left bd-gray" id="frocell">
                       <div class="slider-value" id="froValue">Feed <b>100%</b></div>
                       <button class="button light mini mb-1" onclick="feedOverride(100);">reset</button>
-                      <input id="fro" data-on-stop="feedOverride(arguments[0])" data-on-change-value="typeof sliderValueLabel === 'function' && sliderValueLabel('fro', arguments[0])" data-role="slider" data-accuracy="5" data-vertical="true" data-size="130" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="false"
+                      <input id="fro" data-on-stop="feedOverride(arguments[0])" data-on-change-value="typeof sliderValueLabel === 'function' && sliderValueLabel('fro', arguments[0])" data-role="slider" data-accuracy="5" data-vertical="true" data-size="100" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="false"
                         data-hint-position="bottom" data-hint-mask="Feed: $1%" data-cls-hint="bg-light
                             fg-dark shadow-1" data-cls-complete="bg-openbuilds">
                       <span class="tally text-small bg-openbuilds fg-white" id="realFeed"></span>
@@ -1053,7 +1053,7 @@
                     <div class="cell border-left bd-gray" id="trocell">
                       <div class="slider-value" id="troValue">Tool <b>100%</b></div>
                       <button class="button light mini  mb-1" onclick="spindleOverride(100);">reset</button>
-                      <input id="tro" data-on-stop="spindleOverride(arguments[0])" data-on-change-value="typeof sliderValueLabel === 'function' && sliderValueLabel('tro', arguments[0])" data-role="slider" data-accuracy="5" data-vertical="true" data-size="130" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="false"
+                      <input id="tro" data-on-stop="spindleOverride(arguments[0])" data-on-change-value="typeof sliderValueLabel === 'function' && sliderValueLabel('tro', arguments[0])" data-role="slider" data-accuracy="5" data-vertical="true" data-size="100" data-accuracy="1" data-min="10" data-max="200" data-value="100" data-hint="false"
                         data-hint-position="bottom" data-hint-mask="Tool: $1%" data-cls-hint="bg-light
                             fg-dark shadow-1" data-cls-complete="bg-openbuilds">
                       <span class="tally text-small bg-openbuilds fg-white" id="realSpeed"></span>
@@ -1322,10 +1322,12 @@
                   
                   <!-- C11: input indicators from Pn: (app/js/pin-indicators.js) -->
                   <div id="pinIndicators" class="text-center mt-2 pin-ind-offline"></div>
-                  <!-- C5: one-click Probe Z Zero (app/js/probe-z-zero.js), next to the PROBE chip -->
-                  <div id="probeZCard" class="probe-z-card">
-                    <button class="button light jogbtn probe-z-btn" id="probeZBtn" onclick="probeZZeroStart()" title="Probe Z Zero: G38.2 turun pelan sampai menyentuh plat, Z = tebal plat, lalu naik" data-i18n-title="ui:probeZ.tip"><span class="fas fa-podcast fa-rotate-180 probe-z-icon"></span><span class="probe-z-text"><span class="probe-z-title">Probe Z Zero</span><span class="probe-z-sub" id="probeZSummary" data-i18n="ui:probeZ.notSet">plat belum diatur</span></span></button>
-                    <a href="#" class="probe-z-edit" onclick="probeZZeroSetup(); return false;" data-i18n="ui:probeZ.edit">ubah</a>
+                  <!-- Bench 2.1.0 C2/D: the Probe panel (app/js/probe-panel.js), inline under
+                       the jog pad - not a dialog: the jog stays usable while it is open -->
+                  <div id="probePanel" class="probe-panel">
+                    <div class="probe-tabs" id="probeTabs"><span class="probe-head" title="Probe"><span class="fas fa-podcast fa-rotate-180"></span></span><button type="button" class="probe-tab" data-tab="z" data-i18n="ui:probeP.tabZ">Z</button><button type="button" class="probe-tab" data-tab="xyz" data-i18n="ui:probeP.tabXyz">XYZ Pojok</button><button type="button" class="probe-tab" data-tab="x" data-i18n="ui:probeP.tabX">X Pinggir</button><button type="button" class="probe-tab" data-tab="y" data-i18n="ui:probeP.tabY">Y Pinggir</button><button type="button" class="probe-tab" data-tab="center" data-i18n="ui:probeP.tabCenter">Tengah</button></div>
+                    <div class="probe-body" id="probePanelBody"></div>
+                    <div class="probe-foot" id="probePanelFoot"></div>
                   </div>
                 </div>
               </div>
@@ -1725,261 +1727,6 @@
         </div>
       </div>
 
-      <!-- XYZ Probe -->
-      <div class="dialog dark" id="xyzProbeWindow" data-role="dialog" data-overlay-click-close="false" data-to-top="true" data-width="800">
-        <div class="dialog-title" data-i18n="wizards:probe.title"></div>
-        <div class="dialog-content" style="max-height: calc(100vh - 100px);overflow-y: auto; overflow-x: hidden;">
-          <nav data-role="ribbonmenu">
-            <ul class="tabs-holder">
-              <li onclick="probeautotab();" class="probetabxyz" id="probeautotab"><a href="#" data-i18n="wizards:probe.tab.auto"></a></li>
-              <li onclick="probexyztab();" class="probetabxyz" id="probexyztab"><a href="#" data-i18n="wizards:probe.tab.xyz"></a></li>
-              <li onclick="probextab();" class="probetabxyz" id="probextab"><a href="#" data-i18n="wizards:probe.tab.x"></a></li>
-              <li onclick="probeytab();" class="probetabxyz" id="probeytab"><a href="#" data-i18n="wizards:probe.tab.y"></a></li>
-              <li onclick="probeztab();" class="probetabxyz" id="probeztab"><a href="#" data-i18n="wizards:probe.tab.z"></a></li>
-              <li onclick="probezplatetab();" class="probetabz" id="probezplatetab" style="display: none;"><a href="#" data-i18n="wizards:probe.tab.zplate"></a></li>
-            </ul>
-          </nav>
-
-          <table>
-            <tr>
-
-              <td>
-                <div id="xyzprobeimages">
-                  <img src="" data-illustration="probe-auto" alt="probe-auto" height="450" id="img-probe-auto" class="img-probe" style="display: none;">
-                  <img src="" data-illustration="probe-xyz" alt="probe-xyz" height="450" id="img-probe-xyz" class="img-probe" style="display: none;">
-                  <img src="" data-illustration="probe-x" alt="probe-x" height="450" id="img-probe-x" class="img-probe" style="display: none;">
-                  <img src="" data-illustration="probe-y" alt="probe-y" height="450" id="img-probe-y" class="img-probe" style="display: none;">
-                  <img src="" data-illustration="probe-z" alt="probe-z" height="450" id="img-probe-z" class="img-probe" style="display: none;">
-                  <img src="./img/xyzprobe/zplate.png" alt="probe-zplate" height="450" id="img-probe-zplate" class="img-probe" style="display: none;">
-                  <img src="" data-illustration="probe-endmill" alt="probe-endmill" height="450" id="img-probe-endmill" class="img-probe" style="display: none;">
-                </div>
-                <!-- C9: what the symbols in the drawings mean, in the app language -->
-                <div class="illustration-legend" style="max-width: 300px;" data-i18n-html="wizards:probe.legend_html"></div>
-
-              </td>
-
-              <td style="padding: 4px; padding-left: 15px; vertical-align: top;">
-
-                <div id="probe-auto" class="probe-tab-content" style="display: none;">
-                  <small data-i18n="wizards:probe.what.auto"></small>
-                  <hr>
-                  <small data-i18n-html="wizards:probe.how.hole_html"></small>
-                </div>
-                <div id="probe-xyz" class="probe-tab-content">
-                  <small data-i18n="wizards:probe.what.xyz"></small>
-                  <hr>
-                  <small data-i18n-html="wizards:probe.how.hole_html"></small>
-                </div>
-                <div id="probe-x" class="probe-tab-content" style="display: none;">
-                  <small data-i18n="wizards:probe.what.x"></small>
-                  <hr>
-                  <small data-i18n-html="wizards:probe.how.left_html"></small>
-                </div>
-                <div id="probe-y" class="probe-tab-content" style="display: none;">
-                  <small data-i18n="wizards:probe.what.y"></small>
-                  <hr>
-                  <small data-i18n-html="wizards:probe.how.front_html"></small>
-                </div>
-                <div id="probe-z" class="probe-tab-content" style="display: none;">
-                  <small data-i18n="wizards:probe.what.z"></small>
-                  <hr>
-                  <small data-i18n-html="wizards:probe.how.above_html"></small>
-                </div>
-                <div id="probe-endmill" class="probe-tab-content" style="display: none;">
-                  <small data-i18n="wizards:probe.what.endmill"></small>
-                  <hr>
-                  <small data-i18n-html="wizards:probe.how.hole_html"></small>
-                  <hr>
-                  <small data-i18n-html="wizards:probe.endmillNote_html"></small>
-                </div>
-                <div id="probeJogWindow">
-                  <hr>
-                  <table>
-                    <tr>
-                      <td>
-                        &nbsp;
-                      </td>
-                      <td>
-                        <button class="button success small rounded outline m-1 yP" style="width: 40px;" data-role="ripple" data-ripple-color="#5de21b">Y+</button>
-                      </td>
-                      <td>
-                        &nbsp;
-                      </td>
-                      <td>
-                        <button class="button primary small rounded outline m-1 zP" style="width: 40px;" data-role="ripple" data-ripple-color="#1ba1e2">Z+</button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <button class="button alert small rounded outline m-1 xM" style="width: 40px;" data-role="ripple" data-ripple-color="#e21b1b">X-</button>
-                      </td>
-                      <td>
-                        <button class="button success small rounded outline m-1 yM" style="width: 40px;" data-role="ripple" data-ripple-color="#5de21b">Y-</button>
-                      </td>
-                      <td>
-                        <button class="button alert small rounded outline m-1 xP" style="width: 40px;" data-role="ripple" data-ripple-color="#e21b1b">X+</button>
-                      </td>
-                      <td>
-                        <button class="button primary small rounded outline m-1 zM" style="width: 40px;" data-role="ripple" data-ripple-color="#1ba1e2">Z-</button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td colspan="4">
-                        <center>
-                          <span class="text-small" data-i18n="wizards:probe.jogHint"></span>
-                        </center>
-                      </td>
-                    </tr>
-                  </table>
-                </div>
-                <hr>
-                <div id="endmilldiameterform">
-                  <label data-i18n="wizards:probe.endmillDiameter"></label>
-
-                  <div class="row">
-                    <div class="cell-sm-7">
-                      <input id="probediameterxyz" type="number" value="6.35" data-role="input" data-prepend="<img class='fa-fw' src='img/endmilldia.png' width='16px' height='16px'>" data-clear-button="false">
-                    </div>
-                    <div class="cell-sm-5">
-                      <select data-role="select" data-filter="false" id="probeunitxyz" data-editable="true">
-                        <option value="mm" selected>mm</option>
-                        <option value="inch">inch</option>
-                      </select>
-                    </div>
-                  </div>
-
-
-                </div>
-                <hr>
-                <button class="button" id="toggle-probe-advanced"><i class="fas fa-fw fa-cogs"></i> <span data-i18n="wizards:probe.advanced"></span></button>
-                <div class="pos-relative">
-                  <div data-role="collapse" data-toggle-element="#toggle-probe-advanced" data-collapsed="true" id="toggle-probe-advanced-content">
-
-                    <div id="zplatesettings" class="probe-tab-content">
-                      <label data-i18n="wizards:probe.plateThickness"></label>
-                      <input id="z0platethickness" type="number" value="20" data-role="input" data-append="mm" data-prepend="<i class='fas fa-ruler-vertical'></i>" data-clear-button="false">
-                    </div>
-
-                    <div id="xyzdatum" class="probe-tab-content">
-
-                      <small data-i18n="wizards:probe.datum.question"></small>
-                      <br>
-
-                      <svg xmlns="http://www.w3.org/2000/svg" width="300" height="180" viewBox="0 0 79.375 47.625">
-                        <style>
-
-                        </style>
-                        <defs>
-                          <marker id="A" orient="auto" class="J">
-                            <path transform="matrix(.4 0 0 .4 2.96 .4)" d="m-2.5-1c0 2.76-2.24 5-5 5s-5-2.24-5-5 2.24-5 5-5 5 2.24 5 5z" class="D K L" />
-                          </marker>
-                          <marker id="B" orient="auto" class="J">
-                            <path transform="matrix(.4 0 0 .4 2.96 .4)" d="m-2.5-1c0 2.76-2.24 5-5 5s-5-2.24-5-5 2.24-5 5-5 5 2.24 5 5z" class="D K L" />
-                          </marker>
-                          <marker id="C" orient="auto" class="J">
-                            <path transform="matrix(.8 0 0 .8 10 0)" d="M0 0l5-5-17.5 5L5 5z" class="D K L" />
-                          </marker>
-                          <marker id="D" orient="auto" class="J">
-                            <path transform="matrix(.8 0 0 .8 10 0)" d="M0 0l5-5-17.5 5L5 5z" class="D K L" />
-                          </marker>
-                        </defs>
-                        <g fill="#fff" class="D">
-                          <g stroke-width=".132" class="B">
-                            <path d="M7.195 7.363l15.94 28.46L70.758 31.1 47.99 5.015z" fill="#999" />
-                            <path d="M23.133 35.823l-1.257 8.313 47.7-5.284 1.172-7.752z" fill="#ececec" />
-                            <path d="M7.195 7.363l15.94 28.46-1.257 8.313-15.722-29.89z" fill="#ccc" />
-                          </g>
-                          <g stroke-width=".049" class="C N">
-                            <path d="M7.198 7.363l63.74 25.952" />
-                            <path d="M23.322 38.1L47.993 5.093" />
-                          </g>
-                          <g fill="none" stroke-width=".197" class="N">
-                            <path d="M3.942 15.993L19.16 45.07" marker-start="url(#C)" marker-end="url(#A)" />
-                            <path d="M70.118 41.003l-47.624 5.73" marker-start="url(#D)" marker-end="url(#B)" />
-                          </g>
-                          <g transform="matrix(.24595 -.020313 .020313 .24595 108.29 -158.287)">
-                            <rect class="probe-label" id="probe-c" rx="5.925" height="16.422" width="59.717" y="682.21" x="-368.93" stroke-width=".987" class="B" />
-                            <text id="probe-c-text" xml:space="preserve" letter-spacing="0" font-size="2.229" y="694.532" x="-339.852" class="C E F G H">
-                              <tspan y="694.532" x="-330.852" class="I" data-i18n="wizards:probe.datum.center"></tspan>
-                            </text>
-                            <rect class="probe-label areaactive" id="probe-fl" rx="6.543" height="30.532" width="43.617" y="742.64" x="-423.17" class="B M" />
-                            <text id="probe-fl-text" xml:space="preserve" letter-spacing="0" y="755.631" x="-401.459" class="C E F G H I">
-                              <tspan y="755.631" x="-350" data-i18n="wizards:probe.datum.front"></tspan>
-                              <tspan y="768.172" x="-350" data-i18n="wizards:probe.datum.left"></tspan>
-                            </text>
-                            <rect class="probe-label" id="probe-fr" rx="6.543" height="30.532" width="43.617" y="733.68" x="-239.82" class="B M" />
-                            <text id="probe-fr-text" xml:space="preserve" letter-spacing="0" y="746.284" x="-217.439" class="C E F G H I">
-                              <tspan y="746.284" x="-166" data-i18n="wizards:probe.datum.front"></tspan>
-                              <tspan y="758.824" x="-169" data-i18n="wizards:probe.datum.right"></tspan>
-                            </text>
-                            <rect class="probe-label" id="probe-rr" rx="6.543" height="30.532" width="43.617" y="621.52" x="-312.72" class="B M" />
-                            <text id="probe-rr-text" xml:space="preserve" letter-spacing="0" y="633.759" x="-290.442" class="C E F G H I">
-                              <tspan y="633.759" x="-239.442" data-i18n="wizards:probe.datum.rear"></tspan>
-                              <tspan y="646.3" x="-242.442" data-i18n="wizards:probe.datum.right"></tspan>
-                            </text>
-                            <rect class="probe-label" id="probe-rl" rx="6.543" height="30.532" width="43.617" y="616.07" x="-476.33" class="B M" />
-                            <text id="probe-rl-text" xml:space="preserve" letter-spacing="0" y="628.815" x="-455.49" class="C E F G H I">
-                              <tspan y="628.815" x="-404" data-i18n="wizards:probe.datum.rear"></tspan>
-                              <tspan y="641.356" x="-404" data-i18n="wizards:probe.datum.left"></tspan>
-                            </text></g>
-                        </g>
-                      </svg>
-
-                      <br>
-                      <small data-i18n="wizards:probe.datum.stockNote"></small>
-                      <br>
-                      <label data-i18n="wizards:probe.datum.width"></label>
-                      <input id="stockwidth" type="number" value="200" data-role="input" data-append="mm" data-prepend="<i class='fas fa-arrows-alt-h'></i>" data-clear-button="false">
-                      <label data-i18n="wizards:probe.datum.length"></label>
-                      <input id="stocklength" type="number" value="200" data-role="input" data-append="mm" data-prepend="<i class='fas fa-arrows-alt-v'></i>" data-clear-button="false">
-
-                    </div>
-                    <!-- end xyzdatum-->
-                  </div>
-                </div>
-              </td>
-            </tr>
-          </table>
-        </div>
-        <div class="dialog-actions">
-
-          <div class="pos-relative">
-            <label data-i18n="wizards:probe.type.label"></label>
-
-            <a class="button" id="context_toggle"><span id="probetypebtn"><span class="icon"><img src="" data-illustration="probe-xyz-icon" width="16" /></span> <span data-i18n="wizards:probe.type.xyz"></span></span></a>
-            <ul class="d-menu context" data-role="dropdown" data-toggle-element="#context_toggle">
-              <li onclick="probetype('xyz');"><a href="#"><span class="icon"><img src="" data-illustration="probe-xyz-icon" width="16" /></span> <span data-i18n="wizards:probe.type.xyz"></span></a></li>
-              <li onclick="probetype('z');"><a href="#"><span class="icon"><img src="./img/xyzprobe/ztouch.png" /></span> <span data-i18n="wizards:probe.type.z"></span></a></li>
-              <li onclick="probetype('custom');"><a href="#"><span class="icon"><img src="./img/xyzprobe/custom.png" /></span> <span data-i18n="wizards:probe.type.custom"></span></a></li>
-
-              <li class="divider"></li>
-              <!-- li  onclick="probetype('custom');"><a href="#">Custom</a></li -->
-            </ul>
-          </div>
-          <button data-i18n-title="wizards:probe.type.configure" class="button" onclick="editCustomProbe();" id="editCustomProbeBtn" style="display: none;"><i class="fas fa-cogs"></i></button>
-          <span style="padding-left: 50px;" id="ProbeButtonBarSpacer"></span>
-          <button class="button alert js-dialog-close" onclick="resetJogModeAfterProbe(); Metro.dialog.close('#xyzProbeWindow');" data-i18n="wizards:probe.cancel"></button>
-          <button class="button primary" onclick="confirmProbeInPlace();" id="confirmNewProbeBtn" data-i18n="wizards:probe.confirm"></button>
-          <button class="button success js-dialog-close disabled" onclick="runProbeNew();" id="runNewProbeBtn" data-i18n="wizards:probe.run"></button>
-
-        </div>
-      </div>
-      <!-- End XYZ Probe -->
-
-      <!-- Edit Custom Probe -->
-      <div class="dialog dark" data-role="dialog" id="editCustomProbeDialog" data-role="dialog" data-overlay-click-close="false">
-        <div class="dialog-title"><i class="fas fa-cogs"></i> <span data-i18n="wizards:probe.custom.title"></span></div>
-        <div class="dialog-content">
-          <input type="text" data-role="input" class="mb-1" data-prepend="X Offset" data-i18n-prepend="wizards:probe.custom.xOffset" data-append="mm" id="customProbeXOffset">
-          <input type="text" data-role="input" class="mb-1" data-prepend="Y Offset" data-i18n-prepend="wizards:probe.custom.yOffset" data-append="mm" id="customProbeYOffset">
-          <input type="text" data-role="input" class="mb-1" data-prepend="Z Offset" data-i18n-prepend="wizards:probe.custom.zOffset" data-append="mm" id="customProbeZOffset">
-        </div>
-        <div class="dialog-actions ">
-          <button class="button js-dialog-close" onclick="resetJogModeAfterProbe()" data-i18n="wizards:probe.cancel"></button>
-          <button class="button primary js-dialog-close" onclick="saveEditCustomProbe();" data-i18n="wizards:probe.custom.save"></button>
-        </div>
-      </div>
-      <!-- End Edit Custom Probe -->
 
       <!-- job completion confirmation -->
       <div class="dialog dark" id="completeMsgModal" data-role="dialog" data-overlay-click-close="false">
@@ -2098,7 +1845,8 @@
   <script type="text/javascript" src="js/layout.js"></script>
   <script type="text/javascript" src="js/goto-zero.js"></script>
   <script type="text/javascript" src="js/machine-toggles.js"></script>
-  <script type="text/javascript" src="js/probe-z-zero.js"></script>
+  <script type="text/javascript" src="js/probe-plan.js"></script> <!-- bench 2.1.0 D: the Probe panel's G-code -->
+  <script type="text/javascript" src="js/probe-panel.js"></script>
   <script type="text/javascript" src="js/settings-help.js"></script>
   <script type="text/javascript" src="js/check-size.js"></script>
 
@@ -2118,8 +1866,6 @@
   <script type="text/javascript" src="wizards/calibration/calibrate-axis.js"></script>
   <script type="text/javascript" src="wizards/calibration/calibrate-servo.js"></script>
 
-  <script type="text/javascript" src="wizards/probe/probev2.js"></script>
-  <script type="text/javascript" src="wizards/probe/holefinder.js"></script>
 
   <script type="text/javascript" src="wizards/surfacing/surfacing.js"></script>
 

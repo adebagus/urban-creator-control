@@ -170,8 +170,8 @@
 #c5ctl {
   display: flex;
   gap: 8px;
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: 6px;
+  padding-top: 6px;
   border-top: 1px solid #ddd;
 }
 
@@ -245,116 +245,310 @@
   font-size: 13px;
 }
 
-/* Probe Z Zero card, under the input indicators */
-.probe-z-card {
-  position: relative;
-  margin-top: 10px;
-}
-
-.probe-z-btn {
-  display: flex !important;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 48px !important;
-  padding: 0 12px !important;
-  text-align: left;
-}
-
-.probe-z-icon {
-  font-size: 26px;
-  color: #fa6800;
-}
-
-.probe-z-text {
+/* Bench 2.1.0 C2/D: the Probe panel under the jog pad (probe-panel.js);
+   its height is set by probePanelFit (down to the bottom of column A), the
+   body scrolls inside */
+.probe-panel {
   display: flex;
   flex-direction: column;
-  line-height: 16px;
+  /* as wide as the jog pad above it - its content never widens column B */
+  width: 0;
+  min-width: 100%;
+  margin-top: 8px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  min-height: 150px;
+  transition: box-shadow 0.3s;
 }
 
-.probe-z-title {
-  font-weight: 700;
-  font-size: 15px;
-  color: #c25400;
+.probe-panel.probe-flash {
+  box-shadow: 0 0 0 3px #fa6800;
 }
 
-.probe-z-sub {
-  font-size: 11px;
-  color: #666;
-}
-
-.probe-z-edit {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 11px;
-  text-decoration: underline;
-}
-
-/* the Probe Z Zero dialogs */
-.probe-z-dialog table td {
-  padding: 4px 6px;
-  vertical-align: middle;
-}
-
-.probe-z-dialog .probe-z-input {
-  white-space: nowrap;
-}
-
-.probe-z-dialog input {
-  width: 90px;
-  text-align: right;
-  padding: 3px 6px;
-  border: 1px solid #bbb;
-  border-radius: 4px;
+.probe-head {
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 0 4px;
   font-size: 14px;
 }
 
-.probe-z-dialog input.probe-z-missing {
-  border-color: #d32f2f;
+.probe-head .fas {
+  color: #fa6800;
 }
 
-.probe-z-hint,
-.probe-z-note {
+.probe-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid #ddd;
+}
+
+.probe-tab {
+  flex: 1 1 auto;
+  padding: 3px 4px;
+  font-size: 11px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #f4f4f4;
+  color: #333;
+  cursor: pointer;
+}
+
+.probe-tab.active {
+  background: #fa6800;
+  border-color: #fa6800;
+  color: #fff;
+  font-weight: 700;
+}
+
+.probe-tab:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.probe-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px 8px;
+  font-size: 12px;
+}
+
+.probe-figure .probe-svg {
+  display: block;
+  width: 100%;
+  max-height: 96px;
+}
+
+.probe-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+}
+
+.probe-fields .probe-wide {
+  grid-column: 1 / -1;
+}
+
+/* a short panel (1366 x 768): the fields first, a smaller drawing */
+.probe-panel.probe-compact .probe-what {
+  display: none;
+}
+
+.probe-panel.probe-compact .probe-figure .probe-svg {
+  max-height: 64px;
+}
+
+.probe-panel.probe-tiny .probe-figure {
+  display: none;
+}
+
+.probe-touch .pin-ind {
+  flex: 0 0 auto;
+}
+
+.probe-svg .ps-stock {
+  fill: #d9d9d9;
+  stroke: #888;
+}
+
+.probe-svg .ps-bg {
+  fill: #f4f4f4;
+  stroke: #ccc;
+}
+
+.probe-svg .ps-hole {
+  fill: #fff;
+  stroke: #888;
+}
+
+.probe-svg .ps-plate {
+  fill: #c9a227;
+  stroke: #8a6d12;
+}
+
+.probe-svg .ps-tool,
+.probe-svg .ps-bit {
+  fill: #555;
+}
+
+.probe-svg .ps-probe {
+  stroke: #fa6800;
+  stroke-width: 2.5;
+}
+
+.probe-svg .ps-move {
+  stroke: #fa6800;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.probe-svg .ps-head {
+  fill: #fa6800;
+}
+
+.probe-svg .ps-cross {
+  stroke: #d32f2f;
+  stroke-width: 1.5;
+  fill: none;
+}
+
+.probe-svg .ps-text {
+  font: 10px sans-serif;
+  fill: #444;
+}
+
+.probe-what {
+  margin: 4px 0 6px;
+  color: #666;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.probe-row {
+  margin-bottom: 5px;
+}
+
+.probe-row > label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 1px;
+}
+
+.probe-ctl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.probe-in {
+  width: 76px;
+  text-align: right;
+  padding: 2px 5px;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.probe-in.probe-in-err {
+  border-color: #d32f2f;
+  background: #fff5f5;
+}
+
+.probe-unit {
   color: #777;
   font-size: 11px;
 }
 
-.probe-z-req {
+.probe-hint {
+  color: #777;
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.probe-err {
+  color: #d32f2f;
+  font-size: 11px;
+}
+
+.probe-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.probe-seg-btn {
+  padding: 2px 6px;
+  font-size: 11px;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+}
+
+.probe-seg-btn.active {
+  background: #fff1e6;
+  border-color: #fa6800;
+  color: #c25400;
+  font-weight: 700;
+}
+
+.probe-common,
+.probe-gcode {
+  margin: 6px 0;
+}
+
+.probe-common summary,
+.probe-gcode summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #555;
+}
+
+.probe-gcode pre {
+  margin: 4px 0 0;
+  padding: 6px;
+  max-height: 160px;
+  overflow: auto;
+  font: 11px Consolas, monospace;
+  background: #f6f6f6;
+  border-radius: 4px;
+}
+
+.probe-fill {
+  margin: 6px 0;
   color: #d32f2f;
 }
 
-.probe-z-step {
-  margin: 0 0 6px;
-  padding-left: 18px;
-  text-indent: -18px;
+.probe-foot {
+  flex: 0 0 auto;
+  padding: 4px 8px 6px;
+  border-top: 1px solid #ddd;
 }
 
-.probe-z-step b:first-child {
-  display: inline-block;
-  width: 18px;
-  text-indent: 0;
+.probe-touch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.probe-z-chiprow {
-  text-align: center;
+.probe-touch .probe-hint {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-.probe-z-seq {
-  font-family: Consolas, monospace;
+.probe-touch .button {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 12px;
+}
+
+.probe-status {
+  margin-top: 4px;
   font-size: 12px;
-  color: #555;
-  background: #f6f6f6;
-  padding: 6px 8px;
-  border-radius: 4px;
 }
 
-.probe-z-err {
-  background: #fdecea;
-  border: 1px solid #e57373;
-  padding: 8px 10px;
-  border-radius: 4px;
+.probe-status:empty {
+  display: none;
+}
+
+.probe-status .probe-ok {
+  color: #1b8a3c;
+  font-weight: 600;
+}
+
+.probe-status .probe-bad {
+  color: #d32f2f;
+  font-weight: 600;
+}
+
+.probe-confirm ol {
+  margin: 4px 0 8px 18px;
+  list-style: decimal;
 }
 
 .pin-ind.pin-on-ok {
@@ -389,16 +583,75 @@
   color: #ffb27a;
 }
 
-.theme_dark .probe-z-sub,
 .theme_dark .c5cap,
-.theme_dark #c5viewCaption {
+.theme_dark #c5viewCaption,
+.theme_dark .probe-what,
+.theme_dark .probe-hint,
+.theme_dark .probe-unit,
+.theme_dark .probe-common summary,
+.theme_dark .probe-gcode summary {
   color: #aaa;
 }
 
-.theme_dark .probe-z-seq,
-.theme_dark .machine-confirm .machine-change {
+.theme_dark .machine-confirm .machine-change,
+.theme_dark .probe-gcode pre {
   background: #2a2a2a;
   color: #ddd;
+}
+
+.theme_dark .probe-panel,
+.theme_dark .probe-tabs,
+.theme_dark .probe-foot {
+  border-color: #3a3e43;
+}
+
+.theme_dark .probe-head {
+  color: #ffb27a;
+}
+
+.theme_dark .probe-tab,
+.theme_dark .probe-seg-btn {
+  background: #2a2a2a;
+  border-color: #444;
+  color: #ddd;
+}
+
+.theme_dark .probe-tab.active {
+  background: #fa6800;
+  border-color: #fa6800;
+  color: #fff;
+}
+
+.theme_dark .probe-seg-btn.active {
+  background: #3a2614;
+  border-color: #fa6800;
+  color: #ffb27a;
+}
+
+.theme_dark .probe-in {
+  background: #1e1e1e;
+  border-color: #555;
+  color: #eee;
+}
+
+.theme_dark .probe-svg .ps-stock {
+  fill: #4a4d52;
+  stroke: #888;
+}
+
+.theme_dark .probe-svg .ps-bg,
+.theme_dark .probe-svg .ps-hole {
+  fill: #2a2a2a;
+  stroke: #666;
+}
+
+.theme_dark .probe-svg .ps-tool,
+.theme_dark .probe-svg .ps-bit {
+  fill: #ddd;
+}
+
+.theme_dark .probe-svg .ps-text {
+  fill: #ccc;
 }
 
 .theme_dark .machine-state {
@@ -429,13 +682,14 @@
   width: max-content;
 }
 
-#c5main.c5-docked #c5right {
-  width: min-content;
+#c5main.c5-docked #c5colA {
+  min-width: 0;
 }
 
 #c5main.c5-docked #c5bottom {
-  width: 100%;
-  min-width: 0;
+  /* as wide as column A - the log lines never widen it */
+  width: 0;
+  min-width: 100%;
 }
 
 #c5main.c5-docked #console {
@@ -486,4 +740,11 @@
   gap: 8px;
   flex: 0 0 auto;
   width: 186px;
+}
+
+/* bench 2.1.0 C2: docked under the middle column - the tab names on one line */
+#c5main.c5-docked #controlLogs .tabs-holder li a {
+  padding: 0 6px;
+  font-size: 12px;
+  white-space: nowrap;
 }

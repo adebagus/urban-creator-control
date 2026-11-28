@@ -79,6 +79,7 @@ function fitControlColumns() {
   var content = document.getElementById('jogcontrols');
   if (!main || !content) return 1;
   content.style.zoom = '';
+  if (typeof probePanelFit === 'function') probePanelFit(); // bench 2.1.0 C2: the Probe panel fills column B, unzoomed
   var z = c5ControlZoom({
     winW: window.innerWidth,
     availH: (main.clientHeight - 20) * 0.75, // leave the docked panel a quarter at least
@@ -86,19 +87,25 @@ function fitControlColumns() {
     naturalW: content.offsetWidth + 20
   });
   content.style.zoom = z === 1 ? '' : String(z);
+  if (typeof probePanelFill === 'function') probePanelFill(z); // bench 2.1.0 C2: then down to the bottom
   return z;
 }
 
-// wide: the bottom panel under the control columns, open; narrow: under the 3D View
+// wide: the bottom panel under the middle column (DRO, sliders, Mesin /
+// Mode, Ganti Tool), open - bench 2.1.0 C2: the right column is the jog pad
+// and the Probe panel down to the bottom; narrow: under the 3D View
 function c5DockPanel() {
   var bottom = document.getElementById('c5bottom');
-  var right = document.getElementById('c5right');
+  var right = document.getElementById('c5colA');
   var left = document.getElementById('c5left');
   var main = document.getElementById('c5main');
   var content = document.getElementById('jogcontrols');
   if (!bottom || !right || !left || !main || !content) return;
   var wide = window.innerWidth >= C5_WIDE;
-  var room = main.clientHeight - content.getBoundingClientRect().height - 28;
+  var zoom = parseFloat(content.style.zoom) || 1;
+  if (bottom.parentNode === right) bottom.style.display = 'none'; // measure column A without it
+  var room = (main.getBoundingClientRect().bottom - right.getBoundingClientRect().bottom - 14) / zoom - 10;
+  bottom.style.display = '';
   var dock = wide && room >= C5_DOCK_MIN_H;
   if (dock && bottom.parentNode !== right) {
     right.appendChild(bottom);

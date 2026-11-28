@@ -8,15 +8,8 @@
 // app/img/illustrations/README.md for what each picture has to show.
 
 var ILLUSTRATIONS = {
-  // Probe wizard (shown 450 px high, portrait ~ 520 x 820)
-  'probe-auto': 'img/illustrations/probe/auto.svg',
-  'probe-xyz': 'img/illustrations/probe/xyz.svg',
-  'probe-x': 'img/illustrations/probe/x.svg',
-  'probe-y': 'img/illustrations/probe/y.svg',
-  'probe-z': 'img/illustrations/probe/z.svg',
-  'probe-endmill': 'img/illustrations/probe/endmill.svg',
-  // probe type menu icon (32 x 32)
-  'probe-xyz-icon': 'img/illustrations/probe/xyztouch.svg',
+  // (bench 2.1.0: the probe wizard is gone - the Probe panel draws its own
+  // pictures inline, probeIllustrationSvg below)
   // Steps/mm calibration wizards (400 x 500): 1 first mark, 2 after the move, 3 measure
   'calibrate-x1': 'img/illustrations/calibrate/x1.svg',
   'calibrate-x2': 'img/illustrations/calibrate/x2.svg',
@@ -44,4 +37,102 @@ if (typeof $ === 'function' && typeof document !== 'undefined') {
   $(function() {
     applyIllustrations();
   });
+}
+
+// ---- Bench 2.1.0 D: the Probe panel's drawings (inline SVG, drawn here -
+// no product photo, no brand). One per tab; the arrows follow the choice
+// (corner / side / hole-boss): orange dashed = a move, solid = a probe
+// (G38.2), a dot = the bit. Top views: X+ right, Y+ up (the back), the
+// operator at the bottom (the front). Colours from CSS (.probe-svg ...), so
+// they follow the light / dark theme.
+function probeIllustrationSvg(tab, o) {
+  o = o || {};
+  var W = 200, H = 120;
+  var defs = '<defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">' +
+    '<path d="M0,0 L10,5 L0,10 z" class="ps-head"/></marker></defs>';
+  var out = [];
+  var arrow = function(x1, y1, x2, y2, move) {
+    out.push('<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + (move ? 'ps-move' : 'ps-probe') + '" marker-end="url(#pa)"/>');
+  };
+  var rect = function(x, y, w, h, cls) {
+    out.push('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" class="' + cls + '"/>');
+  };
+  var bit = function(x, y, r) {
+    out.push('<circle cx="' + x + '" cy="' + y + '" r="' + (r || 5) + '" class="ps-bit"/>');
+  };
+  var text = function(x, y, str, anchor) {
+    out.push('<text x="' + x + '" y="' + y + '" class="ps-text" text-anchor="' + (anchor || 'middle') + '">' + str + '</text>');
+  };
+  if (tab === 'z') {
+    // side view: stock, the plate on it, the bit above going down
+    rect(30, 80, 140, 30, 'ps-stock');
+    rect(80, 68, 40, 12, 'ps-plate');
+    out.push('<rect x="95" y="14" width="10" height="34" rx="2" class="ps-tool"/>');
+    arrow(100, 50, 100, 64, false);
+    text(100, 118, 'Z0 = ' + (o.zLabel || 'atas benda kerja'));
+  } else if (tab === 'xyz') {
+    // top view: the stock, the plate on the chosen corner, out and back in
+    var L = String(o.corner || 'LF').charAt(0) === 'L';
+    var F = String(o.corner || 'LF').charAt(1) === 'F';
+    rect(40, 20, 120, 80, 'ps-stock');
+    var px = L ? 40 : 110, py = F ? 60 : 20;
+    rect(px, py, 50, 40, 'ps-plate');
+    // the lips along the stock's outside faces
+    rect(L ? 34 : 160, py, 6, 40, 'ps-plate');
+    rect(px, F ? 100 : 14, 50, 6, 'ps-plate');
+    var bx = px + 25, by = py + 20;
+    bit(bx, by);
+    var ox = L ? 20 : 180, oy = F ? 114 : 6;
+    arrow(bx, by, ox, by, true);
+    arrow(ox, by - 6, L ? 30 : 170, by - 6, false);
+    arrow(bx, by, bx, oy, true);
+    arrow(bx + 6, oy, bx + 6, F ? 108 : 12, false);
+    text(L ? 40 : 160, F ? 116 : 10, 'X0 Y0', L ? 'start' : 'end');
+  } else if (tab === 'x' || tab === 'y') {
+    var plus = o.side === '+';
+    if (tab === 'x') {
+      rect(55, 20, 90, 80, 'ps-stock');
+      if (parseFloat(o.plate) > 0) rect(plus ? 145 : 49, 30, 6, 60, 'ps-plate');
+      var sx = plus ? 175 : 25;
+      bit(sx, 60);
+      arrow(sx + (plus ? -6 : 6), 60, plus ? 155 : 45, 60, false);
+      text(plus ? 145 : 55, 14, 'X0', 'middle');
+    } else {
+      rect(40, 30, 120, 60, 'ps-stock');
+      if (parseFloat(o.plate) > 0) rect(60, plus ? 24 : 90, 80, 6, 'ps-plate');
+      var sy = plus ? 8 : 112;
+      bit(100, sy);
+      arrow(100, sy + (plus ? 6 : -6), 100, plus ? 20 : 100, false);
+      text(170, plus ? 34 : 92, 'Y0', 'start');
+    }
+  } else if (tab === 'center') {
+    var boss = o.mode === 'boss';
+    if (boss) {
+      rect(20, 10, 160, 100, 'ps-bg');
+      out.push('<circle cx="100" cy="60" r="30" class="ps-stock"/>');
+      bit(56, 60, 4);
+      bit(144, 60, 4);
+      arrow(60, 60, 68, 60, false);
+      arrow(140, 60, 132, 60, false);
+      bit(100, 16, 4);
+      bit(100, 104, 4);
+      arrow(100, 20, 100, 28, false);
+      arrow(100, 100, 100, 92, false);
+    } else {
+      rect(20, 10, 160, 100, 'ps-stock');
+      out.push('<circle cx="100" cy="60" r="34" class="ps-hole"/>');
+      bit(100, 60, 4);
+      arrow(96, 60, 70, 60, false);
+      arrow(104, 60, 130, 60, false);
+      arrow(100, 56, 100, 30, false);
+      arrow(100, 64, 100, 90, false);
+    }
+    out.push('<path d="M94,60 H106 M100,54 V66" class="ps-cross"/>');
+    text(100, 118, 'X0 Y0');
+  }
+  return '<svg class="probe-svg" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img">' + defs + out.join('') + '</svg>';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { probeIllustrationSvg: probeIllustrationSvg };
 }

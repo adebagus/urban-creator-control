@@ -63,11 +63,11 @@ test('wizards.en.json has no keys Indonesian lacks; every key the UI uses exists
   const used = new Set();
   const html = read('app/index.html');
   for (const m of html.matchAll(/data-i18n(?:-html|-title|-placeholder|-prepend)?="wizards:([^"]+)"/g)) used.add(m[1]);
-  for (const f of ['app/wizards/probe/probev2.js', 'app/wizards/calibration/calibrate-axis.js']) {
+  for (const f of ['app/wizards/calibration/calibrate-axis.js']) { // bench 2.1.0 C3: the probe wizard is gone (the Probe panel uses ui:probeP.*)
     for (const m of read(f).matchAll(/t\('wizards:([^']+)'/g)) if (!m[1].endsWith('.')) used.add(m[1]); // not k()'s prefix
   }
   for (const m of read('app/wizards/calibration/calibrate-axis.js').matchAll(/k\('([^']+)'\)/g)) used.add('calibrate.' + m[1]);
-  assert.ok(used.size > 50, 'found the keys in use: ' + used.size);
+  assert.ok(used.size > 20, 'found the keys in use: ' + used.size);
   for (const k of used) assert.ok(idKeys.has(k), 'used but missing in wizards.id.json: ' + k);
   // and English covers them today (the fallback is a safety net, not the plan)
   const enKeys = new Set(keysOf(EN, ''));
@@ -75,8 +75,13 @@ test('wizards.en.json has no keys Indonesian lacks; every key the UI uses exists
 });
 
 test('the probe dialogs have no hard-coded English sentences left', () => {
+  // bench 2.1.0 C3: the old probing wizard (xyzProbeWindow, editCustomProbeDialog,
+  // probev2.js) is gone - one way to probe, the Probe panel (ui:probeP.*,
+  // test/probe-panel-ui.test.js)
   const html = read('app/index.html');
-  for (const [start, end] of [['id="xyzProbeWindow"', '<!-- End XYZ Probe -->'], ['id="editCustomProbeDialog"', '<!-- End Edit Custom Probe -->']]) {
+  assert.ok(!html.includes('id="xyzProbeWindow"') && !html.includes('id="editCustomProbeDialog"'));
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'app', 'wizards', 'probe', 'probev2.js')));
+  for (const [start, end] of []) {
     let part = html.slice(html.indexOf('>', html.indexOf(start)) + 1, html.indexOf(end));
     part = part.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<style[\s\S]*?<\/style>/g, '').replace(/="[^"]*"/g, '=""') // attribute values may hold markup
       .replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&middot;/g, ' ');
@@ -85,10 +90,6 @@ test('the probe dialogs have no hard-coded English sentences left', () => {
     const left = words.filter((w) => !/^(mm|inch|\d+)$/i.test(w));
     assert.deepEqual(left, [], start);
   }
-  // nor in the code that rewrites the buttons (found live: "Confirm Probe Position" came back)
-  const probe = read('app/wizards/probe/probev2.js');
-  assert.ok(!/innerHTML = "(Confirm Probe Position|Touched)"/.test(probe));
-  assert.match(probe, /\$\('#confirmNewProbeBtn'\)\.text\(t\('wizards:probe\.touched'\)\)/);
 });
 
 function loadCalibration(lang) {
@@ -176,7 +177,7 @@ test('main window: every ui: key used exists in Indonesian and English; English 
   }
   // every window script (C9: the console/log messages too)
   for (const f of fs.readdirSync(path.join(__dirname, '..', 'app', 'js')).filter((n) => n.endsWith('.js'))) {
-    for (const m of read('app/js/' + f).matchAll(/t\('ui:([^']+)'/g)) used.add(m[1]);
+    for (const m of read('app/js/' + f).matchAll(/t\('ui:([^']+)'/g)) if (!m[1].endsWith('.')) used.add(m[1]); // a prefix: probe-panel.js probeT(), its keys checked in test/probe-panel-ui.test.js
   }
   assert.ok([...used].filter((k) => k.startsWith('log.')).length >= 30, 'the log messages are among them');
   for (const k of used) {
@@ -210,10 +211,9 @@ test('wiring: i18n.js loads before the wizards; the language menu offers both la
   // found live: theme.js sets its caption with t() while loading - i18n.js must come before every app script
   assert.equal(scripts.findIndex((s) => s.startsWith('js/')), scripts.indexOf('js/i18n.js'), 'i18n.js is the first app script');
   assert.ok(scripts.indexOf('js/i18n.js') < scripts.indexOf('wizards/calibration/calibrate-axis.js'));
-  assert.ok(scripts.indexOf('js/i18n.js') < scripts.indexOf('wizards/probe/probev2.js'));
+  assert.ok(scripts.indexOf('js/i18n.js') < scripts.indexOf('js/probe-panel.js'));
   assert.match(html, /<li class="i18n-lang-item" data-lang="id" onclick="i18nSetLang\('id'\)">/);
   assert.match(html, /<li class="i18n-lang-item" data-lang="en" onclick="i18nSetLang\('en'\)">/);
-  assert.match(html, /class="illustration-legend"[^>]*data-i18n-html="wizards:probe\.legend_html"/);
 });
 
 test('phone jog page: no English UI text left (brand and glossary terms only)', () => {

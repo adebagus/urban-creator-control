@@ -1016,8 +1016,8 @@ function initSocket() {
       toolChangeCardUpdate(status);
     }
     // C5: Probe Z Zero - the touch check and a failed run (probe-z-zero.js)
-    if (typeof probeZStatus === 'function') {
-      probeZStatus(status);
+    if (typeof probePanelUpdate === 'function') { // bench 2.1.0: the Probe panel (probe-panel.js)
+      probePanelUpdate(status);
     }
 
 

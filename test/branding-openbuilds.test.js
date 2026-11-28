@@ -54,10 +54,10 @@ test('no OpenBuilds CAM / store / affiliate links; Lightburn and Vectric go to t
 test('renderer code: no OpenBuilds URL or product name shown; probe and screw names neutral', () => {
   assert.ok(!/openbuilds\.com/.test(read('app/js/main.js')), 'devtools console logo / update URLs');
   assert.ok(!/repos\/OpenBuilds/.test(read('app/js/main.js') + read('app/js/updates.js')));
-  const probe = read('app/wizards/probe/probev2.js');
-  assert.match(probe, /name: "XYZ Probe Plus"/);
-  assert.match(probe, /name: "Z Touch Plate"/);
-  assert.ok(!/OpenBuilds (XYZ|Z) /.test(probe + read('app/index.html')));
+  // bench 2.1.0 C3: the OpenBuilds probe wizard (probev2.js, its "XYZ Probe Plus" /
+  // "Z Touch Plate" presets) is gone - the Probe panel has no product names
+  assert.ok(!fs.existsSync(path.join(ROOT, 'app/wizards/probe')));
+  assert.ok(!/OpenBuilds (XYZ|Z) /.test(read('app/index.html') + read('app/js/probe-panel.js') + read('app/js/probe-plan.js')));
   // bench 2.1.0 B11: the old steps/mm wizard (calibrate.js, its T8 preset) is gone - test/calc-steps-button.test.js
 });
 
@@ -79,8 +79,7 @@ test('wizard illustrations: brand-free SVGs through one table; the OpenBuilds re
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(read('app/js/illustrations.js'), ctx);
-  const keys = ['probe-auto', 'probe-xyz', 'probe-x', 'probe-y', 'probe-z', 'probe-endmill', 'probe-xyz-icon',
-    'calibrate-x1', 'calibrate-x2', 'calibrate-x3', 'calibrate-y1', 'calibrate-y2', 'calibrate-y3', 'calibrate-z1', 'calibrate-z2', 'calibrate-z3'];
+  const keys = ['calibrate-x1', 'calibrate-x2', 'calibrate-x3', 'calibrate-y1', 'calibrate-y2', 'calibrate-y3', 'calibrate-z1', 'calibrate-z2', 'calibrate-z3'];
   assert.deepEqual(Object.keys(ctx.ILLUSTRATIONS).sort(), [...keys].sort());
   for (const k of keys) {
     const f = path.join(ROOT, 'app', ctx.illustration(k));
@@ -91,13 +90,16 @@ test('wizard illustrations: brand-free SVGs through one table; the OpenBuilds re
   assert.equal(ctx.illustration('nope'), '');
   // every place that shows one goes through the table
   const html = read('app/index.html');
-  for (const k of ['probe-auto', 'probe-xyz', 'probe-x', 'probe-y', 'probe-z', 'probe-endmill', 'probe-xyz-icon']) {
-    assert.match(html, new RegExp('data-illustration="' + k + '"'));
+  // bench 2.1.0: the Probe panel's drawings are inline SVG, drawn in illustrations.js (no image file, no brand)
+  assert.ok(!/data-illustration="probe-/.test(html));
+  for (const tab of ['z', 'xyz', 'x', 'y', 'center']) {
+    const svg = ctx.probeIllustrationSvg(tab, { corner: 'RB', side: '+', mode: 'boss', plate: 2 });
+    assert.match(svg, /^<svg class="probe-svg" viewBox="0 0 200 120"/);
+    assert.ok(!/openbuilds|<image|href="http/i.test(svg), tab);
   }
   // C9: one calibration wizard for X/Y/Z (calibrate-axis.js)
   const w = read('app/wizards/calibration/calibrate-axis.js');
   for (const s of [1, 2, 3]) assert.match(w, new RegExp("illustration\\('calibrate-' \\+ a \\+ '" + s + "'\\)"));
-  assert.match(read('app/wizards/probe/probev2.js'), /\$\{illustration\('probe-xyz-icon'\)\}/);
   const scripts = [...html.matchAll(/src="((?:js|wizards)\/[^"]+\.js)"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf('js/illustrations.js') < scripts.indexOf('wizards/calibration/calibrate-axis.js'), 'table loaded before the wizards');
   for (const f of ['xyz', 'auto', 'x', 'y', 'z', 'endmill', 'xyztouch']) assert.ok(!fs.existsSync(path.join(ROOT, 'app/img/xyzprobe', f + '.png')), f + '.png');

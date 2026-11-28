@@ -23,13 +23,13 @@ const at = (s) => {
 
 // ---------- structure ----------
 
-test('layout: 3D View (left, main) with the bottom panel under it; middle: DRO, sliders with GANTI TOOL under them | MESIN, MODE; right: jog, inputs, Probe Z Zero', () => {
+test('layout: 3D View (left, main) with the bottom panel under it; middle: DRO, sliders with GANTI TOOL under them | MESIN, MODE; right: jog, inputs, the Probe panel', () => {
   // bench 2.1.0 C1: "Ganti Tool" under the Jog / Feed / Tool sliders (their
   // own column), MESIN and MODE stay where they are
   const order = ['id="c5main"', 'id="c5left"', 'id="c5view"', 'id="tab-three"', 'id="renderArea"', 'id="c5bottom" class="collapsed"', 'id="controlLogs"',
     'id="c5right"', 'id="jogcontrols"', 'id="c5colA"', 'class="drotable', 'id="c5ctl"', 'id="c5sliderCol"', 'id="c5sliders"', 'id="jrocell"', 'id="trocell"',
     'id="toolChangeCard"', 'id="atcTlsTczRow"', 'id="machineToggles"', 'id="hardLimitToggle"', 'id="laserToggleBtn"',
-    'id="c5colB"', 'class="jogtable"', 'id="pinIndicators"', 'id="probeZCard"'];
+    'id="c5colB"', 'class="jogtable"', 'id="pinIndicators"', 'id="probePanel"'];
   let last = -1;
   for (const s of order) {
     const i = at(s);
@@ -59,7 +59,7 @@ test('"Ganti Tool" (ATC / TLS / TCZ) away from the jog pad: middle column under 
   assert.match(group, /id="atcToggleBtn"/);
   assert.match(group, /onclick="tlsMeasure\(\)"/);
   assert.match(group, /sendGcode\('\$TCZ'\)/);
-  const colB = HTML.slice(at('id="c5colB"'), at('id="probeZCard"') + 200);
+  const colB = HTML.slice(at('id="c5colB"'), at('id="probePanel"') + 200);
   assert.ok(!/atcToggleBtn|tlsMeasure|\$TCZ/.test(colB), 'nothing of it near the jog buttons');
   assert.match(read('app/js/mythos.js'), /\$\('#toolChangeCard'\)\.toggle\(mythos\);/);
 });
@@ -123,7 +123,7 @@ test('DRO: "-> X0/Y0/Z0/A0" buttons; the old menu stays behind "..." (also on ri
   }
   // the old menu's entries are still there
   assert.match(HTML, /id="gotoXzeroMpos"/);
-  assert.match(HTML, /openProbeXDialog\(\)/);
+  assert.match(HTML, /onclick="probePanelOpen\('x'\)"/, 'bench 2.1.0 C3: the probe items open the Probe panel');
   assert.match(read('app/js/layout.js'), /\$\('#' \+ ax \+ 'PosDro'\)\.on\('contextmenu'/);
   assert.match(read('app/js/goto-zero.js'), /if \(axis === 'a' && typeof mythosALocked === 'function' && mythosALocked\(\)\) return;/);
 });
@@ -173,41 +173,8 @@ test('Check Size still produces exactly the same moves (its safe-Z part is now s
 });
 
 // ---------- Probe Z Zero ----------
-
-test('Probe Z Zero: no default plate thickness (required, > 0); defaults 25 mm / F100 / 5 mm; the sequence', () => {
-  const pz = require('../app/js/probe-z-zero');
-  assert.deepEqual(pz.PROBE_Z_DEFAULTS, { maxDist: 25, feed: 100, retract: 5 });
-  assert.equal(pz.probeZParse({ plate: '', maxDist: 25, feed: 100, retract: 5 }), null, 'empty plate');
-  assert.equal(pz.probeZParse({ plate: '0', maxDist: 25, feed: 100, retract: 5 }), null, 'zero');
-  assert.equal(pz.probeZParse({ plate: '-1', maxDist: 25, feed: 100, retract: 5 }), null);
-  assert.deepEqual(pz.probeZParse({ plate: '19,85', maxDist: '25', feed: '100', retract: '5' }), { plate: 19.85, maxDist: 25, feed: 100, retract: 5 }, 'Indonesian comma');
-  assert.deepEqual(pz.probeZLines({ plate: 19.85, maxDist: 25, feed: 100, retract: 5 }),
-    ['G21', 'G91', 'G38.2 Z-25 F100', 'G90', 'G10 L20 P0 Z19.85', 'G91', 'G0 Z5', 'G90']);
-  // nothing stored -> plate null (the first click opens the settings)
-  const ctx = { localStorage: { getItem: () => null, setItem() {} }, $: () => ({ html() {}, text() {} }), t: (k) => k };
-  vm.createContext(ctx);
-  vm.runInContext(read('app/js/probe-z-zero.js'), ctx);
-  assert.equal(ctx.probeZSettings().plate, null);
-  assert.equal(ctx.probeZSettings().maxDist, 25);
-  // "Mulai" only after the probe input was seen on (Pn:P)
-  const src = read('app/js/probe-z-zero.js');
-  assert.match(src, /cls: 'js-dialog-close success probe-z-go disabled'/);
-  assert.match(src, /if \(on\) probeZ\.touched = true;/);
-  assert.match(src, /\.prop\('disabled', !probeZ\.touched\)/);
-  assert.match(read('app/i18n/ui.id.json'), /"plateHint1": "Ukur plat dengan jangka sorong\."/);
-  assert.match(read('app/i18n/ui.id.json'), /"plateHint2": "Salah isi = kedalaman potong salah\."/);
-});
-
-test('Probe Z Zero: a miss (prbResult state 0 / ALARM) shows the Indonesian message; success logs Z = plate', () => {
-  const src = read('app/js/probe-z-zero.js');
-  assert.match(src, /socket\.on\('prbResult', function\(p\) \{/);
-  assert.match(src, /probeZFailed\('5'\)/);
-  assert.match(src, /status\.comms\.connectionStatus === 5\) \{\s*probeZFailed/);
-  const id = JSON.parse(read('app/i18n/ui.id.json')).probeZ;
-  assert.match(id.failNoContact, /Mata pisau tidak menyentuh plat/);
-  assert.match(id.failNoContact, /ALARM:5/);
-  assert.match(id.failNoContact, /Buka Kunci/);
-});
+// bench 2.1.0 C2: the one-click card is the Probe panel's Z tab now - test/probe-panel-plan.test.js
+// (the G-code) and test/probe-panel-ui.test.js (the panel)
 
 // ---------- machine toggles ----------
 

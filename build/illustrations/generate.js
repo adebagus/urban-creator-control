@@ -201,7 +201,11 @@ function calib(axis, step) {
 const calibs = [];
 for (const a of ['x', 'y', 'z']) for (const s of [1, 2, 3]) calibs.push(calib(a, s));
 
-for (const [name, content] of [...probes, icon, ...calibs]) {
+// bench 2.1.0: the probe wizard is gone (the Probe panel draws inline SVG,
+// app/js/illustrations.js probeIllustrationSvg) - only the calibration set
+void probes;
+void icon;
+for (const [name, content] of [...calibs]) {
   const f = path.join(OUT, name);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, content);
