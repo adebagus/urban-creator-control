@@ -336,7 +336,7 @@ test('P9 recovery: every way a job dies snapshots first (stop, connection loss, 
   const src = readLF('index.js');
   assert.match(fnBody(src, 'stop'), /if\s*\(!jogOnly\)\s*\{\s*(\/\/[^\n]*\n\s*)*jobRecovery\.finish\('stopped'\)/);
   assert.match(fnBody(src, 'stopPort'), /^function stopPort\(\) \{\s*(\/\/[^\n]*\n\s*)*jobRecovery\.finish\('interrupted'\);/, 'must be the FIRST thing stopPort does - it wipes the queue right after');
-  const quit = fnBody(src, 'quitAndCleanup');
+  const quit = fnBody(src, 'beginQuit'); // bench 2.1.0: after the (async) confirmation
   assert.ok(quit.indexOf('jobRecovery.finish(') > quit.indexOf('isQuitting = true'), 'after the user confirmed the quit');
   assert.ok(quit.indexOf('jobRecovery.finish(') < quit.indexOf('stopMachineBeforeQuit('), 'before the stop sequence / port close');
 });

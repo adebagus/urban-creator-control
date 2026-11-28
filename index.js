@@ -41,7 +41,7 @@ function showErrorDialog(err, attempts) {
       detail: `${err.message}\r\r\rIf you feel this shouldn't be happening, please report it at:\r\rhttps://github.com/adebagus/urban-creator-control/issues`,
     };
     let window = BrowserWindow.getFocusedWindow()
-    dialog.showMessageBoxSync(window, options)
+    showNativeMessageBox(window, options).catch(function() {})
   } catch (e) {
     console.error(`An error occurred trying show an error, ho-boy. ${e}. We'll try again ${attempts} more time(s).`)
     setTimeout(() => {
@@ -617,6 +617,10 @@ var alarmAnswerTimer = null;
 // on a polled USB connection means the port is gone. 0 = not watching.
 var lastControllerRx = 0;
 var STATUS_WATCHDOG_MS = 3000;
+// Native message boxes on screen (showNativeMessageBox): the watchdog does
+// not trip while one is up - bench 2.1.0, a quit question must never be what
+// drops the port.
+var nativeDialogsOpen = 0;
 // ...except during a homing cycle: GRBL Mythos runs the homing loop
 // (limits.c limits_go_home) without servicing realtime commands, so "?" gets
 // no answer from $H until the cycle ends (bench 27 Nov: false "terputus"
@@ -2541,6 +2545,20 @@ function onPortWriteDone(err) {
 function onPortLost(reason) {
   if (!(status.comms.connectionStatus > 0)) return; // already handled
   serialLog('error', 'Port lost (' + reason + ')');
+  // Bench 2.1.0: the port used to close with nothing sent - a board that is
+  // in fact alive (the replies stopped, not the board) kept its last M3/M4 S
+  // with nobody watching. Best effort, straight to the port (the queue is
+  // about to be wiped): feed hold, then soft reset - spindle / laser off. A
+  // board that is really gone just never gets them.
+  try {
+    if (status.comms.interfaces.type == 'usb' && portIsOpen()) {
+      port.write('!');
+      port.write(String.fromCharCode(0x18));
+      serialLog('info', 'Port lost: feed hold (!) + soft reset (0x18) written before the close (best effort)');
+    }
+  } catch (e) {
+    serialLog('warn', 'Port lost: could not write the feed hold / soft reset (' + e.message + ')');
+  }
   io.sockets.emit('data', {
     'command': 'disconnect',
     ...serverText.msg('port.lost', { reason: reason }),
@@ -2554,7 +2572,7 @@ function onPortLost(reason) {
 // polled USB connection that is up (not while flashing firmware, status 6).
 function statusTick() {
   if (!(status.comms.connectionStatus > 0)) return;
-  if (status.comms.connectionStatus != 6 && status.comms.interfaces.type == 'usb' && lastControllerRx > 0) {
+  if (status.comms.connectionStatus != 6 && status.comms.interfaces.type == 'usb' && lastControllerRx > 0 && !(nativeDialogsOpen > 0)) {
     var homing = homingInFlight();
     var limit = watchdogLimitMs(homing);
     if (Date.now() - lastControllerRx > limit) {
@@ -3290,52 +3308,93 @@ var quitPromptOpen = false;
 // confirmation. Callers that can abort their own event (the window 'close'
 // handler, will-quit) MUST check the return value and preventDefault(),
 // otherwise the window/app would go away anyway despite the user saying no.
+//
+// Bench 2.1.0: this used to be showMessageBoxSync - it froze the main process
+// while the question was on screen (no line sent, no "?" polled, no reply
+// read), so the job starved and, the moment the user clicked Batal, the
+// watchdog saw seconds without a reply and dropped the port: the job it had
+// just asked about was killed. Now the question is async - the job keeps
+// streaming behind it - and this returns false at once (the window stays);
+// "Tetap Tutup" starts the quit later (beginQuit). quitPromptOpen keeps every
+// other quit trigger from stacking a second dialog meanwhile.
 function quitAndCleanup(exitCode) {
   if (isQuitting) return true; // already past the point of no return
   if (quitPromptOpen) return false; // don't stack a second dialog on the first
 
   if (isMachineBusy()) {
-    var choice = 1; // default to "go ahead" only if the dialog itself fails
-    var promptOptions = {
-      type: 'warning',
-      buttons: ['Batal', 'Tetap Tutup'],
-      defaultId: 0, // Enter = Batal
-      cancelId: 0, // Esc / closing the dialog = Batal
-      noLink: true,
-      title: APP_DISPLAY_NAME,
-      message: 'Job sedang berjalan - tutup aplikasi sekarang?',
-      detail: 'Mesin masih aktif (status: ' + (status.comms.runStatus || 'tidak diketahui') +
-        ').\n\nMenutup aplikasi akan memutus koneksi ke controller. Jika Anda tetap menutup, ' +
-        'aplikasi lebih dulu mengirim feed hold dan soft reset supaya mesin berhenti terkendali - ' +
-        'tapi job yang sedang berjalan tetap batal dan tidak bisa dilanjutkan.'
-    };
-
-    quitPromptOpen = true;
-    try {
-      // Sync on purpose: this blocks the main process while the dialog is up,
-      // so no other quit trigger, socket event or timer can slip in and start
-      // tearing things down behind the dialog's back. An async dialog here
-      // would be exactly the race this guard exists to prevent.
-      choice = jogWindow ?
-        dialog.showMessageBoxSync(jogWindow, promptOptions) :
-        dialog.showMessageBoxSync(promptOptions);
-    } catch (e) {
-      // No window to parent to, or dialogs unavailable. Refusing to quit here
-      // would make the app impossible to close, pushing the user toward a
-      // force-kill - which is the ungraceful teardown this whole path exists
-      // to avoid. Proceed, but the controlled-stop below still runs.
-      serialLog('error', 'Could not show quit confirmation (' + e.message + ') - proceeding with guarded quit');
-      choice = 1;
-    } finally {
-      quitPromptOpen = false;
-    }
-
-    if (choice !== 1) {
-      serialLog('info', 'Quit cancelled by user - machine still busy, app stays open');
-      return false;
-    }
+    askQuitWhileBusy(exitCode);
+    return false; // the answer comes later
   }
 
+  beginQuit(exitCode);
+  return true;
+}
+
+function askQuitWhileBusy(exitCode) {
+  var promptOptions = {
+    type: 'warning',
+    buttons: ['Batal', 'Tetap Tutup'],
+    defaultId: 0, // Enter = Batal
+    cancelId: 0, // Esc / closing the dialog = Batal
+    noLink: true,
+    title: APP_DISPLAY_NAME,
+    message: 'Job sedang berjalan - tutup aplikasi sekarang?',
+    detail: 'Mesin masih aktif (status: ' + (status.comms.runStatus || 'tidak diketahui') +
+      ').\n\nJob tetap berjalan selama pertanyaan ini terbuka; Batal = lanjut tanpa gangguan.\n\n' +
+      'Menutup aplikasi akan memutus koneksi ke controller. Jika Anda tetap menutup, ' +
+      'aplikasi lebih dulu mengirim feed hold dan soft reset supaya mesin berhenti terkendali - ' +
+      'tapi job yang sedang berjalan tetap batal dan tidak bisa dilanjutkan.'
+  };
+
+  quitPromptOpen = true;
+  serialLog('info', 'Quit requested while the machine is busy - asking (the job keeps running meanwhile)');
+  return showNativeMessageBox(jogWindow, promptOptions).then(function(result) {
+    return result && result.response;
+  }, function(e) {
+    // No window to parent to, or dialogs unavailable. Refusing to quit here
+    // would make the app impossible to close, pushing the user toward a
+    // force-kill - which is the ungraceful teardown this whole path exists
+    // to avoid. Proceed, but the controlled stop in beginQuit still runs.
+    serialLog('error', 'Could not show quit confirmation (' + (e && e.message) + ') - proceeding with guarded quit');
+    return 1;
+  }).then(function(choice) {
+    quitPromptOpen = false;
+    if (choice !== 1) {
+      serialLog('info', 'Quit cancelled by user - machine still busy, app stays open');
+      return;
+    }
+    beginQuit(exitCode);
+  });
+}
+
+// Every native message box goes through here: async (never the *Sync form -
+// it freezes the main process, the serial sender lives there), and the
+// status watchdog is paused while it is up (statusTick). Its 3 s window
+// starts again when the box closes, so a really silent board is still
+// caught - only never by the dialog itself. Never rejects synchronously.
+function showNativeMessageBox(win, options) {
+  var shown;
+  nativeDialogsOpen++;
+  try {
+    shown = Promise.resolve(win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options));
+  } catch (e) {
+    shown = Promise.reject(e);
+  }
+  function closed() {
+    nativeDialogsOpen = Math.max(0, nativeDialogsOpen - 1);
+    if (lastControllerRx > 0) lastControllerRx = Math.max(lastControllerRx, Date.now());
+  }
+  return shown.then(function(r) {
+    closed();
+    return r;
+  }, function(e) {
+    closed();
+    throw e;
+  });
+}
+
+function beginQuit(exitCode) {
+  if (isQuitting) return;
   isQuitting = true;
 
   // P9: the quit is going ahead (any confirmation above has been answered).
@@ -3400,8 +3459,6 @@ function quitAndCleanup(exitCode) {
       taskDone();
     }
   });
-
-  return true;
 }
 // --- end graceful shutdown ---------------------------------------------------
 

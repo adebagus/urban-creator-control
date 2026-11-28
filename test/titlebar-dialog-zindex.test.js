@@ -76,11 +76,12 @@ test('structure: the titlebar in app/index.html is the same element this CSS rul
   assert.match(INDEX_HTML, /<div id="windowtitlebar" class="window-caption[^"]*"/);
 });
 
-test('structure: the "job running - quit anyway?" confirmation is dialog.showMessageBoxSync, not Metro.dialog.create (never a Metro-vs-Metro z-index fight)', () => {
-  const start = INDEX_JS.indexOf('function quitAndCleanup(exitCode)');
+test('structure: the "job running - quit anyway?" confirmation is a native Electron dialog (async - bench 2.1.0), not Metro.dialog.create (never a Metro-vs-Metro z-index fight)', () => {
+  const start = INDEX_JS.indexOf('function askQuitWhileBusy(exitCode)');
   assert.notEqual(start, -1);
   const end = INDEX_JS.indexOf('\n}\n', start);
   const body = INDEX_JS.slice(start, end);
-  assert.match(body, /dialog\.showMessageBoxSync\(/, 'must be the native Electron dialog');
+  assert.match(body, /showNativeMessageBox\(jogWindow, promptOptions\)/, 'must be the native Electron dialog');
+  assert.match(INDEX_JS, /dialog\.showMessageBox\(win, options\)/);
   assert.ok(!/Metro\.dialog/.test(body), 'must NOT be a second Metro (DOM) dialog');
 });
