@@ -515,7 +515,8 @@
     },
     "zeroUnchanged": "The work zero was not changed.",
     "unlock": "Unlock",
-    "close": "Close"
+    "close": "Close",
+    "moreFields": "↓ more fields"
   },
   "rtab": {
     "probe": "Probe",

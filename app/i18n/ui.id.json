@@ -515,7 +515,8 @@
     },
     "zeroUnchanged": "Nol kerja tidak diubah.",
     "unlock": "Buka Kunci",
-    "close": "Tutup"
+    "close": "Tutup",
+    "moreFields": "↓ isian lain"
   },
   "rtab": {
     "probe": "Probe",

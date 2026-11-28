@@ -848,3 +848,28 @@
   border-color: #fa6800;
   color: #fff;
 }
+
+/* after-bench 3: more fields below - a shadow and "↓ isian lain" at the
+   bottom of the scrolling area (probe-panel.js probeScrollHint) */
+.probe-more {
+  display: none;
+  position: sticky;
+  bottom: 0;
+  margin: 0 -8px -8px;
+  padding: 14px 8px 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #c25400;
+  cursor: pointer;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff 55%);
+}
+
+.probe-body.probe-more-on .probe-more {
+  display: block;
+}
+
+.theme_dark .probe-more {
+  color: #ffb27a;
+  background: linear-gradient(to bottom, rgba(30, 30, 30, 0), #1e1e1e 55%);
+}

@@ -145,7 +145,9 @@ function probePanelRender() {
   } else {
     html += '<div class="probe-fill">' + probeT('fillFirst') + '</div>';
   }
+  html += '<div class="probe-more" id="probePanelMore">' + probeT('moreFields') + '</div>';
   el.innerHTML = html;
+  probeScrollHint();
   // always in sight, under the scrolling fields: the touch check, Mulai, the result
   html = '<div class="probe-touch"><span class="pin-ind pin-off" id="probePanelChip">PROBE</span> <span id="probePanelChipText" class="probe-hint">' + probeT('touchFirst') + '</span>' +
     '<button type="button" class="button success probe-start" id="probePanelStart" disabled><span class="fas fa-play"></span> ' + probeT('start') + '</button>' +
@@ -221,10 +223,23 @@ function probePanelUpdate(st) {
   $('#probeTabs .probe-tab').prop('disabled', running);
 }
 
+// After-bench 3: fields hidden below the scrolling area -> a shadow and
+// "↓ isian lain" at its bottom (sticky); off at the end of the list
+function probeScrollHint() {
+  var el = document.getElementById('probePanelBody');
+  if (!el) return;
+  $(el).toggleClass('probe-more-on', el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+}
+
 function probePanelBind() {
   if (probePanel.bound) return;
   probePanel.bound = true;
   var panel = $('#probePanel');
+  $('#probePanelBody').on('scroll', probeScrollHint);
+  panel.on('click', '#probePanelMore', function() {
+    var el = document.getElementById('probePanelBody');
+    if (el) el.scrollTop += Math.round(el.clientHeight * 0.7);
+  });
   panel.on('click', '.probe-tab', function() {
     probePanelSelectTab($(this).attr('data-tab'));
   });
@@ -422,6 +437,7 @@ function probePanelFill(z) {
     var h = panel.offsetHeight;
     $(panel).toggleClass('probe-compact', h < 300).toggleClass('probe-tiny', h < 240);
   }
+  probeScrollHint();
 }
 
 if (typeof $ === 'function' && typeof document !== 'undefined') {
