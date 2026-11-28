@@ -59,14 +59,41 @@ var grblErrorCodes = {
   54: "Retract position is less than drill depth.",
   55: "Attempt to home two auto squared axes at the same time.",
   56: "Coordinate system is locked.",
+  // C14 (2.1.0): the rest of grblHAL's status codes (core errors.c); codes it
+  // gives no text for are named after their meaning
+  57: "Unexpected file demarcation.",
+  58: "Port is not available.",
   60: "SD Card mount failed.",
   61: "SD Card file open/read failed.",
   62: "SD Card directory listing failed.",
   63: "SD Card directory not found.",
   64: "SD Card file empty.",
+  65: "File system not mounted.",
+  66: "File system is read only.",
+  70: "Bluetooth initialisation failed.",
+  71: "Unknown operation found in expression.",
+  72: "Divide by zero in expression attempted.",
+  73: "Too large or too small argument provided.",
+  74: "Argument is not valid for the operation.",
+  75: "Expression is not valid.",
+  76: "Either NAN (not a number) or infinity was returned from expression.",
   77: "Authentication required.",
   78: "Access denied.",
-  79: "Not allowed while critical event is active."
+  79: "Not allowed while critical event is active.",
+  80: "Flow statement only allowed in filesystem macro.",
+  81: "Unknown or invalid flow statement.",
+  82: "Stack overflow while executing flow statement.",
+  83: "Out of memory while executing flow statement.",
+  84: "Could not open file.",
+  85: "File system format failed.",
+  86: "Port is not usable.",
+  87: "Tool in spindle.",
+  88: "No tool in spindle.",
+  89: "File delete failed.",
+  90: "Cutter compensation is already active.",
+  91: "Command not allowed while cutter compensation is active.",
+  92: "Cutter compensation is not valid for current move.",
+  253: "User defined error occurred."
 };
 
 
@@ -89,7 +116,12 @@ var grblAlarmCodes = {
   15: "Homing fail. Could not find second limit switch for auto squared axis within search distances. Try increasing max travel, decreasing pull-off distance, or check wiring.",
   16: "Power on selftest (POS) failed.",
   17: "Motor fault.",
-  18: "Homing fail. Bad configuration."
+  18: "Homing fail. Bad configuration.",
+  // C14 (2.1.0): grblHAL core alarms.c
+  19: "Modbus exception. Timeout or message error.",
+  20: "I/O expander communication failed.",
+  21: "Non Volatile Storage (EEPROM) failure.",
+  22: "Buffer overflow."
 };
 
 var grblSettingCodes = {
@@ -198,11 +230,12 @@ var grblSettingCodes = {
   536: "WS2812B LED strip length, max: 255"
 };
 
+// C14: a code this table does not know (a newer firmware) reads as such - not "undefined"
 exports.errors = function(id) {
-  return grblErrorCodes[id];
+  return grblErrorCodes[id] || 'Unknown error code - see the controller firmware documentation.';
 };
 exports.alarms = function(id) {
-  return grblAlarmCodes[id];
+  return grblAlarmCodes[id] || 'Unknown alarm code - see the controller firmware documentation.';
 };
 exports.settings = function(id) {
   return grblSettingCodes[id];

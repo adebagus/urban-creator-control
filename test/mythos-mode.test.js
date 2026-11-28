@@ -217,7 +217,9 @@ test('C7: websocket.js - Pn:A lights the Y2 row, Pn:R the E-stop row; Troublesho
   const ws = read('app/js/websocket.js');
   // C9: the badge text comes from app/i18n/ui.<lang>.json
   assert.match(ws, /case 'A':\s*\n\s*\$\('\.y2pin'\)\.removeClass\('success'\)\.addClass\('alert'\)\.html\(t\('ui:pin\.triggered'\)\)/);
-  assert.match(ws, /case 'R':[\s\S]{0,200}\$\('\.estoppin'\)\.removeClass\('success'\)\.addClass\('alert'\)\.html\(t\('ui:pin\.triggered'\)\)/);
+  // C14: Pn:R is the E-stop only on Mythos (grblHAL's is Pn:E, its own case)
+  assert.match(ws, /case 'R':[\s\S]{0,200}if \(isMythosFirmware\(status\.machine\.firmware\)\) \{\s*\$\('\.estoppin'\)\.removeClass\('success'\)\.addClass\('alert'\)\.html\(t\('ui:pin\.triggered'\)\)/);
+  assert.match(ws, /case 'E':\s*\n\s*\$\('\.estoppin'\)\.removeClass\('success'\)\.addClass\('alert'\)\.html\(t\('ui:pin\.triggered'\)\) \/\/ grblHAL/);
   assert.match(ws, /\$\("#firmwareversionstatus"\)\.text\(firmwareStatusLabel\(status\.machine\.firmware\)\)/);
   assert.match(ws, /applyMythosMode\(status\)/);
 });

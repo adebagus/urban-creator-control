@@ -7,13 +7,16 @@
 //  locked  Mythos E-stop released but the board still in Alarm (ALARM:3 +
 //          [MSG:E-stop active], status.machine.estopLatched in index.js)
 //          until $X / $H succeeds
-// "E-STOP" only on Mythos (Pn:R is its E-stop, PB5); other firmware: "RESET".
+// "E-STOP" only on Mythos (Pn:R is its E-stop, PB5) and grblHAL (Pn:E, its
+// E-stop input; ALARM:10 latches it until a reset - C14); other firmware:
+// "RESET" (Pn:R).
 // The 4th chip is "Y2" when A drives the second Y motor ($309=1), else "A",
 // and only shown with a 4th axis. Needs mythos.js.
 
 function pinIndicatorStates(st) {
   var m = (st && st.machine) || {};
   var mythos = isMythosFirmware(m.firmware);
+  var hal = !mythos && !!m.firmware && m.firmware.platform === 'grblHAL';
   var y2 = mythosALocked(st);
   var pins = m.inputs || [];
   var has = function(p) {
@@ -28,10 +31,14 @@ function pinIndicatorStates(st) {
     list.push({ pin: 'A', label: y2 ? 'Y2' : 'A', title: (y2 ? 'Limit Y2, auto-square' : 'Limit A') + ' (Pn:A)', state: has('A') ? 'on' : 'off' });
   }
   list.push({ pin: 'P', label: 'PROBE', title: 'Probe (Pn:P)', state: has('P') ? 'probe' : 'off' });
-  var r = { pin: 'R', label: mythos ? 'E-STOP' : 'RESET', title: (mythos ? 'E-stop' : 'Reset') + ' (Pn:R)', state: has('R') ? 'on' : 'off' };
-  if (r.state === 'off' && mythos && m.estopLatched) {
+  var pin = hal ? 'E' : 'R';
+  var named = mythos || hal;
+  var r = { pin: pin, label: named ? 'E-STOP' : 'RESET', title: (named ? 'E-stop' : 'Reset') + ' (Pn:' + pin + ')', state: has(pin) ? 'on' : 'off' };
+  if (r.state === 'off' && named && m.estopLatched) {
     r.state = 'locked';
-    r.title = 'E-stop terkunci (Pn:R dilepas, mesin masih ALARM): kirim $X atau $H untuk membuka';
+    r.title = mythos ?
+      'E-stop terkunci (Pn:R dilepas, mesin masih ALARM): kirim $X atau $H untuk membuka' :
+      'E-stop terkunci (ALARM:10, Pn:E dilepas): klik Buka Kunci (reset lalu $X) untuk membuka';
   }
   list.push(r);
   return list;

@@ -1642,6 +1642,11 @@ io.on("connection", function(socket) {
               case 'grbl':
                 // sentBuffer.shift();
                 var alarmCode = parseInt(data.split(':')[1]);
+                if (alarmCode === 10) {
+                  // C14: grblHAL E-stop (Alarm_EStop): latched until a reset once
+                  // the E-stop is released - the indicator shows it locked
+                  status.machine.estopLatched = true;
+                }
                 debug_log('ALARM: ' + alarmCode + ' - ' + grblStrings.alarms(alarmCode));
                 status.comms.alarm = alarmCode + ' - ' + grblStrings.alarms(alarmCode)
                 if (alarmCode != 5) {
@@ -3191,7 +3196,8 @@ function closeBackendServers(callback) {
 function isMachineBusy() {
   try {
     if ([3, 4, 6].indexOf(status.comms.connectionStatus) !== -1) return true;
-    if (/^(Run|Hold|Jog|Door|Running|Paused|Resuming)/i.test(String(status.comms.runStatus || ''))) return true;
+    // C14: "Tool" - grblHAL waiting at an M6 tool change, mid-job
+    if (/^(Run|Hold|Jog|Door|Tool|Running|Paused|Resuming)/i.test(String(status.comms.runStatus || ''))) return true;
     if (typeof gcodeQueue !== 'undefined' && gcodeQueue.length > queuePointer) return true;
   } catch (e) {}
   return false;
@@ -3383,7 +3389,13 @@ function parseFeedback(data) {
   if (state == "Idle") {
     jobRecovery.onIdle(sentBuffer.length === 0);
   }
-  if (state == "Alarm") {
+  // C14: grblHAL may report the alarm with its code, "<Alarm:10|...>"
+  // (status report option alarm_substate) - still Alarm
+  var alarmSub = /^Alarm:(\d+)$/.exec(state);
+  if (alarmSub && parseInt(alarmSub[1], 10) === 10) {
+    status.machine.estopLatched = true; // grblHAL E-stop
+  }
+  if (state.indexOf("Alarm") === 0) {
     // debug_log("ALARM:  " + data)
     status.comms.connectionStatus = 5;
     switch (status.machine.firmware.type) {

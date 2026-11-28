@@ -841,7 +841,12 @@ function initSocket() {
           case 'R':
             // console.log('PIN: SOFTRESET');
             $('.resetpin').removeClass('success').addClass('alert').html('RST:ON')
-            $('.estoppin').removeClass('success').addClass('alert').html(t('ui:pin.triggered')) // Mythos: E-stop (C7)
+            if (isMythosFirmware(status.machine.firmware)) {
+              $('.estoppin').removeClass('success').addClass('alert').html(t('ui:pin.triggered')) // Mythos: E-stop (C7)
+            }
+            break;
+          case 'E':
+            $('.estoppin').removeClass('success').addClass('alert').html(t('ui:pin.triggered')) // grblHAL: E-stop (C14)
             break;
           case 'S':
             // console.log('PIN: CYCLESTART');

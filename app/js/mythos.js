@@ -62,21 +62,26 @@ function applyMythosALock(st) {
 var mythosModeShown = null;
 
 function applyMythosMode(st) {
-  var mythos = isMythosFirmware(mythosFirmwareOf(st));
+  var fw = mythosFirmwareOf(st);
+  var mythos = isMythosFirmware(fw);
+  var hal = !mythos && !!fw && fw.platform === 'grblHAL' && !!fw.type; // C14: its E-stop is Pn:E
   var y2 = mythosALocked(st);
   var m = mythosStatusOf(st);
   var pending309 = mythos && !!(m && m.machine && m.machine.pendingReset309);
-  var key = mythos + '|' + y2 + '|' + pending309;
+  var key = mythos + '|' + hal + '|' + y2 + '|' + pending309;
   if (key !== mythosModeShown) {
     mythosModeShown = key;
     // "$309=v" accepted, the board applies it at its next reset (index.js)
     $('#mythos309PendingRow').toggle(pending309);
     // Troubleshooting > Inputs
-    $('#inputRowEstop').toggle(mythos);
+    $('#inputRowEstop').toggle(mythos || hal);
     $('#inputRowY2').toggle(y2);
     $('#inputRowDoor').toggle(!mythos);
     $('.resetpin').toggle(!mythos); // Pn:R is the E-stop on Mythos: its own row
     $('#inputYLabel').text(y2 ? 'Y1-Limit' : 'Y-Limit');
+    // C14: ATC / TLS / TCZ are GRBL Mythos commands ($341 modes, $TLS, $TCZ):
+    // only with Mythos; the input indicator row below moves up into the gap
+    $('#atcTlsTczRow').toggle(mythos);
     // A axis
     $('#aPos').toggle(!y2);
     $('#aY2Label').toggle(y2);
