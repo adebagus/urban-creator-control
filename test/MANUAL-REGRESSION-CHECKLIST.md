@@ -490,3 +490,27 @@ ada, dengan controller Grbl/FluidNC biasa. (Token `ES` di NEWOPT = E-stop, BUKAN
 - [ ] **Waktu load** (catat): file ~55k baris dan ~270k baris dari Buka G-CODE sampai preview tampil.
       Ukuran di PC dev (28 Nov, median 3×): 55k 447 → 284 ms, 276k 2138 → 1320 ms; FPS tetap ~14 (dibatasi loop
       render app).
+
+## C14 — UC-200 (grblHAL, BlackPill F401) — jalankan sebelum freeze 2.1.0
+
+Siapkan: UC-200 dengan limit X/Y/Z, probe + plat, tombol E-stop; UC-100 (Mythos) untuk langkah ganti board.
+
+- [ ] **Sambung**: log "Firmware terdeteksi: grblHAL versi 1.1f …"; Troubleshooting > Firmware "grblHAL 1.1f (tanggal)".
+      Grup **ATC / TLS / TCZ tidak tampil**; baris indikator X Y Z PROBE E-STOP naik ke tempatnya.
+- [ ] **$I** (konsol): ada `[FIRMWARE:grblHAL]`, `[NEWOPT:…ENUMS…]`; satu baris "N definisi setting dibaca dari controller".
+- [ ] **Grbl Settings**: nama/keterangan baris dari grblHAL (bukan judul template OpenBuilds); ikon (i) bantuan Indonesia
+      ada untuk $0–$133; TIDAK ada bantuan $309/$319/$329/$341/$29/$347/$394. Ubah $1, Save → tersimpan (`$1=…` di log).
+- [ ] **Limit**: tekan X, Y, Z satu per satu → chip merah + Troubleshooting Inputs "TERPICU"; lepas → abu-abu.
+- [ ] **Probe**: sentuhkan klip ke plat → chip PROBE kuning.
+- [ ] **E-stop**: tekan → chip **E-STOP merah**, log `ALARM: 10 - EStop asserted. Clear and reset`, Troubleshooting baris
+      E-stop "TERPICU". Lepas → chip **bergembok** (tooltip "ALARM:10 … Buka Kunci"). Klik **Buka Kunci** → reset + `$X`,
+      chip abu-abu, status Idle (atau ALARM:11 bila homing diwajibkan → `$H`).
+- [ ] **Alarm substate** (opsional): aktifkan opsi laporan alarm substate di grblHAL ($10), tekan E-stop → status
+      `Alarm:10` tetap dianggap Alarm (tombol job terkunci, Buka Kunci tersedia).
+- [ ] **Homing** `$H` (sumbu dengan jarak terjauh): tidak ada "koneksi terputus" selama homing; status "Home" tampil.
+- [ ] **Job pendek**: Jalankan, Jeda, Lanjutkan, Hentikan; serial.log sama dengan file.
+- [ ] **M6 dalam job** (`$341=0`): catat perilakunya (status `Tool`; job menunggu Cycle Start). Coba tutup app saat
+      status `Tool` → muncul konfirmasi. Lihat usulan 1 di `docs/c14-grblhal-audit.md`.
+- [ ] **Ganti board tanpa restart**: Putuskan UC-200, sambung UC-100 → grup ATC/TLS/TCZ muncul, chip E-STOP mengikuti
+      `Pn:R`, bantuan Mythos tampil. Kembali ke UC-200 → grup hilang lagi.
+- [ ] **GRBL 1.1 Arduino** (bila ada): banner `Grbl 1.1h` → ATC/TLS/TCZ tersembunyi, chip terakhir "RESET".
