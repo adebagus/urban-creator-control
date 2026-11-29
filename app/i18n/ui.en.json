@@ -385,7 +385,16 @@
     "laserMode": "laser mode on",
     "laserModeOff": "laser mode off",
     "homingCycleOff": "homing cycle 1 off",
-    "homingCycleZ": "homing cycle 1 = Z only"
+    "homingCycleZ": "homing cycle 1 = Z only",
+    "fileLaserTitle": "Laser file?",
+    "fileLaser": "This file looks like a laser job – switch to Laser mode?",
+    "fileToLaser": "Switch to Laser mode...",
+    "fileRouterTitle": "Router file?",
+    "fileRouter": "This file looks like a router (spindle) job – switch to Router mode?",
+    "fileToRouter": "Switch to Router mode...",
+    "fileKeep": "No, keep it",
+    "saveModeTitle": "Change the Router / Laser mode?",
+    "saveModeOk": "Yes, save"
   },
   "panel": {
     "show": "Show panel",

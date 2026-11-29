@@ -21,6 +21,8 @@ function setConnectBar(val, status) {
   // after-bench 4: Mode / Mesin / Ganti Tool dimmed while not connected - not hidden, so nothing moves (B9)
   $('.ribbon-machine').toggleClass('uc-offline', !(val > 0));
   if (val == 0) { // Not Connected Yet
+    // bench 30 Nov: MODE shows Router (the firmware default, $32=0) until a $$ says otherwise
+    if (typeof machineModeShowDefault === 'function') machineModeShowDefault();
     // Status Badge
     $('#connectStatus').html(t('ui:status.portNot'));
     // Connect/Disconnect Button

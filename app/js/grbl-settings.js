@@ -477,8 +477,7 @@ function autoBackup(note) {
   console.log('Settings saved and backup created.');
 }
 
-function grblSaveSettings() {
-  autoBackup("Updated Grbl Settings")
+function grblSaveSettings(modeConfirmed) {
   var toSaveCommands = [];
   var badValues = [];
   var saveProgressBar = $("#grblSaveProgress").data("progress");
@@ -503,6 +502,21 @@ function grblSaveSettings() {
     ucNumWarn(badValues.join(', '));
     return; // nothing is written while one value cannot be read
   }
+  // bench 30 Nov: $32 / $44 (Router / Laser) never without a confirmation -
+  // also when they were changed in this table
+  var modeLines = toSaveCommands.filter(function(c) {
+    return /^\$(32|44)=/.test(c);
+  });
+  if (modeLines.length && !modeConfirmed && typeof machineConfirm === 'function') {
+    machineConfirm(t('ui:machine.saveModeTitle'), '<p>' + t('ui:machine.changes') + '</p><div class="machine-change">' + modeLines.map(function(c) {
+      var k = c.split('=')[0];
+      return k + ' = ' + grblParams[k] + ' &rarr; ' + c.split('=')[1];
+    }).join('<br>') + '</div>', t('ui:machine.saveModeOk'), function() {
+      grblSaveSettings(true);
+    });
+    return;
+  }
+  autoBackup("Updated Grbl Settings")
   if (toSaveCommands.length > 0) {
     //console.log("commands", toSaveCommands)
     let counter = 0;
@@ -887,6 +901,15 @@ function syncMachineProfileCheckbox() {
   // buttons can never disagree with each other.
   $('#routerToggleBtn').toggleClass('toggle-btn-on', !isLaser);
   $('#laserToggleBtn').toggleClass('toggle-btn-on', isLaser);
+  // bench 30 Nov: a file open that looks like the other mode -> a suggestion (machine-toggles.js)
+  if (typeof machineModeSuggest === 'function' && typeof laserFileKey === 'function' && typeof laserPreview !== 'undefined' && laserPreview.data) machineModeSuggest(laserPreview.data.laser, laserFileKey(laserPreview.data));
+}
+
+// Bench 30 Nov: not connected (or $32 not read yet) -> MODE shows Router, the
+// GRBL Mythos default ($32=0, DEFAULT_LASER_MODE 0). Display only - nothing sent.
+function machineModeShowDefault() {
+  $('#routerToggleBtn').toggleClass('toggle-btn-on', true);
+  $('#laserToggleBtn').toggleClass('toggle-btn-on', false);
 }
 
 // P8: Router/Laser profile buttons on the Machine Control screen - same

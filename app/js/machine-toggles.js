@@ -80,6 +80,49 @@ function machineModeSelect(type) {
     });
 }
 
+// ---- Bench 30 Nov: the file looks like the other mode -> a suggestion ----
+// Laser file: M4, or S varying along the moves (laser-preview.js laserDetect).
+// Router file: M3 with S on the M3 line only (no S on any move). Anything
+// else is unclear and suggests nothing. Only while connected and idle with
+// $32 read. The button opens the normal mode confirmation (machineModeSelect);
+// nothing is ever switched by itself. Once per file.
+var machineModeHinted = {};
+
+function machineModeFileHint(info, params, cs) {
+  if (!info || !params || params.$32 === undefined || !(cs === 1 || cs === 2)) return null;
+  var laser32 = parseFloat(params.$32) === 1;
+  var varying = !!info.anyOn && info.motionS >= 10 && info.distinctS >= 2;
+  var laserFile = info.maxPower > 0 && (!!info.m4 || varying);
+  var routerFile = !!info.anyOn && !info.m4 && !info.motionS;
+  if (laserFile && !laser32) return 'laser';
+  if (routerFile && laser32) return 'router';
+  return null;
+}
+
+function machineModeSuggest(info, key) {
+  var cs = typeof laststatus !== 'undefined' && laststatus && laststatus.comms ? laststatus.comms.connectionStatus : 0;
+  var want = machineModeFileHint(info, typeof grblParams !== 'undefined' ? grblParams : null, cs);
+  if (!want || machineModeHinted[key]) return;
+  machineModeHinted[key] = true;
+  var laser = want === 'laser';
+  Metro.dialog.create({
+    title: t(laser ? 'ui:machine.fileLaserTitle' : 'ui:machine.fileRouterTitle'),
+    content: '<div class="machine-confirm"><p>' + t(laser ? 'ui:machine.fileLaser' : 'ui:machine.fileRouter') + '</p></div>',
+    clsDialog: 'machine-confirm-dialog',
+    removeOnClose: true,
+    actions: [{
+      caption: t(laser ? 'ui:machine.fileToLaser' : 'ui:machine.fileToRouter'),
+      cls: 'js-dialog-close warning',
+      onclick: function() {
+        machineModeSelect(want); // its own confirmation shows what changes
+      }
+    }, {
+      caption: t('ui:machine.fileKeep'),
+      cls: 'js-dialog-close'
+    }]
+  });
+}
+
 // ---- TLS (GRBL Mythos): stores the machine position NOW as the toolsetter
 // position (like G28.1 - the machine does not move; CHANGELOG_FIXED19). The
 // automatic tool change (M6, $341=3) later moves there to measure. Asks first,
@@ -146,5 +189,5 @@ if (typeof $ === 'function' && typeof document !== 'undefined') {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { machineModeChanges: machineModeChanges };
+  module.exports = { machineModeChanges: machineModeChanges, machineModeFileHint: machineModeFileHint };
 }

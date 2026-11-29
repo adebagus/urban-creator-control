@@ -94,6 +94,13 @@ function laserPreviewSetup(obj, data) {
   laserPreview.detect = laserDetect(data && data.laser, typeof grblParams !== 'undefined' ? grblParams : null);
   $('#laserPreviewBtn').toggle(laserPreview.detect.laser);
   laserPreviewApply();
+  // bench 30 Nov: a laser file in Router mode (or the other way round) -> a suggestion, never a switch
+  if (typeof machineModeSuggest === 'function') machineModeSuggest(data && data.laser, laserFileKey(data));
+}
+
+// one key per parsed file (the suggestion is offered once per file)
+function laserFileKey(data) {
+  return data ? [data.n, JSON.stringify(data.laser || {})].join('|') : '';
 }
 
 function laserPreviewApply() {
@@ -137,5 +144,5 @@ function laserPreviewRecolor() {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { laserDetect: laserDetect, laserRamp: laserRamp, laserSegments: laserSegments, LASER_MIN_MOTION_S: LASER_MIN_MOTION_S };
+  module.exports = { laserFileKey: laserFileKey, laserDetect: laserDetect, laserRamp: laserRamp, laserSegments: laserSegments, LASER_MIN_MOTION_S: LASER_MIN_MOTION_S };
 }

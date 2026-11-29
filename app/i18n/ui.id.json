@@ -385,7 +385,16 @@
     "laserMode": "mode Laser nyala",
     "laserModeOff": "mode Laser mati",
     "homingCycleOff": "homing cycle 1 mati",
-    "homingCycleZ": "homing cycle 1 = hanya Z"
+    "homingCycleZ": "homing cycle 1 = hanya Z",
+    "fileLaserTitle": "File laser?",
+    "fileLaser": "File ini tampak untuk laser – pindah ke mode Laser?",
+    "fileToLaser": "Pindah ke mode Laser...",
+    "fileRouterTitle": "File router?",
+    "fileRouter": "File ini tampak untuk router (spindle) – pindah ke mode Router?",
+    "fileToRouter": "Pindah ke mode Router...",
+    "fileKeep": "Tidak, tetap",
+    "saveModeTitle": "Ubah mode Router / Laser?",
+    "saveModeOk": "Ya, simpan"
   },
   "panel": {
     "show": "Tampilkan panel",

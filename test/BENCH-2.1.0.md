@@ -73,6 +73,8 @@ Job panjang (mis. raster laser ±7000 baris, atau router di udara). Saat mesin b
       mode gelap kontras seperti A5.
 - [ ] L11 Jog tetap bisa dipakai saat Panel Probe terbuka. Isian yang tersembunyi → "↓ isian lain".
 - [ ] L12 Panel bawah terbuka di Editor GCODE: tombol editor di dalam panel (tidak menimpa status bar).
+- [ ] L13 Mode default Router: app baru dibuka / tidak terhubung / sebelum $ terbaca → **Router** disorot (juga setelah putus dari board yang $32=1). Tidak ada $32/$44 di Log tanpa klik + konfirmasi; ubah $32 di tabel Grbl Settings lalu Simpan → dialog konfirmasi dulu.
+- [ ] L14 Terhubung, $32=0, buka file laser (M4 atau S berubah, mis. LightBurn) → saran "File ini tampak untuk laser – pindah ke mode Laser?"; **Tidak, tetap** → tidak ada yang dikirim; tombol pindah → dialog konfirmasi $32/$44 biasa. Buka file yang sama lagi → tidak ditanya lagi. $32=1 + file router (M3 S… saja) → saran ke Router. File dibuka sebelum terhubung → saran muncul setelah $ terbaca.
 
 ## C. UC-200 — grblHAL BlackPill F401
 
