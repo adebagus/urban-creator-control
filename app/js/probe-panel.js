@@ -208,6 +208,7 @@ function probePanelReady(st) {
 
 // every status: the touch chip, Mulai, the running step's end conditions
 function probePanelUpdate(st) {
+  probePanelBindSocket(); // a status came: the socket exists
   var running = !!(probePanel.runner && probePanel.runner.state === 'running');
   if (probePanel.runner) probePanel.runner.onStatus(st);
   var inputs = (st && st.machine && st.machine.inputs) || [];
@@ -265,15 +266,23 @@ function probePanelBind() {
     if (probePanel.runner) probePanel.runner.abort();
     socket.emit('stop', { stop: true, jog: false, abort: false });
   });
-  if (typeof socket !== 'undefined' && socket) {
-    socket.on('prbResult', function(p) {
-      if (probePanel.runner) probePanel.runner.onPrb(p);
-    });
-    socket.on('jobComplete', function(d) {
-      // a probe step is a short job without a start time (runJob isJob:false)
-      if (probePanel.runner && d && d.completed && !d.failed && !d.jobStartTime) probePanel.runner.onJobComplete();
-    });
-  }
+  probePanelBindSocket();
+}
+
+// Bench 2.1.0 (29 Nov): the panel's ready handler runs before websocket.js
+// has created "socket" - the listeners were skipped and never added later,
+// so the runner never heard a [PRB:] or a step's end ("tahap 1 dari 2"
+// forever). Bound whenever a socket exists, once per socket object.
+function probePanelBindSocket() {
+  if (typeof socket === 'undefined' || !socket || probePanel.boundSocket === socket) return;
+  probePanel.boundSocket = socket;
+  socket.on('prbResult', function(p) {
+    if (probePanel.runner) probePanel.runner.onPrb(p);
+  });
+  socket.on('jobComplete', function(d) {
+    // a probe step is a short job without a start time (runJob isJob:false)
+    if (probePanel.runner && d && d.completed && !d.failed && !d.jobStartTime) probePanel.runner.onJobComplete();
+  });
 }
 
 // ---- running ----
@@ -327,6 +336,7 @@ function probePanelStart() {
 
 function probePanelRun(plan) {
   probePanelBind();
+  probePanelBindSocket();
   probePanel.lastResult = '';
   $('#probePanelStatus').html('');
   probePanel.runner = new ProbeRunner(plan, {
@@ -357,9 +367,13 @@ function probePanelRun(plan) {
     fail: function(reason, info) {
       probePanel.touched = false;
       probePreviewClear();
-      probePanel.lastResult = '<span class="probe-bad">' + probeT('failShort') + '</span>';
+      // stopped on purpose (Hentikan - the panel's or the ribbon's): said as
+      // such, no "Probe gagal" dialog (bench E5.3)
+      var stopped = reason === 'stopped';
+      probePanel.lastResult = '<span class="probe-bad">' + probeT(stopped ? 'stoppedShort' : 'failShort') + '</span>';
       $('#probePanelStatus').html(probePanel.lastResult);
-      probePanelFailDialog(reason, info, plan);
+      if (typeof printLog === 'function') printLog('[ PROBE ] ' + probeT(stopped ? 'stoppedShort' : 'failShort'));
+      if (!stopped) probePanelFailDialog(reason, info, plan);
       probePanelUpdate(laststatus);
     }
   });

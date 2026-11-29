@@ -518,7 +518,8 @@
     "moreFields": "↓ isian lain",
     "viewTop": "tampak atas",
     "viewSide": "tampak samping",
-    "viewStart": "posisi awal mata pisau"
+    "viewStart": "posisi awal mata pisau",
+    "stoppedShort": "Probe dihentikan sebelum selesai - nol tidak berubah."
   },
   "num": {
     "format": "Angka \"{v}\" tidak dikenali. Pakai satu pemisah desimal - koma atau titik (9,8 atau 9.8) - tanpa pemisah ribuan. Tidak ada yang dikirim."

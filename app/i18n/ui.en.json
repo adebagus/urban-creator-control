@@ -518,7 +518,8 @@
     "moreFields": "↓ more fields",
     "viewTop": "from above",
     "viewSide": "from the side",
-    "viewStart": "where the bit starts"
+    "viewStart": "where the bit starts",
+    "stoppedShort": "Probe stopped before it finished - zero unchanged."
   },
   "num": {
     "format": "Number \"{v}\" not understood. Use one decimal separator - comma or point (9,8 or 9.8) - and no thousands separator. Nothing was sent."

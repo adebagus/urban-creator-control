@@ -1561,23 +1561,10 @@ io.on("connection", function(socket) {
             status.machine.probe.y = prbData[1];
             status.machine.probe.z = prbData[2].split(':')[0];
             status.machine.probe.state = success;
-            if (!probeLineInFlight()) {
-              // $# (or anything else that lists it): stored, not announced
-            } else if (success > 0) {
-              var output = {
-                'command': '[ PROBE ]',
-                ...serverText.msg('probe.done'),
-                'type': 'success'
-              }
-              io.sockets.emit('data', output);
-            } else {
-              var output = {
-                'command': '[ PROBE ]',
-                ...serverText.msg('probe.noContact'),
-                'type': 'error'
-              }
-              io.sockets.emit('data', output);
-            }
+            // Bench 2.1.0 (29 Nov): no "[ PROBE ] Probe selesai." per touch -
+            // a Probe panel run touches 2-12 times; the panel reports once, at
+            // the end (the [PRB:] line itself is in the log). A miss is the
+            // controller's ALARM:5.
             if (probeLineInFlight()) io.sockets.emit('prbResult', status.machine.probe);
           };
 
@@ -4133,16 +4120,20 @@ function finishJobAtIdle(state) {
   }
   if (++jobFinishing.idle < 2) return;
   jobFinishing = null;
-  io.sockets.emit('jobComplete', {
+  var done = {
     completed: true,
     failed: false,
     jobCompletedMsg: jobCompletedMsg,
     jobStartTime: jobStartTime,
     jobEndTime: new Date().getTime()
-  });
+  };
+  // the state first, then the news: a client may start the next job (the
+  // Probe panel's next step) the moment it hears this - that job's "running"
+  // must not be overwritten by this one's "finished"
   status.comms.connectionStatus = 2; // finished
   jobCompletedMsg = "";
   jobStartTime = false;
+  io.sockets.emit('jobComplete', done);
 }
 
 var modalCommands = ['G54', 'G55', 'G56', 'G57', 'G58', 'G59', 'G17', 'G18', 'G19', 'G90', 'G91', 'G91.1', 'G93', 'G94', 'G20', 'G21', 'G40', 'G43.1', 'G49', 'M0', 'M1', 'M2', 'M30', 'M3', 'M4', 'M5', 'M7', 'M8', 'M9']

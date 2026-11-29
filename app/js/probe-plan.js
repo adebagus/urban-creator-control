@@ -387,6 +387,11 @@ ProbeRunner.prototype.onStatus = function(st) {
   var cs = st.comms.connectionStatus;
   if (cs === 5) return this.fail('alarm', { alarm: String(st.comms.alarm || '') });
   if (cs === 0) return this.fail('disconnected');
+  // a step runs as a short job (3); back to "connected" (2) without its
+  // jobComplete (which always comes first) = stopped (the ribbon's Hentikan,
+  // Esc) - never waiting forever
+  if (cs === 3 || cs === 4) this.stepSeen3 = true;
+  else if (cs === 2 && this.stepSeen3) return this.fail('stopped');
 };
 
 ProbeRunner.prototype.abort = function() {

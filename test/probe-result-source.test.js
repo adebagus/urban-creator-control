@@ -24,26 +24,23 @@ test('$# (last probe result 0 since power-up): no "Probe GAGAL", no prbResult', 
   assert.deepEqual(sim.eventsOf('prbResult'), []);
 });
 
-test('G38.2 that touches: "Probe selesai." + prbResult with the position', () => {
+test('G38.2 that touches: prbResult with the position (no log line of its own any more)', () => {
   const sim = createSim();
   sim.grbl.on(/^G38\.2/, ['[PRB:10.000,20.000,-4.500:1]', 'ok']);
   sim.type('G38.2 Z-25 F100');
   sim.grbl.answer();
-  assert.equal(probeLines(sim).length, 1);
-  assert.equal(probeLines(sim)[0].type, 'success');
+  assert.equal(probeLines(sim).length, 0, 'bench 2.1.0 (29 Nov): no line per touch - the Probe panel reports once');
   const r = sim.eventsOf('prbResult');
   assert.equal(r.length, 1);
   assert.equal(String(r[0].z), '-4.500');
 });
 
-test('G38.3 (no error on miss) that does not touch: "Probe GAGAL" still shown', () => {
+test('G38.3 (no error on miss) that does not touch: prbResult with state 0, no "Probe GAGAL"', () => {
   const sim = createSim();
   sim.grbl.on(/^G38\.3/, ['[PRB:0.000,0.000,-25.000:0]', 'ok']);
   sim.type('G38.3 Z-25 F100');
   sim.grbl.answer();
-  assert.equal(probeLines(sim).length, 1);
-  assert.equal(probeLines(sim)[0].type, 'error');
-  assert.match(probeLines(sim)[0].response, /Probe GAGAL/);
+  assert.equal(probeLines(sim).length, 0, 'no "Probe GAGAL" for a guarded move that touched nothing (the panel uses G38.3 that way)');
   assert.equal(sim.eventsOf('prbResult').length, 1);
 });
 
@@ -52,7 +49,7 @@ test('a probe line inside a job (Probe Z Zero sends a short job): still reported
   sim.grbl.on(/^G38\.2/, ['[PRB:0.000,0.000,-3.000:1]', 'ok']);
   sim.ctx.runJob({ isJob: false, data: 'G21\nG91\nG38.2 Z-25 F100\nG90' });
   sim.grbl.answer();
-  assert.equal(probeLines(sim).length, 1);
+  assert.equal(probeLines(sim).length, 0);
   assert.equal(sim.eventsOf('prbResult').length, 1);
 });
 
@@ -64,6 +61,6 @@ test('$# after a real probe: the probe is not announced a second time', () => {
   sim.grbl.answer();
   sim.type('$#');
   sim.grbl.answer();
-  assert.equal(probeLines(sim).length, 1);
+  assert.equal(probeLines(sim).length, 0);
   assert.equal(sim.eventsOf('prbResult').length, 1);
 });
