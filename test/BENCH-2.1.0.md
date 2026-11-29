@@ -49,14 +49,30 @@ Job panjang (mis. raster laser ±7000 baris, atau router di udara). Saat mesin b
 - [ ] B11 Grbl Settings: kolom Utility $100–$103 tombol **Kalkulator** → dialog (i) langsung di bagian Kalkulator;
       $103 kalkulator langkah/derajat. Tidak ada wizard OpenBuilds (GT3) lagi.
 
-## L. Tata letak (revisi 3 kolom)
+## L. Tata letak (3 kolom) dan ribbon baru
 
 - [ ] L1 1366×768: kolom tengah G54/mm/inch → DRO (→ X0 … ⋯) → jog pad → step + Jog Kontinu → indikator, **tanpa scroll**.
-- [ ] L2 Kolom kanan: Jog% / Feed% / Tool% horizontal selalu terlihat; tab Probe (bawaan) | Mesin | Tool.
-      UC-100: tab Tool ada (ATC/TLS/TCZ). UC-200: tab Tool **tidak** ada.
-- [ ] L3 Ribbon Probe dan Wizard & Alat > Probe → tab Probe terbuka + panel berkedip oranye. Menu ⋯ DRO "Probe X (panel)".
-- [ ] L4 Layar lebar / jendela diperbesar: kolom tengah & kanan membesar proporsional; mode gelap kontras seperti A5.
-- [ ] L5 Jog tetap bisa dipakai saat Panel Probe terbuka.
+- [ ] L2 Kolom kanan: Jog% / Feed% / Tool% (+ Tool S, Coolant) horizontal selalu terlihat, lalu Panel Probe (tanpa tab).
+      Label "…mm/min" di samping trek Feed, tidak menumpuk.
+- [ ] L3 Ribbon Kontrol Mesin, urutan: … Kontrol | **Mode** (Router / Laser, yang aktif disorot) | **Mesin** (Hard Limit /
+      Homing: ikon hijau ON, abu OFF + label ON/OFF) | **Ganti Tool** (ATC / TLS / TCZ — UC-100 saja; UC-200 tidak ada) |
+      Wizard (Surfacing) | Tema | E-Stop. Di 1366 semua muat, tanpa label terlipat.
+- [ ] L4 Tidak terhubung: Mode / Mesin redup dan tidak bisa diklik, tidak hilang; hubungkan / putus → tombol
+      Jalankan / Hentikan tidak bergeser karena grup ini.
+- [ ] L5 Konfirmasi tetap: Laser → dialog menyebut $32/$44; Hard Limit / Homing ON → dialog; TLS → dialog "Jangan tanya lagi".
+- [ ] L6 Tanpa dropdown (satu klik = satu aksi): Buka G-CODE → dialog (Pilih file… + **File terakhir**, buka satu dari
+      daftar); Cek Ukuran → langsung jalan; Tool Mati → M5 + M9; Jalankan (file dengan ganti tool) / Pulihkan Backup /
+      Diagnostik → dialog daftar.
+- [ ] L7 Tool Nyala: klik = M3 S<Tool S> (kosong: $30). **˅ uji daya** (satu-satunya ˅): 25 / 10 / 5 % → M3 S sesuai $30
+      (mis. $30=1000 → S250/S100/S50); 100 % → konfirmasi "spindle akan berputar penuh" dulu. Mode Laser ($32=1): pesan
+      "Di mode Laser, GRBL hanya menyalakan laser saat bergerak…", **tidak ada** yang dikirim (cek Log).
+- [ ] L8 Troubleshooting: Diagnostik (dialog), Bahasa ID | EN, Tanya dulu TLS (ON/OFF), Cek Ukuran Z aman (Z5 / G53 — G53
+      perlu Homing), Jog HP, Shortcut Keyboard, Log Job, Kalibrasi X / Y / Z (/ Servo), Flash UC-100.
+- [ ] L9 Ribbon Probe → Panel Probe berkedip oranye. Menu ⋯ DRO "Probe X (panel)" → tab X.
+- [ ] L10 Layar lebar (1920): kolom tengah & kanan membesar proporsional, tanpa ruang kosong besar; 3D View ≥ ~850 px;
+      mode gelap kontras seperti A5.
+- [ ] L11 Jog tetap bisa dipakai saat Panel Probe terbuka. Isian yang tersembunyi → "↓ isian lain".
+- [ ] L12 Panel bawah terbuka di Editor GCODE: tombol editor di dalam panel (tidak menimpa status bar).
 
 ## C. UC-200 — grblHAL BlackPill F401
 
@@ -64,7 +80,7 @@ Jalankan bagian **"C14 — UC-200"** di `test/MANUAL-REGRESSION-CHECKLIST.md` (s
 probe, E-stop + ALARM:10, homing, job, **M6 + kartu Ganti tool + jog + Lanjutkan Job**, `$341=4`, `Pn:O`, ganti board
 tanpa restart). Tambahan:
 
-- [ ] C1 Tab Tool tidak tampil; tab Probe / Mesin normal.
+- [ ] C1 Grup Ganti Tool tidak tampil di ribbon; Mode / Mesin normal.
 - [ ] C2 → X0 dan Panel Probe tab Z bekerja seperti di UC-100.
 - [ ] C3 Cabut kabel probe (`Pn:O`): chip PROBE garis putus-putus; Mulai di Panel Probe → "Kabel probe tidak terpasang",
       tidak ada gerak.
@@ -86,6 +102,12 @@ sentuhan lambat = PRB kedua tiap sumbu).
 
 - [ ] E0 Umum: kolom tebal plat / dinding / diameter kosong saat pertama → "wajib diisi", Mulai nonaktif. Cek sentuh:
       Mulai aktif hanya setelah PROBE menyala lalu padam (klip dilepas). Mesin harus Idle.
+- [ ] E0a **Koma desimal:** tab Z, tebal plat **9,8** (koma) → Mulai, sentuh 2× → Log
+      `G10 L20 P0 Z…` memakai **titik**; `G53 G0 Z<PRB z>` → DRO Z = **9.800**. Ulangi dengan **9.8** (titik) → sama.
+      Tab XYZ: dinding **5,1**, endmill **6,35** → kompensasi X di titik sentuh **−8.275** (kiri-depan).
+      Isi **1.234,5** → pesan format angka, Mulai nonaktif, tidak ada yang dikirim.
+- [ ] E0b Ilustrasi: nomor panah tampak atas = urutan di dialog konfirmasi (XYZ 1–7); tampak samping menunjukkan tebal plat
+      dan kedalaman turun sesuai isian; berubah saat pojok / sisi / lubang-boss diganti; terbaca di mode gelap.
 
 ### E1 Tab Z (tebal plat 10)
 
