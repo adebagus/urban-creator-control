@@ -466,9 +466,10 @@
 
               <div class="group ribbon-machine" id="toolChangeCard" style="display: none;">
                 <div id="atcTlsTczRow" class="ribbon-row">
-                  <button class="ribbon-button" id="atcToggleBtn" onclick="toggleATC()" title="Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED)." data-i18n-title="ui:atc.atcTip">
-                    <span class="icon"><span class="fas fa-exchange-alt" id="atcToggleIcon"></span></span>
+                  <button class="ribbon-button machine-toggle" id="atcToggleBtn" onclick="toggleATC()" title="Ganti tool otomatis ($341): ON mengirim $341=3 (TOOL_CHANGE_MODE_AUTO), OFF mengirim $341=0 (TOOL_CHANGE_MODE_DISABLED)." data-i18n-title="ui:atc.atcTip">
+                    <span class="icon"><span class="fas fa-exchange-alt machine-icon" id="atcToggleIcon"></span></span>
                     <span class="caption">ATC</span>
+                    <span class="machine-state" id="atcState">OFF</span>
                   </button>
                     <button class="ribbon-button" id="tlsBtn" onclick="tlsMeasure()" title="Set toolsetter ($TLS): jog ke toolsetter dulu, lalu klik - firmware menyimpan X/Y/Z saat ini sebagai acuan toolsetter untuk ganti tool otomatis." data-i18n-title="ui:atc.tlsTip">
                     <span class="icon"><span class="fas fa-bullseye fg-orange"></span></span>

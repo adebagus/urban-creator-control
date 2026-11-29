@@ -249,6 +249,7 @@ function grblPopulate() {
             data-table-search-title="Search for Parameters by Name or $-Key"
             data-search-fields="Key, Parameter"
             data-on-draw="setup_settings_table"
+            data-on-search="grblSettingsSearchOrder"
             data-on-table-create="setup_settings_table"
             data-cell-wrapper="false"
             class="table compact striped row-hover row-border"
@@ -937,7 +938,10 @@ function setATCButtonState(isOn) {
   // color of its own. #atcStatusText no longer exists in the HTML - this
   // call is a harmless no-op (jQuery silently ignores .html() on an empty
   // selection) kept only because other code may still reference the id.
-  $('#atcToggleBtn').toggleClass('atc-active', isOn);
+  // bench 29 Nov: like Hard Limit / Homing - the icon green ON / grey OFF and
+  // a small ON/OFF label (a solid green button read as "always active")
+  $('#atcToggleBtn').toggleClass('machine-on', isOn).removeClass('atc-active');
+  $('#atcState').text(isOn ? 'ON' : 'OFF').toggleClass('status-on', isOn);
   $('#atcStatusText').html('ATC: ' + (isOn ? 'ON' : 'OFF'));
   updateToolNumberOverlay();
 }
@@ -1023,4 +1027,24 @@ function toggleATC() {
 
 function syncATCButton() {
   setATCButtonState(parseFloat(grblParams['$341']) == 3);
+}
+
+// Bench 29 Nov: searching "$32" showed $329 but not $32. Metro hands the
+// filtered rows here before drawing them (the same array): an exact key match
+// first, then the keys starting with the search, then the rest in table
+// order; and the list back to the top, so the first hit is in sight.
+function grblSettingsSearchOrder(q, items) {
+  var s = String(q || '').trim().toLowerCase();
+  if (s && items && items.sort) {
+    var rank = function(row) {
+      var key = String(row[0]).replace(/<[^>]*>/g, '').trim().toLowerCase();
+      if (key === s) return 0;
+      if (key.indexOf(s) === 0) return 1;
+      return 2;
+    };
+    var order = items.map(function(row, i) { return { row: row, r: rank(row), i: i }; });
+    order.sort(function(a, b) { return a.r - b.r || a.i - b.i; });
+    for (var i = 0; i < order.length; i++) items[i] = order[i].row;
+  }
+  if (typeof $ === 'function') $('#grbl-settings-advanced').scrollTop(0);
 }
