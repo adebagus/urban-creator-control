@@ -559,6 +559,12 @@
     "runTool": "Jalankan tool",
     "fromLine": "dari baris {n}",
     "toolDetails": "Detail tool",
-    "section": "Bagian"
+    "section": "Bagian",
+    "powerTitle": "Uji daya (dari $30)",
+    "powerFull": "ON penuh 100 %",
+    "powerPct": "Daya {p} %",
+    "powerFullAsk": "Spindle akan berputar penuh (M3 S{s}). Lanjutkan?",
+    "powerYes": "Ya, nyalakan",
+    "powerLaserMsg": "Di mode Laser, GRBL hanya menyalakan laser saat bergerak. Untuk cek PWM, pindah ke Router dulu."
   }
 }

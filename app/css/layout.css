@@ -1107,3 +1107,28 @@
   font-size: 12px;
   margin: 0 !important;
 }
+
+/* Tool Nyala + its small ˅ (the power test) */
+.tool-on-split {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.tool-power-toggle {
+  width: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tool-power-toggle:hover {
+  background: rgba(250, 104, 0, 0.12);
+}
+
+/* the overrides: the real feed / speed label beside the track, never on it */
+.c5ovr .slider {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+}

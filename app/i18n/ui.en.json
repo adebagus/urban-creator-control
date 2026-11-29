@@ -559,6 +559,12 @@
     "runTool": "Run tool",
     "fromLine": "from line {n}",
     "toolDetails": "Tool details",
-    "section": "Section"
+    "section": "Section",
+    "powerTitle": "Power test (of $30)",
+    "powerFull": "Full ON 100 %",
+    "powerPct": "Power {p} %",
+    "powerFullAsk": "The spindle will run at full speed (M3 S{s}). Continue?",
+    "powerYes": "Yes, turn it on",
+    "powerLaserMsg": "In Laser mode GRBL only fires the laser while moving. To check the PWM, switch to Router first."
   }
 }

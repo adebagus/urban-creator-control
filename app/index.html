@@ -375,16 +375,26 @@
 
                 <!-- after-bench 5: Tool Nyala = M3 at the S field's value (the last one, in the
                      overrides box with Coolant / Kabut); Tool Mati = M5 + M9 -->
-                <button id="toolBtn" class="ribbon-button" onclick="toolOn()" title="Tool nyala: M3 dengan S terakhir (kolom S di kanan)" data-i18n-title="ui:ribbonX.toolOnTip">
-                  <span class="icon">
-                    <span class="fa-layers fa-fw">
-                      <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
-                      <i class="fas fa-screwdriver" data-fa-transform="rotate-135 down-3"></i>
-                      <i class="fas fa-check fg-green" data-fa-transform="down-3"></i>
+                <!-- the one ribbon exception: a small ˅ with the power test (ribbon-actions.js toolPowerTest) -->
+                <div class="tool-on-split">
+                  <button id="toolBtn" class="ribbon-button" onclick="toolOn()" title="Tool nyala: M3 dengan S terakhir (kolom S di kanan)" data-i18n-title="ui:ribbonX.toolOnTip">
+                    <span class="icon">
+                      <span class="fa-layers fa-fw">
+                        <i class="fas fa-bookmark" data-fa-transform="rotate-180"></i>
+                        <i class="fas fa-screwdriver" data-fa-transform="rotate-135 down-3"></i>
+                        <i class="fas fa-check fg-green" data-fa-transform="down-3"></i>
+                      </span>
                     </span>
-                  </span>
-                  <span class="caption" data-i18n-html="ui:tool.on">Tool<br>Nyala</span>
-                </button>
+                    <span class="caption" data-i18n-html="ui:tool.on">Tool<br>Nyala</span>
+                  </button>
+                  <button class="tool-power-toggle dropdown-toggle" id="toolPowerBtn" title="Uji daya (dari $30)" data-i18n-title="ui:ribbonX.powerTitle"></button>
+                  <ul class="ribbon-dropdown" data-role="dropdown" data-duration="100" id="toolPowerMenu">
+                    <li onclick="toolPowerTest(100)"><a href="#" data-i18n="ui:ribbonX.powerFull">ON penuh 100 %</a></li>
+                    <li onclick="toolPowerTest(25)"><a href="#"><span data-i18n="ui:ribbonX.powerPct" data-i18n-vars="25">Daya 25 %</span></a></li>
+                    <li onclick="toolPowerTest(10)"><a href="#"><span data-i18n="ui:ribbonX.powerPct" data-i18n-vars="10">Daya 10 %</span></a></li>
+                    <li onclick="toolPowerTest(5)"><a href="#"><span data-i18n="ui:ribbonX.powerPct" data-i18n-vars="5">Daya 5 %</span></a></li>
+                  </ul>
+                </div>
                 <button id="toolBtn2" class="ribbon-button" onclick="toolOff()" title="Tool mati: M5 (spindle / laser) dan M9 (coolant)" data-i18n-title="ui:ribbonX.toolOffTip">
                   <span class="icon">
                     <span class="fa-layers fa-fw">

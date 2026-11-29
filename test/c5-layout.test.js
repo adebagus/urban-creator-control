@@ -283,7 +283,7 @@ test('wide screens: the control columns scale in proportion within 48% of the wi
   assert.equal(c5ControlZoom({ winW: 1366, availH: 900, naturalH: 460, naturalW: 760 }), 1, 'below 1600: as designed');
   assert.equal(c5ControlZoom({ winW: 1366, availH: 486, naturalH: 556, naturalW: 600 }), 0.87, '1366 x 768: down to fit');
   assert.equal(c5ControlZoom({ winW: 1366, availH: 300, naturalH: 556, naturalW: 600 }), 0.8, 'never under 0.8');
-  assert.equal(c5ControlZoom({ winW: 1920, availH: 600, naturalH: 470, naturalW: 760 }), 1.21, 'width-limited (0.48 x 1920 / 760)');
+  assert.equal(c5ControlZoom({ winW: 1920, availH: 900, naturalH: 470, naturalW: 760 }), 1.38, 'width-limited (0.55 x 1920 / 760)');
   assert.equal(c5ControlZoom({ winW: 1920, availH: 500, naturalH: 460, naturalW: 600 }), 1.08, 'height-limited');
   assert.equal(c5ControlZoom({ winW: 2560, availH: 2000, naturalH: 460, naturalW: 600 }), 1.45, 'capped');
   const lj = read('app/js/layout.js');

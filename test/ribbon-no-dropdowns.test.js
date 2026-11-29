@@ -23,7 +23,9 @@ test('no dropdown left in any ribbon (Grbl Settings, Machine Control, Troublesho
   for (const id of ['section-grbl', 'section-jog', 'section-troubleshooting']) {
     const sec = sectionOf(id).replace(/<!--[\s\S]*?-->/g, '');
     assert.ok(sec.length > 1000, id);
-    assert.doesNotMatch(sec, /dropdown-toggle|data-role="dropdown"|ribbon-split/, id);
+    // the one exception (asked for): Tool Nyala's small ˅ with the power test - test/tool-power-test.test.js
+    const without = sec.replace(/<button class="tool-power-toggle dropdown-toggle"[\s\S]*?<\/ul>/, '');
+    assert.doesNotMatch(without, /dropdown-toggle|data-role="dropdown"|ribbon-split/, id);
   }
 });
 

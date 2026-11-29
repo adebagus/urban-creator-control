@@ -150,6 +150,44 @@ function toolOn() {
   sendGcode('M3 S' + s + (toolLaserMode() ? '\nG1F1000' : ''));
 }
 
+// ---- the power test (Tool Nyala's ˅): 100 / 25 / 10 / 5 % of $30 ----
+function toolPowerS(pct, max) {
+  var m = typeof ucParseNum === 'function' ? ucParseNum(max) : parseFloat(max);
+  if (!(m > 0)) return NaN;
+  return Math.max(1, Math.round(m * pct / 100));
+}
+
+function toolPowerTest(pct) {
+  if (toolLaserMode()) {
+    // grbl laser mode only fires while moving - nothing would happen; say so
+    Metro.dialog.create({
+      title: '<span class="fas fa-bolt"></span> ' + t('ui:ribbonX.powerTitle'),
+      content: '<p>' + t('ui:ribbonX.powerLaserMsg') + '</p>',
+      removeOnClose: true,
+      actions: [{ caption: t('ui:ribbonX.close'), cls: 'js-dialog-close' }]
+    });
+    return;
+  }
+  var s = toolPowerS(pct, typeof grblParams !== 'undefined' ? grblParams['$30'] : NaN);
+  if (!isFinite(s)) return;
+  if (pct >= 100) {
+    Metro.dialog.create({
+      title: '<span class="fas fa-exclamation-triangle fg-orange"></span> ' + t('ui:ribbonX.powerTitle'),
+      content: '<p>' + t('ui:ribbonX.powerFullAsk', { s: s }) + '</p>',
+      removeOnClose: true,
+      actions: [{
+        caption: t('ui:ribbonX.powerYes'),
+        cls: 'js-dialog-close warning',
+        onclick: function() {
+          sendGcode('M3 S' + s);
+        }
+      }, { caption: t('ui:machine.cancel'), cls: 'js-dialog-close' }]
+    });
+    return;
+  }
+  sendGcode('M3 S' + s);
+}
+
 function toolOff() {
   sendGcode('M5');
   sendGcode('M9');

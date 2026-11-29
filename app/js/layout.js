@@ -17,7 +17,7 @@
 //    it would not fit - never under C5_MIN_ZOOM, never a scrollbar.
 
 var C5_PANEL_OPEN_SHARE = 0.38;
-var C5_RIGHT_MAX_SHARE = 0.48;
+var C5_RIGHT_MAX_SHARE = 0.55; // after-bench: no empty space under the middle column on 1920 (3D View still ~860 px)
 var C5_RIGHT_MAX_ZOOM = 1.45;
 var C5_WIDE = 1600;
 var C5_MIN_ZOOM = 0.8;
