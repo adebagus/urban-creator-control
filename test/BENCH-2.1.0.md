@@ -181,6 +181,7 @@ Lubang:
 - [ ] E5.3 Klik **Hentikan** di panel saat probe → "dihentikan sebelum selesai", nol tidak berubah.
 - [ ] E5.4 Sentuh di langkah geser (G38.3) → dialog "menyentuh sesuatu saat bergeser", nol tidak berubah.
 - [ ] E5.5 Mode gelap: panel, tab, gambar terbaca.
+- [ ] E5.6 (bench 30 Nov, ALARM:4) Tiap sentuhan: setelah mundur ada **G4 P0.3** di konsol, lalu G38 lambat baru dikirim setelah PROBE padam. Tahan klip menempel setelah sentuhan cepat ~1 s lalu lepas → tunggu, lanjut normal. Tahan terus → setelah ±2 s "Probe masih tersentuh setelah mundur – perbesar Jarak mundur / periksa klip.", **tanpa** ALARM:4, nol tidak berubah.
 
 ## D. Penutup
 

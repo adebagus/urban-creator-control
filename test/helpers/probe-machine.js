@@ -133,6 +133,8 @@ function makeMachine(opts) {
           return out;
         }
       }
+    } else if (/^G4 P[\d.]+$/.test(line)) {
+      // a dwell (the settle after a pull-off)
     } else if (/^G10 L20 P0 /.test(line)) {
       for (const [ax, v] of wordsOf(line.slice(11))) {
         const l = ax.toLowerCase();

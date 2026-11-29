@@ -102,16 +102,30 @@ function probeBossClear(c) {
 
 // ---- the plan ----
 
-// One touch along ax ('X'|'Y'|'Z'), dir +1 / -1, at most `travel` mm.
+// One touch along ax ('X'|'Y'|'Z'), dir +1 / -1, at most `travel` mm - two
+// steps (bench 30 Nov: after the pull-off the clip / switch sometimes stays
+// closed a moment; a G38.2 started then is grbl's ALARM:4):
+//   1. fast probe, pull-off, G4 P0.3 (let it settle)
+//   2. only once the probe input is open again (Pn:P gone - the runner
+//      waits up to PROBE_RELEASE_MS, else stops with a clear message): the
+//      slow probe, pull-off.
+var PROBE_SETTLE_S = 0.3;
+var PROBE_RELEASE_MS = 2000;
+
 function probeTouch(ax, dir, travel, c, id, label) {
-  return {
+  return [{
     label: label,
-    lines: ['G91', 'G38.2 ' + ax + probeNum(dir * travel) + ' F' + probeNum(c.seek), 'G0 ' + ax + probeNum(-dir * c.pulloff),
-      'G38.2 ' + ax + probeNum(dir * c.pulloff * 2) + ' F' + probeNum(c.slow), 'G0 ' + ax + probeNum(-dir * c.pulloff), 'G90'],
-    probes: [{ kind: 'seek', axis: ax }, { kind: 'slow', axis: ax, id: id }],
+    lines: ['G91', 'G38.2 ' + ax + probeNum(dir * travel) + ' F' + probeNum(c.seek), 'G0 ' + ax + probeNum(-dir * c.pulloff), 'G4 P' + PROBE_SETTLE_S, 'G90'],
+    probes: [{ kind: 'seek', axis: ax }],
     moves: [{ probe: true, axis: ax, d: dir * travel }],
     dir: { axis: ax, sign: dir, max: travel, kind: 'probe' }
-  };
+  }, {
+    label: label,
+    waitRelease: true,
+    lines: ['G91', 'G38.2 ' + ax + probeNum(dir * c.pulloff * 2) + ' F' + probeNum(c.slow), 'G0 ' + ax + probeNum(-dir * c.pulloff), 'G90'],
+    probes: [{ kind: 'slow', axis: ax, id: id }],
+    moves: []
+  }];
 }
 
 // Guarded relative moves (G38.3: stops and aborts on a touch)
@@ -154,19 +168,19 @@ function probePlan(tab, c, o) {
   var r = (o.toolDia || 0) / 2;
   var finalZ = null; // 'safeAbs' (Z zeroed: up to work Z safeZ) | 'safeRel' (up by safeZ)
   if (tab === 'z') {
-    steps.push(probeTouch('Z', -1, c.maxDist, c, 'z', 'z'));
+    steps.push.apply(steps, probeTouch('Z', -1, c.maxDist, c, 'z', 'z'));
     zero.Z = { id: 'z', comp: o.plate };
     finalZ = 'safeAbs';
   } else if (tab === 'xyz') {
     var sx = o.corner.charAt(0) === 'L' ? -1 : 1; // out of the plate, towards the outside of the stock
     var sy = o.corner.charAt(1) === 'F' ? -1 : 1;
-    steps.push(probeTouch('Z', -1, c.maxDist, c, 'z', 'z'));
+    steps.push.apply(steps, probeTouch('Z', -1, c.maxDist, c, 'z', 'z'));
     steps.push(probeGuard([{ axis: 'X', d: sx * o.moveOut }, { axis: 'Z', d: -o.dropXY }], c, 'xOut'));
-    steps.push(probeTouch('X', -sx, c.maxDist, c, 'x', 'x'));
+    steps.push.apply(steps, probeTouch('X', -sx, c.maxDist, c, 'x', 'x'));
     steps.push(probeLift([{ axis: 'Z', d: o.dropXY }], 'up'));
     steps.push(probeReturn(['X'], 'back'));
     steps.push(probeGuard([{ axis: 'Y', d: sy * o.moveOut }, { axis: 'Z', d: -o.dropXY }], c, 'yOut'));
-    steps.push(probeTouch('Y', -sy, c.maxDist, c, 'y', 'y'));
+    steps.push.apply(steps, probeTouch('Y', -sy, c.maxDist, c, 'y', 'y'));
     steps.push(probeLift([{ axis: 'Z', d: o.dropXY }], 'up'));
     steps.push(probeReturn(['Y'], 'back'));
     zero.X = { id: 'x', comp: sx * (r + o.wallX) };
@@ -177,7 +191,7 @@ function probePlan(tab, c, o) {
     var AX = tab.toUpperCase();
     var d = o.side === '-' ? 1 : -1; // towards the stock: its X- face is at +X from the bit
     steps.push(probeGuard([{ axis: 'Z', d: -o.depth }], c, 'down'));
-    steps.push(probeTouch(AX, d, c.maxDist, c, tab, tab));
+    steps.push.apply(steps, probeTouch(AX, d, c.maxDist, c, tab, tab));
     steps.push(probeLift([{ axis: 'Z', d: o.depth }], 'up'));
     zero[AX] = { id: tab, comp: -d * (r + o.plate) };
     finalZ = 'safeRel';
@@ -190,16 +204,16 @@ function probePlan(tab, c, o) {
         var a = ax.toLowerCase() + p + 'a';
         var b = ax.toLowerCase() + p + 'b';
         if (hole) {
-          steps.push(probeTouch(ax, -1, travel, c, a, ax.toLowerCase() + 'Minus'));
+          steps.push.apply(steps, probeTouch(ax, -1, travel, c, a, ax.toLowerCase() + 'Minus'));
           steps.push(probeReturn([ax], 'back'));
-          steps.push(probeTouch(ax, 1, travel, c, b, ax.toLowerCase() + 'Plus'));
+          steps.push.apply(steps, probeTouch(ax, 1, travel, c, b, ax.toLowerCase() + 'Plus'));
         } else {
           steps.push(probeGuard([{ axis: ax, d: -off }, { axis: 'Z', d: -o.depth }], c, 'down'));
-          steps.push(probeTouch(ax, 1, travel, c, a, ax.toLowerCase() + 'Minus'));
+          steps.push.apply(steps, probeTouch(ax, 1, travel, c, a, ax.toLowerCase() + 'Minus'));
           steps.push(probeLift([{ axis: 'Z', d: o.depth }], 'up'));
           steps.push(probeReturn([ax], 'back'));
           steps.push(probeGuard([{ axis: ax, d: off }, { axis: 'Z', d: -o.depth }], c, 'down'));
-          steps.push(probeTouch(ax, -1, travel, c, b, ax.toLowerCase() + 'Plus'));
+          steps.push.apply(steps, probeTouch(ax, -1, travel, c, b, ax.toLowerCase() + 'Plus'));
           steps.push(probeLift([{ axis: 'Z', d: o.depth }], 'up'));
         }
         steps.push(probeCenterMove(ax, a, b, 'center'));
@@ -357,10 +371,26 @@ ProbeRunner.prototype.next = function() {
   if (step.probes.length) {
     var pins = this.io.probeInputs() || [];
     if (pins.indexOf('O') !== -1) return this.fail('nocable');
-    if (pins.indexOf('P') !== -1) return this.fail('active');
+    if (pins.indexOf('P') !== -1) {
+      if (!step.waitRelease) return this.fail('active');
+      // after a pull-off: wait for the probe to open (onStatus), at most PROBE_RELEASE_MS
+      this.waitingRelease = { until: this.now() + PROBE_RELEASE_MS };
+      this.io.progress(this.i, this.plan.steps.length, { label: 'release' });
+      return;
+    }
   }
+  this.sendStep();
+};
+
+ProbeRunner.prototype.sendStep = function() {
+  var step = this.plan.steps[this.i];
+  this.waitingRelease = null;
   this.io.progress(this.i, this.plan.steps.length, step);
   this.io.send(probeStepLines(step, this.ctx));
+};
+
+ProbeRunner.prototype.now = function() {
+  return this.io.now ? this.io.now() : Date.now();
 };
 
 ProbeRunner.prototype.onPrb = function(p) {
@@ -387,6 +417,12 @@ ProbeRunner.prototype.onStatus = function(st) {
   var cs = st.comms.connectionStatus;
   if (cs === 5) return this.fail('alarm', { alarm: String(st.comms.alarm || '') });
   if (cs === 0) return this.fail('disconnected');
+  if (this.waitingRelease) {
+    var pins = (st.machine && st.machine.inputs) || [];
+    if (pins.indexOf('P') === -1) return this.sendStep();
+    if (this.now() > this.waitingRelease.until) return this.fail('stillTouching');
+    return;
+  }
   // a step runs as a short job (3); back to "connected" (2) without its
   // jobComplete (which always comes first) = stopped (the ribbon's Hentikan,
   // Esc) - never waiting forever
@@ -407,6 +443,7 @@ ProbeRunner.prototype.fail = function(reason, info) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PROBE_TABS: PROBE_TABS, PROBE_COMMON_DEFAULTS: PROBE_COMMON_DEFAULTS, PROBE_TAB_DEFAULTS: PROBE_TAB_DEFAULTS, PROBE_CORNERS: PROBE_CORNERS,
+    PROBE_SETTLE_S: PROBE_SETTLE_S, PROBE_RELEASE_MS: PROBE_RELEASE_MS,
     probeNum: probeNum, probeValidate: probeValidate, probePlan: probePlan, probeStepLines: probeStepLines, probeFinalLines: probeFinalLines,
     probeCenterResult: probeCenterResult, probeSummaryLines: probeSummaryLines, probePreviewPath: probePreviewPath, ProbeRunner: ProbeRunner
   };

@@ -510,7 +510,8 @@
       "alarm": "Controller ALARM:{alarm} - sisa perintah dibatalkan. Klik <b>Buka Kunci</b>, periksa posisi mata pisau, lalu Mulai lagi.",
       "disconnected": "Koneksi ke controller terputus saat probe.",
       "stopped": "Probe dihentikan sebelum selesai.",
-      "incomplete": "Probe berhenti sebelum selesai (dihentikan atau error - lihat Log)."
+      "incomplete": "Probe berhenti sebelum selesai (dihentikan atau error - lihat Log).",
+      "stillTouching": "Probe masih tersentuh setelah mundur – perbesar Jarak mundur / periksa klip."
     },
     "zeroUnchanged": "Nol kerja tidak diubah.",
     "unlock": "Buka Kunci",
@@ -519,7 +520,8 @@
     "viewTop": "tampak atas",
     "viewSide": "tampak samping",
     "viewStart": "posisi awal mata pisau",
-    "stoppedShort": "Probe dihentikan sebelum selesai - nol tidak berubah."
+    "stoppedShort": "Probe dihentikan sebelum selesai - nol tidak berubah.",
+    "waitRelease": "menunggu probe lepas..."
   },
   "num": {
     "format": "Angka \"{v}\" tidak dikenali. Pakai satu pemisah desimal - koma atau titik (9,8 atau 9.8) - tanpa pemisah ribuan. Tidak ada yang dikirim."

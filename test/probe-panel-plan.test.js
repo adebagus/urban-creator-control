@@ -26,40 +26,49 @@ function plan(tab, o, common) {
 
 // ---------- line-level rules ----------
 
-test('Z: seek, pull-off, slow, pull-off - all G91, back to G90; then the zero (Z only) and Z up to the safe height', () => {
+test('Z: seek, pull-off, settle (G4 P0.3) | wait for the release | slow, pull-off - all G91, back to G90; then the zero (Z only) and Z up to the safe height', () => {
   const p = plan('z', { plate: 19.85 });
-  assert.equal(p.steps.length, 1);
-  assert.deepEqual(p.steps[0].lines, ['G91', 'G38.2 Z-25 F150', 'G0 Z2', 'G38.2 Z-4 F25', 'G0 Z2', 'G90']);
-  assert.deepEqual(p.steps[0].probes.map((x) => x.kind), ['seek', 'slow']);
+  assert.equal(p.steps.length, 2);
+  assert.deepEqual(p.steps[0].lines, ['G91', 'G38.2 Z-25 F150', 'G0 Z2', 'G4 P0.3', 'G90']);
+  assert.deepEqual(p.steps[0].probes.map((x) => x.kind), ['seek']);
+  assert.ok(!p.steps[0].waitRelease);
+  assert.deepEqual(p.steps[1].lines, ['G91', 'G38.2 Z-4 F25', 'G0 Z2', 'G90']);
+  assert.deepEqual(p.steps[1].probes.map((x) => x.kind), ['slow']);
+  assert.equal(p.steps[1].waitRelease, true);
   const fin = PP.probeFinalLines(p, { results: { z: { x: 0, y: 0, z: -40 } }, cur: { x: 0, y: 0, z: -38 } });
   assert.deepEqual(fin, ['G10 L20 P0 Z21.85', 'G90', 'G0 Z21.85'], 'Z = plate + 2 mm above it; never down to 5 into the plate');
   const fin2 = PP.probeFinalLines(plan('z', { plate: 1 }), { results: { z: { z: -40 } }, cur: { z: -38 } });
   assert.deepEqual(fin2, ['G10 L20 P0 Z3', 'G90', 'G0 Z5']);
 });
 
-test('every touch in every tab is seek -> pull-off -> slow -> pull-off, the slow one within 2 x pull-off; every step ends in G90', () => {
+test('every touch in every tab is seek -> pull-off -> G4 P0.3, then (after the release) slow -> pull-off, the slow one within 2 x pull-off; every step ends in G90', () => {
   const all = [plan('z', { plate: 10 }), ...PP.PROBE_CORNERS.map((corner) => plan('xyz', { plateZ: 10, wallX: 5, wallY: 5, toolDia: 6, corner, moveOut: 25, dropXY: 8 })),
     plan('x', { side: '-', toolDia: 6, plate: 0, depth: 5 }), plan('y', { side: '+', toolDia: 6, plate: 3, depth: 5 }),
     plan('center', { mode: 'hole', estDia: 20, toolDia: 6, passes: 2 }), plan('center', { mode: 'boss', estDia: 20, toolDia: 6, depth: 5, passes: 1 })];
   for (const p of all) {
-    for (const s of p.steps) {
-      if (s.computed) continue;
+    p.steps.forEach((s, i) => {
+      if (s.computed) return;
       assert.equal(s.lines[s.lines.length - 1], 'G90', p.tab + ' ' + s.label);
       assert.equal(s.lines[0], 'G91');
       const g38 = s.lines.filter((l) => /^G38\.2/.test(l));
-      if (g38.length) {
-        assert.equal(g38.length, 2);
+      assert.ok(g38.length <= 1, 'one G38.2 per step');
+      if (g38.length && !s.waitRelease) {
+        // the seek: pull-off, settle - and the next step is its slow touch
         const [ax, seek] = /([XYZ])(-?[\d.]+)/.exec(g38[0]).slice(1);
-        const slow = parseFloat(/[XYZ](-?[\d.]+)/.exec(g38[1])[1]);
         const sign = Math.sign(parseFloat(seek));
-        assert.match(s.lines[2], new RegExp('^G0 ' + ax + (sign > 0 ? '-2' : '2') + '$'), 'pull-off against the probe direction');
-        assert.equal(slow, sign * 4);
         assert.match(g38[0], / F150$/);
-        assert.match(g38[1], / F25$/);
-        assert.match(s.lines[4], new RegExp('^G0 ' + ax + (sign > 0 ? '-2' : '2') + '$'));
+        assert.equal(s.lines[1], g38[0]);
+        assert.match(s.lines[2], new RegExp('^G0 ' + ax + (sign > 0 ? '-2' : '2') + '$'), 'pull-off against the probe direction');
+        assert.equal(s.lines[3], 'G4 P0.3', 'settle after the pull-off');
+        const nx = p.steps[i + 1];
+        assert.ok(nx && nx.waitRelease, p.tab + ' ' + s.label + ': the slow touch follows, after the release');
+        assert.equal(nx.lines[1], 'G38.2 ' + ax + PP.probeNum(sign * 4) + ' F25');
+        assert.match(nx.lines[2], new RegExp('^G0 ' + ax + (sign > 0 ? '-2' : '2') + '$'));
+        assert.equal(nx.probes[0].kind, 'slow');
       }
+      if (s.waitRelease) assert.equal(g38.length, 1);
       for (const l of s.lines.filter((x) => /^G38\.3/.test(x))) assert.match(l, / F150$/);
-    }
+    });
   }
 });
 
@@ -267,8 +276,45 @@ test('a step that ends without all its [PRB:] reports (e.g. stopped by the user)
     send(l) { sent.push(l); }, probeInputs: () => [], position: () => ({ x: 0, y: 0, z: 0 }), progress() {}, done() {}, fail(r) { failed = r; },
   });
   runner.start();
-  runner.onPrb({ x: '0', y: '0', z: '-3', state: '1' }); // the seek only
-  runner.onJobComplete();
+  runner.onJobComplete(); // the seek step ended without its [PRB:]
   assert.equal(failed, 'incomplete');
   assert.equal(sent.length, 1);
+  // and the slow step the same
+  failed = null; sent.length = 0;
+  const r2 = new PP.ProbeRunner(plan('z', { plate: 1 }), {
+    send(l) { sent.push(l); }, probeInputs: () => [], position: () => ({ x: 0, y: 0, z: 0 }), progress() {}, done() {}, fail(r) { failed = r; },
+  });
+  r2.start();
+  r2.onPrb({ x: '0', y: '0', z: '-3', state: '1' });
+  r2.onJobComplete();
+  assert.equal(failed, null);
+  assert.equal(sent.length, 2, 'the slow step went out');
+  r2.onJobComplete();
+  assert.equal(failed, 'incomplete');
+});
+
+test('the release wait (runner level): Pn:P after the pull-off -> waits, sends the slow step once it clears; still set after PROBE_RELEASE_MS -> stillTouching, nothing sent', () => {
+  for (const clearAt of [400, null]) {
+    let t = 0, failed = null, pins = [];
+    const sent = [];
+    const r = new PP.ProbeRunner(plan('z', { plate: 1 }), {
+      send(l) { sent.push(l); }, probeInputs: () => pins, position: () => ({ x: 0, y: 0, z: 0 }), now: () => t, progress() {}, done() {}, fail(x) { failed = x; },
+    });
+    r.start();
+    r.onPrb({ x: '0', y: '0', z: '-3', state: '1' });
+    pins = ['P'];
+    r.onJobComplete();
+    assert.equal(sent.length, 1, 'the slow touch waits');
+    assert.equal(failed, null);
+    for (t = 100; t <= 3000 && !failed && sent.length === 1; t += 100) {
+      if (clearAt !== null && t >= clearAt) pins = [];
+      r.onStatus({ comms: { connectionStatus: 2 }, machine: { inputs: pins } });
+    }
+    if (clearAt !== null) { assert.equal(sent.length, 2); assert.equal(failed, null); }
+    else { assert.equal(sent.length, 1); assert.equal(failed, 'stillTouching'); assert.ok(t <= PP.PROBE_RELEASE_MS + 200); }
+  }
+  // the probe active before the FIRST touch is still the old "active" failure (no waiting)
+  let f = null;
+  new PP.ProbeRunner(plan('z', { plate: 1 }), { send() {}, probeInputs: () => ['P'], position: () => ({}), progress() {}, done() {}, fail(x) { f = x; } }).start();
+  assert.equal(f, 'active');
 });

@@ -349,9 +349,12 @@ function probePanelRun(plan) {
     position: function() {
       return probeMachinePos(laststatus);
     },
-    progress: function(i, n) {
+    now: function() {
+      return Date.now();
+    },
+    progress: function(i, n, step) {
       $('#probePanelStatus').html(probeT('running', { i: Math.min(i + 1, n + 1), n: n + 1 }));
-      $('#probePanelChipText').text(probeT('runningHint'));
+      $('#probePanelChipText').text(probeT(step && step.label === 'release' ? 'waitRelease' : 'runningHint'));
     },
     done: function(r) {
       probePanel.touched = false;

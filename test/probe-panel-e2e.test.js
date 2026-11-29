@@ -41,13 +41,23 @@ function fakeJq(ready) {
 function bench(opts = {}) {
   const sim = createSim();
   // the bench board: work Z 0 at machine Z 45.410 - 9.8 (plate top at 45.410)
-  const m = { z: 60 };
-  sim.grbl.statusLine = () => '<' + (sim.grbl.alarm ? 'Alarm' : 'Idle') + '|MPos:84.263,108.550,' + m.z.toFixed(3) + '|FS:0,0|WCO:0.000,0.000,0.000>';
+  const m = { z: 60, touchingUntil: -1 };
+  const now = () => sim.ctx.Date.now();
+  // bench 30 Nov: after the pull-off the clip / switch can stay closed for a
+  // while (bounce, a sticky clip) - Pn:P in the status; a G38.2 started then
+  // is grbl's ALARM:4 (probe not in the expected initial state)
+  const touching = () => now() < m.touchingUntil;
+  sim.grbl.statusLine = () => '<' + (sim.grbl.alarm ? 'Alarm' : 'Idle') + '|MPos:84.263,108.550,' + m.z.toFixed(3) + '|FS:0,0|WCO:0.000,0.000,0.000' + (touching() ? '|Pn:P' : '') + '>';
   sim.grbl.on(/^G38\.2 Z-25/, () => {
     if (opts.noContact) { sim.grbl.alarm = true; return ['[PRB:84.263,108.550,35.000:0]', 'ALARM:5']; }
-    m.z = 47.410; return ['[PRB:84.263,108.550,47.410:1]', 'ok'];
+    m.z = 47.410;
+    if (opts.stickyMs !== undefined) m.touchingUntil = now() + opts.stickyMs;
+    return ['[PRB:84.263,108.550,47.410:1]', 'ok'];
   });
-  sim.grbl.on(/^G38\.2 Z-4/, () => { m.z = 45.410; return ['[PRB:84.263,108.550,45.410:1]', 'ok']; });
+  sim.grbl.on(/^G38\.2 Z-4/, () => {
+    if (touching()) { sim.grbl.alarm = true; return ['ALARM:4']; }
+    m.z = 45.410; return ['[PRB:84.263,108.550,45.410:1]', 'ok'];
+  });
   sim.grbl.on(/^G0 Z2$/, () => { m.z += 2; return ['ok']; });
   sim.grbl.on(/^G0 Z([\d.]+)$/, (l) => { m.z = 45.410 - 9.8 + parseFloat(/Z([\d.]+)/.exec(l)[1]); return ['ok']; });
   sim.grbl.on(/^G10 L20 P0 Z([-\d.]+)$/, () => ['ok']);
@@ -65,6 +75,7 @@ function bench(opts = {}) {
     Metro: { dialog: { create: (o) => { logs.push('dialog ' + o.title + ' ' + o.content); return {}; } } },
     setTimeout: (fn) => fn(),
     laststatus: null,
+    Date: sim.ctx.Date, // the panel's clock = the simulator's
   };
   vm.createContext(client);
   vm.runInContext(read('app/js/num.js') + '\n' + read('app/js/probe-plan.js') + '\n' + read('app/js/probe-panel.js'), client);
@@ -153,4 +164,34 @@ test('the panel binds its socket listeners whenever a socket exists - never "bou
   const src = read('app/js/probe-panel.js');
   assert.match(src, /function probePanelBindSocket\(\) \{\s*if \(typeof socket === 'undefined' \|\| !socket \|\| probePanel\.boundSocket === socket\) return;/);
   assert.match(src, /function probePanelRun\(plan\) \{\s*probePanelBind\(\);\s*probePanelBindSocket\(\);/);
+});
+
+// ---- bench 30 Nov: the probe still touching after the pull-off ----
+
+test('pull-off, G4 P0.3, the clip still closed for 0.8 s: the panel waits for Pn:P to clear, then the slow touch - success, no ALARM:4', () => {
+  const b = bench({ stickyMs: 800 });
+  b.client.probePanel.touched = true;
+  b.client.probePanelStart();
+  b.run(8000);
+  const wire = b.sim.wire.filter((w) => w !== '?');
+  assert.ok(wire.includes('G4 P0.3\n'), 'a settle dwell after the pull-off: ' + JSON.stringify(wire));
+  assert.ok(wire.indexOf('G4 P0.3\n') > wire.indexOf('G0 Z2\n') && wire.indexOf('G4 P0.3\n') < wire.indexOf('G38.2 Z-4 F25\n'));
+  assert.ok(!b.sim.log.some((l) => /ALARM: 4/.test(l.response)), 'no ALARM:4');
+  assert.equal(b.client.probePanel.runner.state, 'done');
+  assert.ok(wire.some((w) => /^G10 L20 P0 Z11\.8/.test(w)));
+});
+
+test('the clip never lets go: stopped after 2 s with "Probe masih tersentuh setelah mundur", no slow G38, no G10, no ALARM:4', () => {
+  const b = bench({ stickyMs: 60000 });
+  b.client.probePanel.touched = true;
+  b.client.probePanelStart();
+  b.run(6000);
+  const wire = b.sim.wire.filter((w) => w !== '?');
+  assert.ok(!wire.includes('G38.2 Z-4 F25\n'), 'the slow touch is never started while touching');
+  assert.ok(!wire.some((w) => /^G10/.test(w)));
+  assert.ok(!b.sim.log.some((l) => /ALARM: 4/.test(l.response)));
+  assert.equal(b.client.probePanel.runner.state, 'failed');
+  assert.ok(b.logs.some((l) => /ui:probeP\.fail\.stillTouching/.test(l)), JSON.stringify(b.logs));
+  for (const l of ['id', 'en']) assert.ok(JSON.parse(read('app/i18n/ui.' + l + '.json')).probeP.fail.stillTouching, l);
+  assert.equal(JSON.parse(read('app/i18n/ui.id.json')).probeP.fail.stillTouching, 'Probe masih tersentuh setelah mundur – perbesar Jarak mundur / periksa klip.');
 });

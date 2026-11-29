@@ -510,7 +510,8 @@
       "alarm": "Controller ALARM:{alarm} - the rest of the commands was dropped. Click <b>Unlock</b>, check the bit position, then Start again.",
       "disconnected": "The connection to the controller was lost while probing.",
       "stopped": "The probe was stopped before it finished.",
-      "incomplete": "The probe ended before it finished (stopped or an error - see the Log)."
+      "incomplete": "The probe ended before it finished (stopped or an error - see the Log).",
+      "stillTouching": "The probe is still touching after the pull-off – increase the pull-off / check the clip."
     },
     "zeroUnchanged": "The work zero was not changed.",
     "unlock": "Unlock",
@@ -519,7 +520,8 @@
     "viewTop": "from above",
     "viewSide": "from the side",
     "viewStart": "where the bit starts",
-    "stoppedShort": "Probe stopped before it finished - zero unchanged."
+    "stoppedShort": "Probe stopped before it finished - zero unchanged.",
+    "waitRelease": "waiting for the probe to open..."
   },
   "num": {
     "format": "Number \"{v}\" not understood. Use one decimal separator - comma or point (9,8 or 9.8) - and no thousands separator. Nothing was sent."
