@@ -37,7 +37,16 @@ var PROBE_PANEL_FIELDS = {
 };
 var PROBE_PANEL_COMMON = [['maxDist', 'maxDist', 'mm'], ['seek', 'seek', 'mm/min'], ['slow', 'slow', 'mm/min'], ['pulloff', 'pulloff', 'mm'], ['safeZ', 'safeZ', 'mm', 'safeZHint']];
 
-var probePanel = { tab: 'z', touched: false, runner: null, preview: null, bound: false, lastResult: '' };
+var probePanel = { tab: 'z', touched: false, runner: null, preview: null, bound: false, lastResult: '', open: {} };
+
+// Bench 30 Nov: a re-render (a field losing focus) rebuilt "Umum (semua tab)"
+// closed. The user's open / closed is read from the current element before
+// every re-render and kept (also while the block is not shown).
+function probeDetailsOpen(el, cls) {
+  var d = el.querySelector ? el.querySelector('details.' + cls) : null;
+  if (d) probePanel.open[cls] = !!d.open;
+  return !!probePanel.open[cls];
+}
 
 function probeT(k, vars) {
   return typeof t === 'function' ? t('ui:probeP.' + k, vars) : k;
@@ -138,13 +147,15 @@ function probePanelRender() {
     return probeFieldHtml(f, o[f[0]], v.errors[f[0]], '');
   }).join('') + '</div>';
   var commonErr = PROBE_PANEL_COMMON.some(function(f) { return !!v.errors['common.' + f[0]]; });
-  html += '<details class="probe-common"' + (commonErr ? ' open' : '') + '><summary>' + probeT('common') + '</summary>' +
+  var commonOpen = probeDetailsOpen(el, 'probe-common') || commonErr;
+  var gcodeOpen = probeDetailsOpen(el, 'probe-gcode');
+  html += '<details class="probe-common"' + (commonOpen ? ' open' : '') + '><summary>' + probeT('common') + '</summary>' +
     '<div class="probe-fields">' + PROBE_PANEL_COMMON.map(function(f) {
       return probeFieldHtml(f, s.common[f[0]], v.errors['common.' + f[0]], 'common.');
     }).join('') + '</div></details>';
   if (v.ok) {
     var plan = probePlan(s.tab, v.common, v.tab);
-    html += '<details class="probe-gcode"><summary>' + probeT('gcode') + '</summary><pre>' + probeEsc(probeSummaryLines(plan).join('\n')) + '</pre></details>';
+    html += '<details class="probe-gcode"' + (gcodeOpen ? ' open' : '') + '><summary>' + probeT('gcode') + '</summary><pre>' + probeEsc(probeSummaryLines(plan).join('\n')) + '</pre></details>';
   } else {
     html += '<div class="probe-fill">' + probeT('fillFirst') + '</div>';
   }
