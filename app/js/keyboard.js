@@ -333,7 +333,8 @@ function bindKeys() {
           socket.emit('runJob', {
             data: editor.getValue(),
             isJob: true,
-            fileName: loadedFileName
+            fileName: loadedFileName,
+            source: loadedFileName ? 'file' : 'editor' // bench Des 2026 (1)
           });
         } else if (laststatus.comms.connectionStatus == 3) {
           socket.emit('pause', true);

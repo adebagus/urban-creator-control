@@ -28,7 +28,8 @@ const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine
   'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
   'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt',
   'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo', 'recoveryZeroHtml', 'recoveryAskSelfZero',
-  'recoveryKFor', 'recoveryKInfo', 'recoveryRewindReason', 'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryCodeOf'];
+  'recoveryKFor', 'recoveryKInfo', 'recoveryRewindReason', 'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryCodeOf',
+  'recoverySourceText', 'recoveryEditorIsNote', 'recoveryFileModals', 'recoveryModalState']; // bench Des 2026 (1, 2)
 const WZ = read('app/js/wcs-zero.js');
 const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var recoveryFlow', 'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM'];
 
@@ -82,7 +83,9 @@ function env(opts = {}) {
   return e;
 }
 
-const NOTE = (o) => Object.assign({ state: 'interrupted', cause: 'disconnect', fileName: 'tutup-kotak.nc', filePath: 'D:\\cnc\\tutup-kotak.nc', resumeLine: 1503, ackedLine: 1502, totalLines: 4200, workPos: { x: 120.5, y: 33.25, z: -3 }, modals: { wcs: 'G54', units: 'G21', dist: 'G90', plane: 'G17', spindle: 'M3', coolant: 'M8', F: 800, S: 12000, T: 1 }, startedAt: 1, savedAt: Date.UTC(2026, 11, 4, 9, 30) }, o);
+// bench Des 2026 (2): the modal state at N is the program's (fileModals, read by
+// the server from the job's copy); "modals" is the controller's $G from before the job
+const NOTE = (o) => Object.assign({ state: 'interrupted', cause: 'disconnect', fileName: 'tutup-kotak.nc', filePath: 'D:\\cnc\\tutup-kotak.nc', resumeLine: 1503, ackedLine: 1502, totalLines: 4200, workPos: { x: 120.5, y: 33.25, z: -3 }, modals: { wcs: 'G54', units: 'G21', dist: 'G90', plane: 'G17', spindle: 'M5', coolant: null, F: 0, S: 0, T: 0 }, fileModals: { wcs: null, units: 'G21', dist: 'G90', plane: 'G17', spindle: 'M3', coolant: 'M8', F: 800, S: 12000, T: 1 }, startedAt: 1, savedAt: Date.UTC(2026, 11, 4, 9, 30) }, o);
 
 test('the button: dim without a note; orange + dot for an unfinished job; a job stopped on purpose is listed, not lit', () => {
   const e = env();
@@ -183,7 +186,7 @@ test('"Salin info": the facts as text on the clipboard; the panel stays open', (
   e.ctx.showRecoveryPanel(NOTE());
   assert.equal(e.last().actions[1].cls, '', 'not js-dialog-close');
   e.last().actions[1].onclick();
-  assert.match(e.clip, /^Pemulihan job terputus\nFile: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1492\nAlasan: Perkiraan 10 baris sebelum baris 1502 - buka file-nya untuk menghitung dari panjang jalur\.\nPosisi kerja terakhir: X 120\.500 {3}Y 33\.250 {3}Z -3\.000\nSistem koordinat: G54\nModal terakhir: G21 G90 G17 F800 S12000 M3 M8 T1\nD:\\cnc\\tutup-kotak\.nc\nHoming \/ Set Zero dulu/);
+  assert.match(e.clip, /^Pemulihan job terputus\nSumber: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1492\nAlasan: Perkiraan 10 baris sebelum baris 1502 - buka file-nya untuk menghitung dari panjang jalur\.\nPosisi kerja terakhir: X 120\.500 {3}Y 33\.250 {3}Z -3\.000\nSistem koordinat: G54\nModal di baris 1502: G21 G90 G17 F800 S12000 M3 M8 T1\nD:\\cnc\\tutup-kotak\.nc\nHoming \/ Set Zero dulu/);
   assert.equal(e.text['#recoveryCopied'], 'Info tersalin.');
 });
 
@@ -217,7 +220,8 @@ test('wiring: the tab bar button, the socket event, the server pushes the note o
   const idx = read('index.js');
   assert.match(idx, /onNoteChange: function\(note\) \{\s*if \(typeof io !== 'undefined' && io && io\.sockets\) io\.sockets\.emit\('recoveryNote', note\);/);
   assert.match(idx, /socket\.emit\("recoveryNote", jobRecovery\.peek\(\)\);/);
-  assert.match(idx, /socket\.on\("openRecoveryFile", function\(ack\) \{\s*var note = jobRecovery\.peek\(\);\s*var p = note && note\.filePath;/);
+  assert.match(idx, /socket\.on\("openRecoveryFile", function\(ack\) \{\s*openRecoveryNoteFile\(typeof ack === 'function' \? ack : function\(\) \{\}\);/);
+  assert.match(idx, /function openRecoveryNoteFile\(ack\) \{\s*var note = jobRecovery\.peek\(\);\s*var p = note && note\.filePath;/);
   assert.match(idx, /filePath: recentPathFor\(object\.fileName\)/);
   // every way a job dies names its cause
   for (const c of ["'stopped', 'error'", "'interrupted', 'alarm'", "recoveryState, 'reset'", "'interrupted', 'reset'", "'interrupted', 'disconnect'", "'interrupted', 'quit'", "'stopped', 'stopped'"]) {
@@ -255,10 +259,13 @@ test('2a: the panel shows the coordinate system and the last modal state', () =>
   const e = env();
   e.ctx.showRecoveryPanel(NOTE());
   assert.ok(e.last().content.includes('<th>Sistem koordinat</th><td>G54</td>'));
-  assert.ok(e.last().content.includes('<th>Modal terakhir</th><td>G21 G90 G17 F800 S12000 M3 M8 T1</td>'));
+  // bench Des 2026 (2): the program's state AT line N, not the $G from before the job (F0 S0 M5)
+  assert.ok(e.last().content.includes('<th>Modal di baris 1502</th><td>G21 G90 G17 F800 S12000 M3 M8 T1</td>'));
+  assert.doesNotMatch(e.last().content, /F0 |S0 |M5/);
   vm.runInContext('recoveryPanelOpen = false', e.ctx);
-  e.ctx.showRecoveryPanel(NOTE({ modals: null }));
+  e.ctx.showRecoveryPanel(NOTE({ modals: null, fileModals: null }));
   assert.ok(e.last().content.includes('<th>Sistem koordinat</th><td>-</td>'));
+  assert.ok(e.last().content.includes('<th>Modal di baris 1502</th><td>tidak diketahui - buka file-nya</td>'), 'no copy, no file: unknown - never the $G');
 });
 
 // ---- Pemulihan 2b: the steps depend on $22 ----

@@ -392,8 +392,11 @@ test('peek() sanitises fields and never passes unknown properties through', () =
   assert.equal(info.startedAt, 0);
   assert.equal(info.savedAt, 12);
   assert.deepEqual(Object.keys(info).sort(), [
-    'ackedLine', 'cause', 'fileName', 'filePath', 'modals', 'plannerBlocks', 'resumeLine', 'savedAt', 'startedAt', 'state', 'totalLines', 'wcsAtJob', 'workPos',
-  ]);
+    'ackedLine', 'cause', 'copy', 'copyBytes', 'copyChars', 'copyHash', 'fileModals', 'fileName', 'filePath', 'modals', 'plannerBlocks', 'resumeLine', 'savedAt',
+    'source', 'sourceLabel', 'startedAt', 'state', 'totalLines', 'wcsAtJob', 'workPos',
+  ]); // bench Des 2026 (1, 2): the copy, the source, the modals from the file
+  assert.equal(info.copy, 'none');
+  assert.equal(info.source, 'file');
   assert.equal(info.cause, 'unknown');
   assert.equal(info.workPos, null);
   assert.equal(({}).polluted, undefined);

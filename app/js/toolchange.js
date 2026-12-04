@@ -159,6 +159,9 @@ function runGcodeSection(startline, endline) {
     data: newGcodeString,
     isJob: true,
     fileName: loadedFileName,
+    source: loadedFileName ? 'file' : 'editor', // bench Des 2026 (1)
+    // a slice: the recovery copy must be the whole program its lines belong to
+    fullText: (typeof gcode === 'string' && gcode) ? gcode : editor.getValue(),
     // P9: this sends a SLICE of the editor. Line 1 of the slice is editor line
     // startline+1 - tell the server so the line it records for "Recover Job"
     // is an editor line, not a slice-relative one.

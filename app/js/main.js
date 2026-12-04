@@ -276,6 +276,7 @@ function runJobFile() {
     // separately - the server records it for "Recover Job". Appended before
     // the file so it is available however multer orders its parsing.
     formData.append("fileName", loadedFileName || "");
+    formData.append("source", loadedFileName ? "file" : "editor"); // bench Des 2026 (1): the recovery note's source
     formData.append("file", fileOfBlob);
     var xhr = new XMLHttpRequest();
     xhr.onload = function() {
@@ -302,6 +303,7 @@ function runJobFile() {
 
     var fileOfBlob = new File([blob], 'upload.gcode');
     formData.append("fileName", loadedFileName || "");
+    formData.append("source", loadedFileName ? "file" : "editor"); // bench Des 2026 (1): the recovery note's source
     formData.append("file", fileOfBlob);
     var xhr = new XMLHttpRequest();
     xhr.onload = function() {

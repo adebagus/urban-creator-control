@@ -265,7 +265,7 @@ function recoveryKFor(n) {
 // baris N" = the last line the controller answered)
 function recoveryKInfo(n) {
   var stopped = recoveryStoppedLine(n);
-  if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName && typeof recoveryRewindByDistance === 'function') {
+  if (recoveryEditorIsNote(n) && typeof recoveryRewindByDistance === 'function') {
     var lines = recoveryProgramText().split('\n');
     var mm = recoveryDefaultRewindMm();
     if (stopped <= lines.length) {
@@ -285,17 +285,60 @@ function recoveryStoppedLine(n) {
 // the facts of a note, [label, value] (the panel and "Salin info" use the same)
 function recoveryFacts(n) {
   var of = n.totalLines > 0 ? t('ui:recovery.lineOf', { n: recoveryStoppedLine(n), m: n.totalLines }) : String(recoveryStoppedLine(n));
-  return [
-    [t('ui:recovery.file'), n.fileName || '-'],
+  var fm = recoveryFileModals(n);
+  var rows = [
+    [t('ui:recovery.source'), recoverySourceText(n)],
     [t('ui:recovery.when'), recoveryWhen(n.savedAt)],
     [t('ui:recovery.cause.label'), recoveryCauseText(n.cause)],
     [t('ui:recovery.stoppedAt'), of],
     [t('ui:recovery.startAt'), String(recoveryKFor(n))],
     [t('ui:recovery.startWhy'), recoveryKInfo(n).why],
     [t('ui:recovery.pos'), recoveryPosText(n.workPos)],
-    [t('ui:recovery.wcs'), n.modals && n.modals.wcs ? n.modals.wcs : '-'],
-    [t('ui:recovery.modals'), recoveryModalsText(n.modals)]
+    [t('ui:recovery.wcs'), fm && fm.wcs ? fm.wcs : (n.modals && n.modals.wcs ? n.modals.wcs : '-')],
+    // bench Des 2026 (2): the program's modal state AT line N (read from the
+    // G-code) - not the controller's $G, which was taken before the job
+    [t('ui:recovery.modalsAt', { n: recoveryStoppedLine(n) }), fm ? recoveryModalsText(fm) : t('ui:recovery.modalsUnknown')]
   ];
+  if (n.copy === 'too-big') rows.push([t('ui:recovery.copyLabel'), t('ui:recovery.copyTooBig')]);
+  return rows;
+}
+
+// bench Des 2026 (1): where the job came from - "Editor G-code", "LightBurn",
+// or the file name
+function recoverySourceText(n) {
+  if (n.source === 'editor') return t('ui:recovery.sourceEditor');
+  if (n.source === 'api') {
+    var label = n.sourceLabel || 'API';
+    return n.fileName ? label + ' (' + n.fileName + ')' : label;
+  }
+  return n.fileName || '-';
+}
+
+// Is the program in the editor the note's own? Its name, and - when the note
+// has a copy - its length too (an editor job has no name to tell it apart)
+function recoveryEditorIsNote(n) {
+  if (!recoveryEditorHasProgram() || typeof loadedFileName === 'undefined' || loadedFileName !== n.fileName) return false;
+  return !(n.copy === 'saved' && n.copyChars > 0) || recoveryProgramText().length === n.copyChars;
+}
+
+// bench Des 2026 (2): the modal state at line N - from the server (it read the
+// job's copy), else from the program in the editor (the same reading as the
+// start sequence 2e, recoveryModalState), else null
+function recoveryFileModals(n) {
+  if (n.fileModals) return n.fileModals;
+  if (!recoveryEditorIsNote(n)) return null;
+  var st = recoveryModalState(recoveryProgramText().split('\n'), recoveryStoppedLine(n) + 1);
+  var cool = (st.mist ? 'M7' : '') + (st.mist && st.flood ? ' ' : '') + (st.flood ? 'M8' : '');
+  var m = {
+    wcs: st.wcs, units: st.units, dist: null, plane: st.plane,
+    spindle: st.spindleM !== null ? 'M' + st.spindleM : null, coolant: cool || null,
+    F: st.f !== null ? parseFloat(st.f) : null, S: st.spindleS !== null ? parseFloat(st.spindleS) : null,
+    T: st.tool ? parseInt(st.tool.slice(1), 10) : null
+  };
+  for (var k in m) {
+    if (m[k] !== null) return m;
+  }
+  return null;
 }
 
 // 2a: "G21 G90 G17 F800 S12000 M3 M8 T1" - the controller's last $G
@@ -531,7 +574,7 @@ function showRecoveryPanel(info) {
 // in). Otherwise the server opens the note's file from disk (if it is still
 // there), then the same dialog.
 function recoveryOpenAndStart(n) {
-  if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName) {
+  if (recoveryEditorIsNote(n)) {
     recoveryStartAt(recoveryStoppedLine(n));
     return;
   }
@@ -545,7 +588,7 @@ function recoveryOpenAndStart(n) {
     }
     Metro.dialog.create({
       title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
-      content: '<p>' + t('ui:recovery.fileMissing', { k: recoveryKFor(n) }) + '</p>' +
+      content: '<p>' + t(r && r.tooBig ? 'ui:recovery.fileMissingBig' : 'ui:recovery.fileMissing', { k: recoveryKFor(n) }) + '</p>' +
         (r && r.path ? '<div class="recovery-path">' + recoveryEscapeHtml(r.path) + '</div>' : ''),
       clsDialog: 'dark recovery-dialog',
       removeOnClose: true,
@@ -698,6 +741,7 @@ function showRecoveryBanner(info) {
 // still start at line 1; this dialog is the only way to start from another line.
 var RECOVERY_DEFAULT_SAFE_Z = 10; // mm above the highest point of the file
 var RECOVERY_MAX_SAFE_Z = 500;
+var RECOVERY_COPY_MAX_CHARS = 50 * 1024 * 1024; // bench Des 2026 (1): jobRecovery.js MAX_COPY_BYTES
 var recoveryStartLocked = false;
 
 // The text Run would send: the global gcode (very large files) or the editor.
@@ -1335,7 +1379,14 @@ function recoverySendJob(payload, startLine, fileName) {
   var fileOfBlob = new File([blob], 'upload.gcode');
   formData.append("fileName", fileName || "");
   formData.append("lineOffset", String(payload.lineOffset));
+  formData.append("source", fileName ? "file" : "editor"); // bench Des 2026 (1)
   formData.append("file", fileOfBlob);
+  // bench Des 2026 (1): the whole program too - the server keeps it as the
+  // recovery copy (this job is a slice of it); larger than the copy limit: not sent
+  var full = typeof payload.fullText === 'string' ? payload.fullText : recoveryProgramText();
+  if (full && full.length <= RECOVERY_COPY_MAX_CHARS) {
+    formData.append("full", new File([new Blob([full], { type: 'text/plain' })], 'full.gcode'));
+  }
   var xhr = new XMLHttpRequest();
   xhr.open('POST', '/runjob', true);
   xhr.send(formData);

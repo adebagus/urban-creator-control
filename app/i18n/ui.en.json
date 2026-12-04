@@ -666,7 +666,14 @@
     "rewindEstimate": "An estimate of {b} lines before line {n} - open the file to work it out from the path length.",
     "selfZeroTitle": "Work zero set by hand?",
     "selfZeroAsk": "Make sure X, Y and Z zero are right at the same corner / point as this job (e.g. measured again by hand). With a wrong zero the continuation will be off.",
-    "selfZeroDone": "zero set by hand"
+    "selfZeroDone": "zero set by hand",
+    "source": "Source",
+    "sourceEditor": "G-code editor",
+    "modalsAt": "Modal state at line {n}",
+    "modalsUnknown": "unknown - open the file",
+    "copyLabel": "G-code copy",
+    "copyTooBig": "not kept (over 50 MB) - the original file on the disk is needed to continue",
+    "fileMissingBig": "This job is over 50 MB, so no copy was kept, and the original file is no longer on the disk. Open it with Open G-CODE, then Start from Line {k}."
   },
   "zero": {
     "caption": "Zero<br>History",
