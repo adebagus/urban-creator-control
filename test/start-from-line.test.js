@@ -968,7 +968,7 @@ test('gone: the editor is never switched to and never focused by this feature', 
 
 test('server: /runjob accepts a validated lineOffset and passes it to runJob', () => {
   assert.match(INDEX_JS, /var recoveryLineOffset = \(req\.body && typeof req\.body\.lineOffset === 'string' && \/\^\\d\{1,9\}\$\/\.test\(req\.body\.lineOffset\)\) \? parseInt\(req\.body\.lineOffset, 10\) : 0;/);
-  assert.match(INDEX_JS, /fileName: recoveryFileName,\s*lineOffset: recoveryLineOffset,\s*\}\s*runJob\(object\)/);
+  assert.match(INDEX_JS, /fileName: recoveryFileName,\s*lineOffset: recoveryLineOffset,\s*source: jobSource\.source,\s*sourceLabel: jobSource\.label,\s*\}\s*runJob\(object\)/);
 });
 
 test('server: the cut job - the recorded resume line is a line of the ORIGINAL file (also through its entry lines)', () => {

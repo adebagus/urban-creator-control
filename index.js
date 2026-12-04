@@ -833,6 +833,30 @@ function recentPathFor(name) {
   return '';
 }
 
+// bench Des 2026 (1): the job's source, for the recovery note and its dialog.
+// "file" / "editor" come from our own page (runJobFile, Start from Line);
+// a name that an API upload loaded into the editor stays that program's job;
+// anything else posting a job is a CAM program.
+var apiUploads = {}; // editor file name -> label, for jobs sent through /upload
+function apiSourceLabel(agent) {
+  agent = String(agent || '');
+  if (/lightburn/i.test(agent)) return 'LightBurn';
+  if (/vtransfer|vectric|aspire|vcarve/i.test(agent)) return 'VTransfer';
+  return 'API';
+}
+
+function rememberApiUpload(name, label) {
+  if (typeof name !== 'string' || !name) return;
+  apiUploads[name] = label;
+}
+
+function runJobSourceOf(source, fileName, agent) {
+  if (fileName && Object.prototype.hasOwnProperty.call(apiUploads, fileName)) return { source: 'api', label: apiUploads[fileName] };
+  if (source === 'editor') return { source: 'editor', label: '' };
+  if (source === 'file') return { source: fileName ? 'file' : 'editor', label: '' };
+  return { source: 'api', label: apiSourceLabel(agent) };
+}
+
 function rememberRecentFile(p) {
   var list = loadRecentFiles().filter(function(x) { return x !== p; });
   list.unshift(p);
@@ -846,6 +870,7 @@ const serverText = require('./serverText'); // C9: log messages in the app langu
 const WCS = require('./wcsHistory');
 const wcsHistory = WCS.createWcsHistory({ getDir: getUserDataDir, log: serialLog });
 
+const recoveryCopyHashOf = require('./jobRecovery').copyHashOf; // bench Des 2026 (1)
 const jobRecovery = require('./jobRecovery').createJobRecovery({
   getDir: getUserDataDir,
   log: serialLog,
@@ -943,7 +968,9 @@ app.post('/runjob', (req, res) => {
   // 'firmwareBin' is the name of our file input field in the HTML form
   let upload = multer({
     storage: storage
-  }).single('file');
+    // bench Des 2026 (1): "full" = the whole program, sent along by Start from
+    // Line / tool change slices so the recovery copy is the whole file
+  }).fields([{ name: 'file', maxCount: 1 }, { name: 'full', maxCount: 1 }]);
 
   upload(req, res, function(err) {
     // req.file contains information of uploaded file
@@ -962,20 +989,35 @@ app.post('/runjob', (req, res) => {
     // lines from the chosen one on, and says how far its line numbers are from the
     // original file's, so the recorded resume line stays in ORIGINAL file lines.
     var recoveryLineOffset = (req.body && typeof req.body.lineOffset === 'string' && /^\d{1,9}$/.test(req.body.lineOffset)) ? parseInt(req.body.lineOffset, 10) : 0;
-    fs.readFile(req.file.path, 'utf8', function(err, data) {
+    var jobFile = req.files && req.files.file && req.files.file[0];
+    var fullFile = req.files && req.files.full && req.files.full[0];
+    if (!jobFile) return res.send('No file');
+    // bench Des 2026 (1): where the job came from. Our own page says "file" /
+    // "editor"; anything else posting here is a CAM program (LightBurn, ...).
+    var jobSource = runJobSourceOf(req.body && req.body.source, recoveryFileName, req.headers && req.headers['user-agent']);
+    fs.readFile(jobFile.path, 'utf8', function(err, data) {
       if (err) {
         return console.log(err);
+      }
+      var full = null;
+      if (fullFile) {
+        try {
+          full = fs.readFileSync(fullFile.path, 'utf8');
+        } catch (e) {}
       }
       var object = {
         isJob: true,
         //completedMsg: "",
         data: data,
+        fullText: full,
         fileName: recoveryFileName,
         lineOffset: recoveryLineOffset,
+        source: jobSource.source,
+        sourceLabel: jobSource.label,
       }
       runJob(object)
     });
-    res.send(`Running ` + req.file.path);
+    res.send(`Running ` + jobFile.path);
 
   });
 });
@@ -1006,8 +1048,12 @@ app.post('/upload', function(req, res) {
 
   });
 
+  var uploadAgent = req.headers && req.headers['user-agent'];
   form.on('file', function(name, file) {
     debug_log('Uploaded ' + file.filepath);
+    // bench Des 2026 (1): a send from a CAM program (LightBurn, VTransfer):
+    // the job it becomes is "from LightBurn", not from a file on the disk
+    rememberApiUpload(path.basename(file.filepath), apiSourceLabel(uploadAgent));
     showJogWindow()
     readFile(file.filepath)
   });
@@ -1169,16 +1215,7 @@ io.on("connection", function(socket) {
   // as by Buka G-CODE (gcodeupload first, then the answer). Only the path the
   // server wrote into the note - never a path from the page.
   socket.on("openRecoveryFile", function(ack) {
-    var note = jobRecovery.peek();
-    var p = note && note.filePath;
-    if (typeof ack !== 'function') ack = function() {};
-    if (!p || !fs.existsSync(p)) {
-      ack({ ok: false, path: p || '' });
-      return;
-    }
-    readFile(p, function(ok) {
-      ack({ ok: ok, path: p });
-    });
+    openRecoveryNoteFile(typeof ack === 'function' ? ack : function() {});
   });
 
   socket.on("scannetwork", function(data) {
@@ -2611,6 +2648,51 @@ io.on("connection", function(socket) {
 
 });
 
+// Pemulihan > "Buka file & Mulai dari Baris K": the note's own file, read as
+// by Buka G-CODE (gcodeupload first, then the answer). Only paths the server
+// wrote - never one from the page. bench Des 2026 (1): the copy of what the job
+// ran when the original is gone or no longer the same (editor / API jobs have
+// no original at all); the original when it is still the same program.
+function openRecoveryNoteFile(ack) {
+  var note = jobRecovery.peek();
+  var p = note && note.filePath;
+  var copy = jobRecovery.noteCopy();
+  var originalSame = false;
+  if (p && fs.existsSync(p)) {
+    if (!copy) {
+      originalSame = true;
+    } else {
+      try {
+        var st = fs.statSync(p);
+        if (st.size === note.copyBytes) originalSame = recoveryCopyHashOf(fs.readFileSync(p, 'utf8')) === note.copyHash;
+      } catch (e) {
+        originalSame = false;
+      }
+    }
+  }
+  if (originalSame) {
+    readFile(p, function(ok) {
+      ack({ ok: ok, path: p, from: 'file' });
+    });
+    return;
+  }
+  if (copy) {
+    fs.readFile(copy.path, 'utf8', function(err, data) {
+      if (err || !data) {
+        ack({ ok: false, path: p || '' });
+        return;
+      }
+      // the note's own name (an editor / API job: '' or the API's name), so the
+      // page knows the program in the editor is the note's
+      io.sockets.emit('gcodeupload', { gcode: data, filename: note.fileName || '', fromRecoveryCopy: true });
+      uploadedgcode = data;
+      ack({ ok: true, path: p || '', from: 'copy' });
+    });
+    return;
+  }
+  ack({ ok: false, path: p || '', tooBig: !!(note && note.copy === 'too-big') });
+}
+
 function readFile(filePath, done) {
   if (typeof done !== 'function') done = function() {};
   if (filePath) {
@@ -2830,6 +2912,11 @@ function runJob(object) {
   jobStartTime = false;
   jobFinishing = null; // a new job replaces whatever was still finishing
   var data = object.data
+  // bench Des 2026 (1): the whole program this job's line numbers belong to -
+  // the job itself, or (a slice: Start from Line, tool change) the full text
+  // sent along with it. Kept as the recovery copy.
+  var recoveryCopyText = typeof object.fullText === 'string' && object.fullText ? object.fullText :
+    (!(object.lineOffset > 0) && !object.partial && typeof data === 'string' ? data : null);
 
   if (object.isJob) {
     if (data.length < 20000) {
@@ -2882,7 +2969,10 @@ function runJob(object) {
             wcsAtJob: wcsNow ? { wcs: wcsName, x: wcsNow.x, y: wcsNow.y, z: wcsNow.z } : null, // Pemulihan 2c
             lineOffset: object.lineOffset, // set by callers that send a slice of the editor
             lineCount: data.length,
-            marks: recoveryMarks
+            marks: recoveryMarks,
+            copyText: recoveryCopyText, // bench Des 2026 (1)
+            source: object.source || (object.fileName ? 'file' : 'editor'),
+            sourceLabel: object.sourceLabel || ''
           });
         }
         // Start interval for qCount messages to socket clients

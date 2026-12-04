@@ -235,3 +235,23 @@ test('looks: Info is a small text button with a tap-size floor, AA contrast in l
   assert.match(rule('.settings-help-info'), /min-height: 24px/);
   assert.match(rule('.settings-help-info'), /font-size: 12px/);
 });
+
+// bench penutup Des 2026 (4): $341 took "Rentang wajar 0 – 3", but 2 is refused by the firmware
+test('$341: the range reads "0, 1, 3 (2 ditolak)"; 2 gets the yellow warning; other entries unchanged', () => {
+  const EN = JSON.parse(read('app/settings-help.en.json'));
+  assert.equal(ID.settings.$341.rentang_teks, '0, 1, 3 (2 ditolak)');
+  assert.equal(EN.settings.$341.rentang_teks, '0, 1, 3 (2 is refused)');
+  assert.deepEqual(ID.settings.$341.nilai_ditolak, [2]);
+  const c = load({ Metro: { dialog: { create(o) { c.__dlg = o; } } }, $: () => ({ length: 0, find() { return { length: 0 }; } }), isMythosFirmware: () => true, laststatus: { machine: { firmware: { variant: 'mythos' } } } });
+  c.settingsHelp = ID;
+  c.openSettingsHelp('341');
+  assert.match(c.__dlg.content, /<b>Rentang wajar:<\/b> 0, 1, 3 \(2 ditolak\) <small/);
+  assert.doesNotMatch(c.__dlg.content, /0 – 3/);
+  const w = (v) => [...c.settingsHelpWarnings('341', v, ID, { isMythos: true })];
+  assert.deepEqual(w('2'), ['Di luar rentang wajar (0, 1, 3 (2 ditolak))']);
+  assert.deepEqual(w('4'), ['Di luar rentang wajar (0, 1, 3 (2 ditolak))']);
+  assert.deepEqual(w('0'), []);
+  assert.deepEqual(w('3'), []);
+  // an ordinary entry still reads min – max with its unit
+  assert.deepEqual([...c.settingsHelpWarnings('24', '5', ID, {})], ['Di luar rentang wajar (10 – 200 mm/menit)']);
+});

@@ -62,11 +62,13 @@ const FUNCS = [
   'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryRewindReason', 'recoveryStoppedLine', // Pemulihan 2d
   'recoverySpinupLines', 'recoveryPrepDone', 'recoveryPrepStopped', 'recoveryGoCut', 'recoveryCancelSafe', 'recoveryHeaderWithoutSpindle', // Pemulihan 2e
   'recoveryFeedSet', 'recoveryFeedStart', 'recoveryFeedOnLine', 'recoveryFeedUserTouched', 'recoveryFeedStop', // Pemulihan 2f
+  'recoverySourceText', 'recoveryEditorIsNote', 'recoveryFileModals', // bench Des 2026 (1, 2)
+  'recoveryFacts', 'recoveryWhen', 'recoveryCauseText', 'recoveryPosText', 'recoveryModalsText', 'recoveryKFor', 'recoveryKInfo', // the dialog's facts
 ];
 const VARS = [
   'var RECOVERY_DEFAULT_REWIND',
   'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys',
-  'var RECOVERY_DEFAULT_SAFE_Z', 'var RECOVERY_MAX_SAFE_Z', 'var recoveryStartLocked', 'var RECOVERY_NOTICE_HINT', 'var RECOVERY_MODAL_HINT',
+  'var RECOVERY_DEFAULT_SAFE_Z', 'var RECOVERY_MAX_SAFE_Z', 'var RECOVERY_COPY_MAX_CHARS', 'var recoveryStartLocked', 'var RECOVERY_NOTICE_HINT', 'var RECOVERY_MODAL_HINT',
   'var RECOVERY_UNSAFE_HEADER_RE', 'var RECOVERY_PREMOVE_RE',
   'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM', // Pemulihan 2d
   'var recoveryPrep', // Pemulihan 2e

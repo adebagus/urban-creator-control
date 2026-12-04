@@ -376,6 +376,10 @@ function simstop() {
   $('#stopSimBtn').hide()
   $('#pauseSimBtn').hide().removeClass('sim-paused')
   $('#pauseSimLabel').text(t('ui:view.pauseSim'))
+  // bench penutup Des 2026 (3): the status bar showed "Sim Line: N" after Stop -
+  // back to the job queue, as websocket.js's queueCount writes it
+  var q = typeof laststatus !== 'undefined' && laststatus && laststatus.comms && laststatus.comms.queue > 0 ? laststatus.comms.queue : 0;
+  $('#gcodesent').html(t('ui:status.queue', { n: q }));
   // timefactor = 1;
   $('#simspeedval').text(timefactor);
   editor.gotoLine(0)

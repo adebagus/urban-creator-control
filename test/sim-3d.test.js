@@ -120,3 +120,24 @@ test('wiring: the Jeda button, its texts in both languages; one marker after a r
   for (const l of ['id', 'en']) for (const k of ['pauseSim', 'resumeSim', 'pauseSimTip']) assert.ok(JSON.parse(read('app/i18n/ui.' + l + '.json')).view[k], l + ' ' + k);
   assert.match(read('app/js/viewer.js'), /function drawWorkspace\(xmin, xmax, ymin, ymax\) \{\s*(\/\/[^\n]*\n\s*)*while \(workspace\.children\.length\) workspace\.remove\(workspace\.children\[0\]\);/);
 });
+
+// bench penutup Des 2026 (3): after Stop the status bar still read "Sim Line: 27"
+test('Stop (and the end of the run) puts the status bar back to "Antrean job: <n>" from the live queue', () => {
+  for (const how of ['stop', 'end']) {
+    const e = env(PTS);
+    e.ctx.t = (k, o) => (k === 'ui:status.queue' ? 'Antrean job: ' + o.n : k);
+    e.ctx.laststatus = { comms: { queue: 3 } };
+    e.ctx.sim();
+    e.done();
+    e.done();
+    assert.match(e.text['#gcodesent'], /^Sim Line: \d+$/, 'during the simulation');
+    if (how === 'stop') e.ctx.simstop();
+    else while (e.ctx.simRunning) e.done();
+    assert.equal(e.text['#gcodesent'], 'Antrean job: 3', how);
+  }
+  const e = env(PTS);
+  e.ctx.t = (k, o) => (k === 'ui:status.queue' ? 'Antrean job: ' + o.n : k);
+  e.ctx.sim();
+  e.ctx.simstop();
+  assert.equal(e.text['#gcodesent'], 'Antrean job: 0', 'no status yet: 0');
+});

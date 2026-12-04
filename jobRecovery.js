@@ -19,6 +19,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const RECOVERY_FILENAME = 'job-recovery.json';
 // Usulan UI 2 (Dec 2026): the NOTE the Pemulihan button shows. The live file
@@ -28,6 +29,17 @@ const RECOVERY_FILENAME = 'job-recovery.json';
 // only when the user deletes it or a job of the SAME file runs to its end -
 // another job, closing a dialog, a restart never touch it.
 const NOTE_FILENAME = 'job-recovery-note.json';
+// bench Des 2026 (1): a job need not have a file on the disk (the G-code
+// editor, a LightBurn / VTransfer send through the API). So the G-code a job
+// runs is always copied next to its record - the live copy while it runs, the
+// note's copy once it is a note - and "Buka file & Mulai dari Baris" opens the
+// copy when the original is gone (or changed). Up to MAX_COPY_BYTES; a larger
+// job keeps its path only (copy: 'too-big', the dialog warns).
+const LIVE_COPY_FILENAME = 'job-recovery-live.gcode';
+const NOTE_COPY_FILENAME = 'job-recovery-note.gcode';
+const MAX_COPY_BYTES = 50 * 1024 * 1024;
+const VALID_SOURCES = ['file', 'editor', 'api'];
+const VALID_COPY = ['saved', 'too-big', 'none'];
 const SCHEMA_VERSION = 1;
 const MAX_FILENAME_LEN = 200;
 const MAX_PATH_LEN = 1000;
@@ -40,6 +52,10 @@ const VALID_CAUSES = ['crash', 'disconnect', 'alarm', 'reset', 'error', 'quit', 
 function sanitizeFileName(name) {
   if (typeof name !== 'string') return '';
   return name.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, MAX_FILENAME_LEN);
+}
+
+function copyHashOf(text) {
+  return crypto.createHash('sha1').update(text, 'utf8').digest('hex');
 }
 
 function isNonNegInt(n) {
@@ -69,6 +85,57 @@ function sanitizeModals(m) {
     out[k] = typeof v === 'number' && isFinite(v) && v >= 0 && v < 1e7 ? Math.round(v * 1000) / 1000 : null;
   }
   return out.wcs || out.units || out.spindle ? out : null;
+}
+
+// bench Des 2026 (2): the modal state the PROGRAM had at a line (that line
+// included) - read from the G-code itself, not the controller's $G (which is
+// the state before the job: "F0 S0 M5"). The same words, in the same way, as
+// resume.js recoveryModalState() - the start sequence (2e) - reads them.
+// Returns the sanitizeModals() shape plus dist; null when the file says nothing.
+function modalsAtLine(text, line) {
+  if (typeof text !== 'string' || !(line >= 1)) return null;
+  const st = { wcs: null, units: null, dist: null, plane: null, spindle: null, coolant: null, F: null, S: null, T: null };
+  let mist = false;
+  let flood = false;
+  let start = 0;
+  for (let n = 1; n <= line && start <= text.length; n++) {
+    let end = text.indexOf('\n', start);
+    if (end === -1) end = text.length;
+    const code = text.slice(start, end).replace(/\([^)]*\)/g, ' ').split(';')[0].toUpperCase();
+    start = end + 1;
+    if (!code.trim()) continue;
+    let m;
+    const each = (re, fn) => { re.lastIndex = 0; while ((m = re.exec(code)) !== null) fn(m); };
+    each(/F\s*(\d*\.?\d+)/g, (x) => { st.F = parseFloat(x[1]); });
+    each(/S\s*(\d*\.?\d+)/g, (x) => { st.S = parseFloat(x[1]); });
+    each(/M0*([345])(?!\d)/g, (x) => { st.spindle = 'M' + x[1]; });
+    each(/G0*2([01])(?![\d.])/g, (x) => { st.units = 'G2' + x[1]; });
+    each(/G9([01])(?![\d.])/g, (x) => { st.dist = 'G9' + x[1]; });
+    each(/G5([4-9])(?![\d.])/g, (x) => { st.wcs = 'G5' + x[1]; });
+    each(/G1([789])(?![\d.])/g, (x) => { st.plane = 'G1' + x[1]; });
+    each(/T\s*(\d+)/g, (x) => { st.T = parseInt(x[1], 10); });
+    each(/M0*([789])(?!\d)/g, (x) => {
+      if (x[1] === '7') mist = true;
+      if (x[1] === '8') flood = true;
+      if (x[1] === '9') mist = flood = false;
+    });
+  }
+  st.coolant = mist && flood ? 'M7 M8' : mist ? 'M7' : flood ? 'M8' : null;
+  const out = sanitizeFileModals(st);
+  return out;
+}
+
+// like sanitizeModals, but a file need not name a coordinate system / units /
+// spindle to say something useful (its F alone is worth showing)
+function sanitizeFileModals(m) {
+  if (!m || typeof m !== 'object') return null;
+  const out = {};
+  for (const k of Object.keys(MODAL_WORDS)) out[k] = MODAL_WORDS[k].indexOf(m[k]) !== -1 ? m[k] : null;
+  for (const k of ['F', 'S', 'T']) {
+    const v = typeof m[k] === 'string' ? parseFloat(m[k]) : m[k];
+    out[k] = typeof v === 'number' && isFinite(v) && v >= 0 && v < 1e7 ? Math.round(v * 1000) / 1000 : null;
+  }
+  return Object.keys(out).some((k) => out[k] !== null) ? out : null;
 }
 
 // 2c: the active coordinate system's offset when the job started ($#)
@@ -129,6 +196,7 @@ function createJobRecovery(opts) {
   const now = opts.now || Date.now;
   const writeIntervalMs = opts.writeIntervalMs != null ? opts.writeIntervalMs : 2000;
   const autoTimer = opts.autoTimer !== false;
+  const maxCopyBytes = opts.maxCopyBytes != null ? opts.maxCopyBytes : MAX_COPY_BYTES;
 
   let active = null; // the job currently being tracked, or null
   let timer = null;
@@ -140,6 +208,14 @@ function createJobRecovery(opts) {
 
   function notePath() {
     return path.join(getDir(), NOTE_FILENAME);
+  }
+
+  function liveCopyPath() {
+    return path.join(getDir(), LIVE_COPY_FILENAME);
+  }
+
+  function noteCopyPath() {
+    return path.join(getDir(), NOTE_COPY_FILENAME);
   }
 
   // Write to a temp file, fsync it, and rename over the real one so a crash or
@@ -204,6 +280,13 @@ function createJobRecovery(opts) {
       workPos: a.workPos || null,
       modals: a.modals || null,
       wcsAtJob: a.wcsAtJob || null,
+      source: a.source || 'file',
+      sourceLabel: a.sourceLabel || '',
+      copy: a.copy || 'none',
+      copyChars: a.copyChars || 0,
+      copyBytes: a.copyBytes || 0,
+      copyHash: a.copyHash || '',
+      fileModals: a.fileModals || null,
       cause: a.cause || '',
       startedAt: a.startedAt,
       savedAt: now()
@@ -252,7 +335,43 @@ function createJobRecovery(opts) {
     }
   }
 
-  function writeNote(record) {
+  // The job's live copy becomes the note's copy (a note without one drops
+  // the copy an older note left). Done before the note is written, so a note
+  // that says copy:'saved' always has its copy on the disk.
+  function adoptCopy(record) {
+    let moved = false;
+    if (record.copy === 'saved') {
+      try {
+        fs.renameSync(liveCopyPath(), noteCopyPath());
+        moved = true;
+      } catch (e) {
+        try {
+          fs.copyFileSync(liveCopyPath(), noteCopyPath());
+          unlink(liveCopyPath);
+          moved = true;
+        } catch (e2) {}
+      }
+    }
+    if (!moved) {
+      unlink(noteCopyPath);
+      if (record.copy === 'saved') record.copy = 'none'; // it was lost: say so
+    }
+  }
+
+  // (2) the modal state at the stopped line, from the copy's text
+  function fileModalsFor(record, text) {
+    const n = record.ackedLine > 0 ? record.ackedLine : record.resumeLine;
+    try {
+      if (typeof text !== 'string' && record.copy === 'saved') text = fs.readFileSync(noteCopyPath(), 'utf8');
+      return typeof text === 'string' ? modalsAtLine(text, n) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeNote(record, text) {
+    adoptCopy(record);
+    record.fileModals = fileModalsFor(record, text);
     if (writeRecord(record, notePath)) {
       try { onNoteChange(peekNote()); } catch (e) {}
     }
@@ -265,7 +384,10 @@ function createJobRecovery(opts) {
     const rec = readJson(filePath);
     if (rec === undefined) return;
     unlink(filePath);
-    if (!rec || typeof rec !== 'object' || rec.version !== SCHEMA_VERSION) return;
+    if (!rec || typeof rec !== 'object' || rec.version !== SCHEMA_VERSION) {
+      unlink(liveCopyPath);
+      return;
+    }
     if (rec.state === 'running' || rec.state === 'completing') {
       rec.cause = 'crash';
       rec.state = 'interrupted';
@@ -320,7 +442,27 @@ function createJobRecovery(opts) {
     if (active && active.dirty && now() - active.lastWriteAt >= writeIntervalMs) persist();
   }
 
-  // Start tracking a job. info: { fileName, filePath, lineOffset, lineCount, marks }
+  // The G-code of the job (the whole program, whatever the source) -> the live
+  // copy, atomically. { copy, chars, bytes, hash }
+  function writeCopy(text) {
+    if (typeof text !== 'string' || !text.length) return { copy: 'none', chars: 0, bytes: 0, hash: '' };
+    const bytes = Buffer.byteLength(text, 'utf8');
+    const hash = copyHashOf(text);
+    if (bytes > maxCopyBytes) {
+      log('warn', 'Job recovery: job is ' + Math.round(bytes / 1048576) + ' MB, no copy kept (limit ' + Math.round(maxCopyBytes / 1048576) + ' MB)');
+      return { copy: 'too-big', chars: text.length, bytes: bytes, hash: hash };
+    }
+    try {
+      writeAtomic(liveCopyPath(), text);
+      return { copy: 'saved', chars: text.length, bytes: bytes, hash: hash };
+    } catch (e) {
+      log('error', 'Job recovery: could not write the job copy: ' + e.message);
+      return { copy: 'none', chars: text.length, bytes: bytes, hash: hash };
+    }
+  }
+
+  // Start tracking a job. info: { fileName, filePath, lineOffset, lineCount, marks,
+  //   copyText (the whole program), source ('file' | 'editor' | 'api'), sourceLabel }
   function begin(info) {
     stopTimer();
     active = null;
@@ -328,10 +470,23 @@ function createJobRecovery(opts) {
     if (!info || !Array.isArray(info.marks) || info.marks.length === 0) return false;
     const lineOffset = isNonNegInt(info.lineOffset) ? info.lineOffset : 0;
     const lineCount = isNonNegInt(info.lineCount) ? info.lineCount : 0;
+    unlink(liveCopyPath); // adoptLeftover took a crashed job's copy already
+    const copy = writeCopy(info.copyText);
+    // resuming the note's program (Lanjut): it keeps the note's source - a
+    // LightBurn job continued from the copy is still LightBurn's
+    const note = copy.hash ? peekNote() : null;
+    const resumed = !!(note && note.copyHash && note.copyHash === copy.hash);
     active = {
       fileName: sanitizeFileName(info.fileName),
-      filePath: sanitizePath(info.filePath),
+      filePath: sanitizePath(info.filePath) || (resumed ? note.filePath : ''),
       wcsAtJob: sanitizeWcsAtJob(info.wcsAtJob),
+      source: resumed ? note.source : (VALID_SOURCES.indexOf(info.source) !== -1 ? info.source : 'file'),
+      sourceLabel: resumed ? note.sourceLabel : sanitizeFileName(info.sourceLabel).slice(0, 60),
+      copy: copy.copy,
+      copyChars: copy.chars,
+      copyBytes: copy.bytes,
+      copyHash: copy.hash,
+      copyText: copy.copy === 'saved' ? info.copyText : null, // the text is in memory anyway (runJob's data)
       marks: info.marks,
       lineOffset: lineOffset,
       totalLines: lineOffset + lineCount,
@@ -364,7 +519,7 @@ function createJobRecovery(opts) {
     active.state = state;
     active.cause = VALID_CAUSES.indexOf(cause) !== -1 ? cause : (state === 'stopped' ? 'stopped' : 'unknown');
     const rec = buildRecord(active);
-    writeNote(rec);
+    writeNote(rec, active.copyText);
     unlink(filePath); // the note holds it now; a live file left = a crash
     stopTimer();
     active = null;
@@ -390,24 +545,36 @@ function createJobRecovery(opts) {
   // its live file goes, and the note too when it is about the SAME file.
   function onIdle(allAcked) {
     if (active && active.fullySent && allAcked) {
-      const done = active.fileName;
+      const done = { fileName: active.fileName, copyHash: active.copyHash };
       clear('completed');
       const note = peekNote();
-      if (note && note.fileName === done) discardNote('job of the same file completed');
+      if (note && sameJob(note, done)) discardNote('job of the same file completed');
     }
+  }
+
+  // The same program: by its content when both have it (two editor jobs are
+  // both nameless), else by a (non-empty) file name.
+  function sameJob(note, done) {
+    if (note.copyHash && done.copyHash) return note.copyHash === done.copyHash;
+    return !!done.fileName && note.fileName === done.fileName;
   }
 
   // Stop tracking and forget the live file (the job completed normally).
   function clear(reason) {
     stopTimer();
     active = null;
+    unlink(liveCopyPath);
     if (unlink(filePath) && reason) log('info', 'Job recovery data cleared (' + reason + ')');
   }
 
   // The user deleted the note (Pemulihan > Hapus catatan) - or a job of the
   // same file completed. A live job's own file is never touched here.
   function discardNote(reason) {
-    if (!active) unlink(filePath); // a crash leftover is that note's source
+    if (!active) {
+      unlink(filePath); // a crash leftover is that note's source
+      unlink(liveCopyPath);
+    }
+    unlink(noteCopyPath); // the copy goes with its note
     if (unlink(notePath)) {
       log('info', 'Job recovery note cleared (' + (reason || 'discarded') + ')');
       try { onNoteChange(null); } catch (e) {}
@@ -428,6 +595,13 @@ function createJobRecovery(opts) {
       workPos: sanitizePos(rec.workPos),
       modals: sanitizeModals(rec.modals),
       wcsAtJob: sanitizeWcsAtJob(rec.wcsAtJob),
+      source: VALID_SOURCES.indexOf(rec.source) !== -1 ? rec.source : 'file',
+      sourceLabel: sanitizeFileName(rec.sourceLabel).slice(0, 60),
+      copy: VALID_COPY.indexOf(rec.copy) !== -1 ? rec.copy : 'none',
+      copyChars: isNonNegInt(rec.copyChars) ? rec.copyChars : 0,
+      copyBytes: isNonNegInt(rec.copyBytes) ? rec.copyBytes : 0,
+      copyHash: typeof rec.copyHash === 'string' && /^[0-9a-f]{40}$/.test(rec.copyHash) ? rec.copyHash : '',
+      fileModals: sanitizeFileModals(rec.fileModals),
       cause: VALID_CAUSES.indexOf(rec.cause) !== -1 ? rec.cause : (rec.state === 'stopped' ? 'stopped' : 'unknown'),
       startedAt: typeof rec.startedAt === 'number' && isFinite(rec.startedAt) ? rec.startedAt : 0,
       savedAt: typeof rec.savedAt === 'number' && isFinite(rec.savedAt) ? rec.savedAt : 0
@@ -458,6 +632,14 @@ function createJobRecovery(opts) {
     return active !== null;
   }
 
+  // The note's copy of its G-code: { path } when it is on the disk, else null
+  function noteCopy() {
+    const note = peekNote();
+    if (!note || note.copy !== 'saved') return null;
+    const p = noteCopyPath();
+    return fs.existsSync(p) ? { path: p } : null;
+  }
+
   return {
     begin: begin,
     tick: tick,
@@ -469,7 +651,8 @@ function createJobRecovery(opts) {
     adoptLeftover: adoptLeftover,
     peek: peek,
     sourceLineAt: sourceLineAt,
-    isTracking: isTracking
+    isTracking: isTracking,
+    noteCopy: noteCopy
   };
 }
 
@@ -478,6 +661,11 @@ module.exports = {
   queueIndexToSourceLine: queueIndexToSourceLine,
   sanitizeFileName: sanitizeFileName,
   sanitizeModals: sanitizeModals,
+  modalsAtLine: modalsAtLine,
+  copyHashOf: copyHashOf,
+  MAX_COPY_BYTES: MAX_COPY_BYTES,
+  LIVE_COPY_FILENAME: LIVE_COPY_FILENAME,
+  NOTE_COPY_FILENAME: NOTE_COPY_FILENAME,
   RECOVERY_FILENAME: RECOVERY_FILENAME,
   NOTE_FILENAME: NOTE_FILENAME
 };

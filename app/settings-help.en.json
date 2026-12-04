@@ -588,6 +588,8 @@
       "satuan": "0 / 1 / 3",
       "saran": ["Normal use: 0", "Toolsetter fitted and tested: 3 (experimental)"],
       "rentang_wajar": [0, 3],
+      "rentang_teks": "0, 1, 3 (2 is refused)",
+      "nilai_ditolak": [2],
       "jika_terlalu_besar": "-",
       "jika_terlalu_kecil": "-",
       "kalkulator": null,

@@ -265,7 +265,7 @@ function recoveryKFor(n) {
 // baris N" = the last line the controller answered)
 function recoveryKInfo(n) {
   var stopped = recoveryStoppedLine(n);
-  if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName && typeof recoveryRewindByDistance === 'function') {
+  if (recoveryEditorIsNote(n) && typeof recoveryRewindByDistance === 'function') {
     var lines = recoveryProgramText().split('\n');
     var mm = recoveryDefaultRewindMm();
     if (stopped <= lines.length) {
@@ -285,17 +285,60 @@ function recoveryStoppedLine(n) {
 // the facts of a note, [label, value] (the panel and "Salin info" use the same)
 function recoveryFacts(n) {
   var of = n.totalLines > 0 ? t('ui:recovery.lineOf', { n: recoveryStoppedLine(n), m: n.totalLines }) : String(recoveryStoppedLine(n));
-  return [
-    [t('ui:recovery.file'), n.fileName || '-'],
+  var fm = recoveryFileModals(n);
+  var rows = [
+    [t('ui:recovery.source'), recoverySourceText(n)],
     [t('ui:recovery.when'), recoveryWhen(n.savedAt)],
     [t('ui:recovery.cause.label'), recoveryCauseText(n.cause)],
     [t('ui:recovery.stoppedAt'), of],
     [t('ui:recovery.startAt'), String(recoveryKFor(n))],
     [t('ui:recovery.startWhy'), recoveryKInfo(n).why],
     [t('ui:recovery.pos'), recoveryPosText(n.workPos)],
-    [t('ui:recovery.wcs'), n.modals && n.modals.wcs ? n.modals.wcs : '-'],
-    [t('ui:recovery.modals'), recoveryModalsText(n.modals)]
+    [t('ui:recovery.wcs'), fm && fm.wcs ? fm.wcs : (n.modals && n.modals.wcs ? n.modals.wcs : '-')],
+    // bench Des 2026 (2): the program's modal state AT line N (read from the
+    // G-code) - not the controller's $G, which was taken before the job
+    [t('ui:recovery.modalsAt', { n: recoveryStoppedLine(n) }), fm ? recoveryModalsText(fm) : t('ui:recovery.modalsUnknown')]
   ];
+  if (n.copy === 'too-big') rows.push([t('ui:recovery.copyLabel'), t('ui:recovery.copyTooBig')]);
+  return rows;
+}
+
+// bench Des 2026 (1): where the job came from - "Editor G-code", "LightBurn",
+// or the file name
+function recoverySourceText(n) {
+  if (n.source === 'editor') return t('ui:recovery.sourceEditor');
+  if (n.source === 'api') {
+    var label = n.sourceLabel || 'API';
+    return n.fileName ? label + ' (' + n.fileName + ')' : label;
+  }
+  return n.fileName || '-';
+}
+
+// Is the program in the editor the note's own? Its name, and - when the note
+// has a copy - its length too (an editor job has no name to tell it apart)
+function recoveryEditorIsNote(n) {
+  if (!recoveryEditorHasProgram() || typeof loadedFileName === 'undefined' || loadedFileName !== n.fileName) return false;
+  return !(n.copy === 'saved' && n.copyChars > 0) || recoveryProgramText().length === n.copyChars;
+}
+
+// bench Des 2026 (2): the modal state at line N - from the server (it read the
+// job's copy), else from the program in the editor (the same reading as the
+// start sequence 2e, recoveryModalState), else null
+function recoveryFileModals(n) {
+  if (n.fileModals) return n.fileModals;
+  if (!recoveryEditorIsNote(n)) return null;
+  var st = recoveryModalState(recoveryProgramText().split('\n'), recoveryStoppedLine(n) + 1);
+  var cool = (st.mist ? 'M7' : '') + (st.mist && st.flood ? ' ' : '') + (st.flood ? 'M8' : '');
+  var m = {
+    wcs: st.wcs, units: st.units, dist: null, plane: st.plane,
+    spindle: st.spindleM !== null ? 'M' + st.spindleM : null, coolant: cool || null,
+    F: st.f !== null ? parseFloat(st.f) : null, S: st.spindleS !== null ? parseFloat(st.spindleS) : null,
+    T: st.tool ? parseInt(st.tool.slice(1), 10) : null
+  };
+  for (var k in m) {
+    if (m[k] !== null) return m;
+  }
+  return null;
 }
 
 // 2a: "G21 G90 G17 F800 S12000 M3 M8 T1" - the controller's last $G
@@ -335,7 +378,9 @@ function recoveryHomedNow() {
 
 function recoveryFlowFor(n) {
   var key = recoveryOfferKey(n);
-  if (recoveryFlow.key !== key) recoveryFlow = { key: key, probedZ: false, probedXYZ: false, selfZero: false, wait: '' };
+  if (recoveryFlow.key !== key) {
+    recoveryFlow = { key: key, probedZ: false, probedXYZ: false, probedCenter: false, zeroX: false, zeroY: false, zeroZ: false, selfZero: false, wait: '' };
+  }
   return recoveryFlow;
 }
 
@@ -348,8 +393,40 @@ function recoverySteps(n) {
       { id: 'probeZ', label: t('ui:recovery.stepProbeZ'), button: t('ui:recovery.doProbeZ'), required: false, done: f.probedZ }
     ];
   }
-  // bench Des 2026 (9): or "Saya sudah set nol sendiri" (asked first)
-  return [{ id: 'probeXYZ', label: t('ui:recovery.stepProbeXYZ') + (f.selfZero && !f.probedXYZ ? ' <small>(' + t('ui:recovery.selfZeroDone') + ')</small>' : ''), button: t('ui:recovery.doProbeXYZ'), required: true, done: f.probedXYZ || f.selfZero, selfZero: true }];
+  // bench penutup Des 2026 (5): without homing X, Y AND Z lost their reference -
+  // set all three again at the job's zero, the way that fits where it was:
+  // XYZ Pojok / Probe Tengah + Probe Z / Set Zero X/Y by hand (jog to the old
+  // point) + Probe Z - or "Saya sudah set nol sendiri" (asked first, 9)
+  var z = f.probedZ || f.zeroZ;
+  var ways = recoveryZeroWays(f);
+  var done = ways.some(function(w) { return w.done; }) || f.selfZero;
+  var by = f.selfZero && !ways.some(function(w) { return w.done; }) ? ' <small>(' + t('ui:recovery.selfZeroDone') + ')</small>' : '';
+  return [{ id: 'zero', label: t('ui:recovery.stepZeroAll') + by, required: true, done: done, selfZero: true, ways: ways, zDone: z }];
+}
+
+// the three ways back to the job's zero (no homing) and how far each one is
+function recoveryZeroWays(f) {
+  var z = f.probedZ || f.zeroZ;
+  return [
+    { id: 'corner', label: t('ui:recovery.wayCorner'), done: f.probedXYZ, parts: [{ step: 'probeXYZ', label: t('ui:recovery.doWayCorner'), done: f.probedXYZ }] },
+    { id: 'center', label: t('ui:recovery.wayCenter'), done: f.probedCenter && z, parts: [{ step: 'probeCenter', label: t('ui:recovery.doProbeCenter'), done: f.probedCenter }, { step: 'probeZ', label: t('ui:recovery.doProbeZShort'), done: z }] },
+    { id: 'manual', label: t('ui:recovery.wayManual'), done: f.zeroX && f.zeroY && z, parts: [{ step: 'manualXY', label: t('ui:recovery.doManualXY'), done: f.zeroX && f.zeroY }, { step: 'probeZ', label: t('ui:recovery.doProbeZShort'), done: z }] }
+  ];
+}
+
+// the zero changed (websocket.js wcsChanged): Set Zero / G10 / G92 by hand
+// count for the manual way; the panel comes back once X and Y are both set
+function recoveryZeroChanged(e) {
+  if (!e || !recoveryNote || recoveryFlow.key !== recoveryOfferKey(recoveryNote)) return;
+  if (['setzero', 'g10', 'g92'].indexOf(e.source) === -1) return;
+  var axes = e.axes && e.axes.length ? e.axes : ['X', 'Y', 'Z'];
+  if (axes.indexOf('X') !== -1) recoveryFlow.zeroX = true;
+  if (axes.indexOf('Y') !== -1) recoveryFlow.zeroY = true;
+  if (axes.indexOf('Z') !== -1) recoveryFlow.zeroZ = true;
+  if (recoveryFlow.wait === 'manualXY' && recoveryFlow.zeroX && recoveryFlow.zeroY) {
+    recoveryFlow.wait = '';
+    setTimeout(function() { showRecoveryPanel(); }, 600);
+  }
 }
 
 function recoveryReady(n) {
@@ -363,6 +440,20 @@ function recoveryStepsHtml(n) {
   var html = '<div class="recovery-steps"><div class="recovery-steps-h">' + t(recoveryHomingOn() ? 'ui:recovery.flowHoming' : 'ui:recovery.flowNoHoming') + '</div>';
   if (!recoveryHomingOn()) html += '<p class="recovery-why">' + t('ui:recovery.noHomingWhy') + '</p>';
   steps.forEach(function(st, i) {
+    if (st.ways) {
+      // bench penutup Des 2026 (5): one step, a choice of ways
+      html += '<div class="recovery-step' + (st.done ? ' done' : '') + '"><span class="recovery-step-n">' + (st.done ? '✓' : i + 1) + '</span> ' +
+        '<span class="recovery-step-l">' + st.label + '</span></div><div class="recovery-ways">';
+      st.ways.forEach(function(w) {
+        html += '<div class="recovery-way' + (w.done ? ' done' : '') + '" data-way="' + w.id + '"><span class="recovery-way-l">' + (w.done ? '✓ ' : '') + w.label + '</span>' +
+          w.parts.map(function(p) {
+            return '<button type="button" class="button small recovery-step-btn' + (p.done ? ' recovery-part-done' : '') + '" data-step="' + p.step + '">' + (p.done ? '✓ ' : '') + p.label + '</button>';
+          }).join('') + '</div>';
+      });
+      if (!st.done) html += '<div class="recovery-way recovery-way-self"><button type="button" class="button small recovery-self-zero">' + t('ui:recovery.skipYes') + '</button></div>';
+      html += '</div>';
+      return;
+    }
     html += '<div class="recovery-step' + (st.done ? ' done' : '') + '"><span class="recovery-step-n">' + (st.done ? '✓' : i + 1) + '</span> ' +
       '<span class="recovery-step-l">' + st.label + (st.required ? '' : ' <small>(' + t('ui:recovery.optional') + ')</small>') + '</span>' +
       '<button type="button" class="button small recovery-step-btn" data-step="' + st.id + '">' + st.button + '</button>' +
@@ -381,7 +472,12 @@ function recoveryDoStep(id, n) {
     return;
   }
   f.wait = id;
-  if (typeof probePanelOpen === 'function') probePanelOpen(id === 'probeZ' ? 'z' : 'xyz');
+  if (id === 'manualXY') {
+    // jog to the old zero and Set Zero X / Y; the panel comes back by itself (recoveryZeroChanged)
+    if (typeof Metro !== 'undefined' && Metro.toast && Metro.toast.create) Metro.toast.create(t('ui:recovery.manualXYHint'), null, 8000);
+    return;
+  }
+  if (typeof probePanelOpen === 'function') probePanelOpen(id === 'probeZ' ? 'z' : id === 'probeCenter' ? 'center' : 'xyz');
 }
 
 // Pemulihan 2c: the zero now vs the zero the job ran with (wcs-zero.js)
@@ -396,7 +492,8 @@ function recoveryProbeDone(tab) {
   if (!recoveryNote || recoveryFlow.key !== recoveryOfferKey(recoveryNote)) return;
   if (tab === 'z') recoveryFlow.probedZ = true;
   if (tab === 'xyz') recoveryFlow.probedXYZ = true;
-  if (recoveryFlow.wait === 'probeZ' || recoveryFlow.wait === 'probeXYZ') {
+  if (tab === 'center') recoveryFlow.probedCenter = true;
+  if (recoveryFlow.wait === 'probeZ' || recoveryFlow.wait === 'probeXYZ' || recoveryFlow.wait === 'probeCenter') {
     recoveryFlow.wait = '';
     setTimeout(function() { showRecoveryPanel(); }, 600);
   }
@@ -531,7 +628,7 @@ function showRecoveryPanel(info) {
 // in). Otherwise the server opens the note's file from disk (if it is still
 // there), then the same dialog.
 function recoveryOpenAndStart(n) {
-  if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName) {
+  if (recoveryEditorIsNote(n)) {
     recoveryStartAt(recoveryStoppedLine(n));
     return;
   }
@@ -545,7 +642,7 @@ function recoveryOpenAndStart(n) {
     }
     Metro.dialog.create({
       title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
-      content: '<p>' + t('ui:recovery.fileMissing', { k: recoveryKFor(n) }) + '</p>' +
+      content: '<p>' + t(r && r.tooBig ? 'ui:recovery.fileMissingBig' : 'ui:recovery.fileMissing', { k: recoveryKFor(n) }) + '</p>' +
         (r && r.path ? '<div class="recovery-path">' + recoveryEscapeHtml(r.path) + '</div>' : ''),
       clsDialog: 'dark recovery-dialog',
       removeOnClose: true,
@@ -698,6 +795,7 @@ function showRecoveryBanner(info) {
 // still start at line 1; this dialog is the only way to start from another line.
 var RECOVERY_DEFAULT_SAFE_Z = 10; // mm above the highest point of the file
 var RECOVERY_MAX_SAFE_Z = 500;
+var RECOVERY_COPY_MAX_CHARS = 50 * 1024 * 1024; // bench Des 2026 (1): jobRecovery.js MAX_COPY_BYTES
 var recoveryStartLocked = false;
 
 // The text Run would send: the global gcode (very large files) or the editor.
@@ -1335,7 +1433,14 @@ function recoverySendJob(payload, startLine, fileName) {
   var fileOfBlob = new File([blob], 'upload.gcode');
   formData.append("fileName", fileName || "");
   formData.append("lineOffset", String(payload.lineOffset));
+  formData.append("source", fileName ? "file" : "editor"); // bench Des 2026 (1)
   formData.append("file", fileOfBlob);
+  // bench Des 2026 (1): the whole program too - the server keeps it as the
+  // recovery copy (this job is a slice of it); larger than the copy limit: not sent
+  var full = typeof payload.fullText === 'string' ? payload.fullText : recoveryProgramText();
+  if (full && full.length <= RECOVERY_COPY_MAX_CHARS) {
+    formData.append("full", new File([new Blob([full], { type: 'text/plain' })], 'full.gcode'));
+  }
   var xhr = new XMLHttpRequest();
   xhr.open('POST', '/runjob', true);
   xhr.send(formData);

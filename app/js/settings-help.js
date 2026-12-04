@@ -197,7 +197,9 @@ function settingsHelpFor(key, data, isMythos) {
   return h;
 }
 
-function settingsHelpRangeText(r) {
+function settingsHelpRangeText(r, h) {
+  // bench penutup Des 2026 (4): an entry may say it in words - $341 "0, 1, 3 (2 ditolak)"
+  if (h && typeof h.rentang_teks === 'string' && h.rentang_teks) return h.rentang_teks;
   return r[0] === r[1] ? String(r[0]) : r[0] + ' – ' + r[1];
 }
 
@@ -211,8 +213,9 @@ function settingsHelpWarnings(key, value, data, ctx) {
   var v = parseFloat(value);
   if (!isFinite(v)) return out;
   var r = h.rentang_wajar;
-  if (r && r.length === 2 && (v < r[0] || v > r[1])) {
-    out.push(settingsHelpUi('outOfRange') + ' (' + settingsHelpRangeText(r) + (h.satuan ? ' ' + h.satuan : '') + ')');
+  var refused = Array.isArray(h.nilai_ditolak) && h.nilai_ditolak.indexOf(v) !== -1; // inside the range, refused by the firmware
+  if (r && r.length === 2 && (v < r[0] || v > r[1] || refused)) {
+    out.push(settingsHelpUi('outOfRange') + ' (' + settingsHelpRangeText(r, h) + (h.satuan && !h.rentang_teks ? ' ' + h.satuan : '') + ')');
   }
   if (h.kalkulator === 'max_rate_mythos' && ctx.isMythos) {
     var lim = mythosMaxRate(ctx.stepsPerUnit);
@@ -463,7 +466,7 @@ function openSettingsHelp(n, toCalc) {
   html += '<p class="settings-help-ringkas"><b>' + settingsHelpEsc(h.ringkas) + '</b></p>';
   if (h.penjelasan) html += '<p>' + settingsHelpEsc(h.penjelasan) + '</p>';
   if (h.satuan) html += '<p><b>' + settingsHelpEsc(settingsHelpUi('unit')) + ':</b> ' + settingsHelpEsc(h.satuan) + '</p>';
-  if (h.rentang_wajar) html += '<p><b>' + settingsHelpEsc(settingsHelpUi('range')) + ':</b> ' + settingsHelpEsc(settingsHelpRangeText(h.rentang_wajar)) + ' <small class="fg-gray">(' + settingsHelpEsc(settingsHelpUi('rangeNote')) + ')</small></p>';
+  if (h.rentang_wajar) html += '<p><b>' + settingsHelpEsc(settingsHelpUi('range')) + ':</b> ' + settingsHelpEsc(settingsHelpRangeText(h.rentang_wajar, h)) + ' <small class="fg-gray">(' + settingsHelpEsc(settingsHelpUi('rangeNote')) + ')</small></p>';
   if (h.saran && h.saran.length) html += '<h6 class="settings-help-h">' + settingsHelpEsc(settingsHelpUi('tips')) + '</h6>' + settingsHelpList(h.saran);
   if (h.jika_terlalu_besar && h.jika_terlalu_besar !== '-') html += '<p><b>' + settingsHelpEsc(settingsHelpUi('tooHigh')) + ':</b> ' + settingsHelpEsc(h.jika_terlalu_besar) + '</p>';
   if (h.jika_terlalu_kecil && h.jika_terlalu_kecil !== '-') html += '<p><b>' + settingsHelpEsc(settingsHelpUi('tooLow')) + ':</b> ' + settingsHelpEsc(h.jika_terlalu_kecil) + '</p>';
