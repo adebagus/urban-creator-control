@@ -269,8 +269,17 @@ function recoveryFacts(n) {
     [t('ui:recovery.cause.label'), recoveryCauseText(n.cause)],
     [t('ui:recovery.stoppedAt'), of],
     [t('ui:recovery.startAt'), String(recoverySuggestedLine(n.resumeLine))],
-    [t('ui:recovery.pos'), recoveryPosText(n.workPos)]
+    [t('ui:recovery.pos'), recoveryPosText(n.workPos)],
+    [t('ui:recovery.wcs'), n.modals && n.modals.wcs ? n.modals.wcs : '-'],
+    [t('ui:recovery.modals'), recoveryModalsText(n.modals)]
   ];
+}
+
+// 2a: "G21 G90 G17 F800 S12000 M3 M8 T1" - the controller's last $G
+function recoveryModalsText(m) {
+  if (!m) return t('ui:recovery.posUnknown');
+  var w = [m.units, m.dist, m.plane, m.F !== null && m.F !== undefined ? 'F' + m.F : '', m.S !== null && m.S !== undefined ? 'S' + m.S : '', m.spindle, m.coolant, m.T !== null && m.T !== undefined ? 'T' + m.T : ''];
+  return w.filter(function(x) { return !!x; }).join(' ') || '-';
 }
 
 function recoveryInfoText(n) {

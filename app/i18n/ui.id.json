@@ -626,6 +626,8 @@
     "deleteYes": "Ya, hapus catatan",
     "cancel": "Batal",
     "close": "Tutup",
-    "fileMissing": "File tidak ditemukan lagi di disk. Buka file-nya lewat Buka G-CODE, lalu Mulai dari Baris {k}."
+    "fileMissing": "File tidak ditemukan lagi di disk. Buka file-nya lewat Buka G-CODE, lalu Mulai dari Baris {k}.",
+    "wcs": "Sistem koordinat",
+    "modals": "Modal terakhir"
   }
 }

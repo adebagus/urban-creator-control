@@ -626,6 +626,8 @@
     "deleteYes": "Yes, delete the note",
     "cancel": "Cancel",
     "close": "Close",
-    "fileMissing": "The file is no longer on the disk. Open it with Open G-CODE, then Start from Line {k}."
+    "fileMissing": "The file is no longer on the disk. Open it with Open G-CODE, then Start from Line {k}.",
+    "wcs": "Coordinate system",
+    "modals": "Last modal state"
   }
 }

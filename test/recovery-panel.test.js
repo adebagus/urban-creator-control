@@ -25,7 +25,7 @@ function fn(name) {
 }
 const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine', 'recoveryOfferKey', 'recoveryMarkOffered', 'showRecoveryOffer',
   'recoveryNoteUsable', 'recoveryNoteSet', 'recoveryShownBefore', 'recoveryRememberShown', 'recoveryCauseText', 'recoveryWhen', 'recoveryPosText',
-  'recoveryStoppedLine', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
+  'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
   'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt'];
 const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen'];
 
@@ -72,7 +72,7 @@ function env(opts = {}) {
   return e;
 }
 
-const NOTE = (o) => Object.assign({ state: 'interrupted', cause: 'disconnect', fileName: 'tutup-kotak.nc', filePath: 'D:\\cnc\\tutup-kotak.nc', resumeLine: 1503, ackedLine: 1502, totalLines: 4200, workPos: { x: 120.5, y: 33.25, z: -3 }, startedAt: 1, savedAt: Date.UTC(2026, 11, 4, 9, 30) }, o);
+const NOTE = (o) => Object.assign({ state: 'interrupted', cause: 'disconnect', fileName: 'tutup-kotak.nc', filePath: 'D:\\cnc\\tutup-kotak.nc', resumeLine: 1503, ackedLine: 1502, totalLines: 4200, workPos: { x: 120.5, y: 33.25, z: -3 }, modals: { wcs: 'G54', units: 'G21', dist: 'G90', plane: 'G17', spindle: 'M3', coolant: 'M8', F: 800, S: 12000, T: 1 }, startedAt: 1, savedAt: Date.UTC(2026, 11, 4, 9, 30) }, o);
 
 test('the button: dim without a note; orange + dot for an unfinished job; a job stopped on purpose is listed, not lit', () => {
   const e = env();
@@ -173,7 +173,7 @@ test('"Salin info": the facts as text on the clipboard; the panel stays open', (
   e.ctx.showRecoveryPanel(NOTE());
   assert.equal(e.last().actions[1].cls, '', 'not js-dialog-close');
   e.last().actions[1].onclick();
-  assert.match(e.clip, /^Pemulihan job terputus\nFile: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1493\nPosisi kerja terakhir: X 120\.500 {3}Y 33\.250 {3}Z -3\.000\nD:\\cnc\\tutup-kotak\.nc\nHoming \/ Set Zero dulu/);
+  assert.match(e.clip, /^Pemulihan job terputus\nFile: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1493\nPosisi kerja terakhir: X 120\.500 {3}Y 33\.250 {3}Z -3\.000\nSistem koordinat: G54\nModal terakhir: G21 G90 G17 F800 S12000 M3 M8 T1\nD:\\cnc\\tutup-kotak\.nc\nHoming \/ Set Zero dulu/);
   assert.equal(e.text['#recoveryCopied'], 'Info tersalin.');
 });
 
@@ -239,4 +239,14 @@ test('texts in both languages', () => {
   const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, p + k + '.') : [p + k]));
   assert.deepEqual(keys(UI.id.recovery).sort(), keys(UI.en.recovery).sort());
   assert.equal(UI.id.recovery.button, 'Pemulihan');
+});
+
+test('2a: the panel shows the coordinate system and the last modal state', () => {
+  const e = env();
+  e.ctx.showRecoveryPanel(NOTE());
+  assert.ok(e.last().content.includes('<th>Sistem koordinat</th><td>G54</td>'));
+  assert.ok(e.last().content.includes('<th>Modal terakhir</th><td>G21 G90 G17 F800 S12000 M3 M8 T1</td>'));
+  vm.runInContext('recoveryPanelOpen = false', e.ctx);
+  e.ctx.showRecoveryPanel(NOTE({ modals: null }));
+  assert.ok(e.last().content.includes('<th>Sistem koordinat</th><td>-</td>'));
 });

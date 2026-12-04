@@ -392,7 +392,7 @@ test('peek() sanitises fields and never passes unknown properties through', () =
   assert.equal(info.startedAt, 0);
   assert.equal(info.savedAt, 12);
   assert.deepEqual(Object.keys(info).sort(), [
-    'ackedLine', 'cause', 'fileName', 'filePath', 'plannerBlocks', 'resumeLine', 'savedAt', 'startedAt', 'state', 'totalLines', 'workPos',
+    'ackedLine', 'cause', 'fileName', 'filePath', 'modals', 'plannerBlocks', 'resumeLine', 'savedAt', 'startedAt', 'state', 'totalLines', 'workPos',
   ]);
   assert.equal(info.cause, 'unknown');
   assert.equal(info.workPos, null);
@@ -483,4 +483,28 @@ test('usulan UI 2: a damaged note or live file is ignored safely (no throw, noth
   fs.writeFileSync(h.note, '\u0000\u0000garbage');
   assert.equal(h.rec.peek(), null);
   assert.doesNotThrow(() => h.rec.discardNote('x'));
+});
+
+test('2a: the note keeps the coordinate system and the last modal state ($G) - known words only', () => {
+  const modals = { wcs: 'G55', units: 'G21', dist: 'G90', plane: 'G17', spindle: 'M3', coolant: 'M7 M8', F: 800, S: '12000', T: 2 };
+  const h = harness({ writeIntervalMs: 0, getModals: () => modals });
+  h.rec.begin({ fileName: 'a.nc', lineCount: 7, marks: MARKS });
+  h.state.q = 4;
+  h.rec.finish('interrupted', 'disconnect');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.rec.peek().modals)), { wcs: 'G55', units: 'G21', dist: 'G90', plane: 'G17', spindle: 'M3', coolant: 'M7 M8', F: 800, S: 12000, T: 2 });
+  const { sanitizeModals } = require('../jobRecovery');
+  assert.equal(sanitizeModals({ wcs: 'G99', units: 'mm' }), null);
+  assert.deepEqual(JSON.parse(JSON.stringify(sanitizeModals({ wcs: 'G54', F: -1, S: 'x', T: '<b>' }))), { wcs: 'G54', units: null, dist: null, plane: null, spindle: null, coolant: null, F: null, S: null, T: null });
+});
+
+test('2a: gotModals reads T, F and S (and M7 + M8 together) from the $G line', () => {
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8').replace(/\r\n/g, '\n');
+  const a = SRC.indexOf('function gotModals(');
+  const vm = require('node:vm');
+  const ctx = { status: { machine: { modals: {} } } };
+  vm.createContext(ctx);
+  vm.runInContext(SRC.slice(a, SRC.indexOf('} // end gotModals', a) + 1), ctx);
+  ctx.gotModals('[GC:G1 G55 G17 G21 G90 G94 M3 M7 M8 T3 F1200.5 S16000]');
+  const m = ctx.status.machine.modals;
+  assert.deepEqual([m.coordinatesys, m.unitsmode, m.distancemode, m.spindlestate, m.coolantstate, m.tool, m.feedrate, m.spindlespeed], ['G55', 'G21', 'G90', 'M3', 'M7 M8', 3, 1200.5, 16000]);
 });

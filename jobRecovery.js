@@ -51,6 +51,26 @@ function sanitizePath(p) {
   return p.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_PATH_LEN);
 }
 
+// 2a: the controller's modal state ($G) - only known words, else null
+const MODAL_WORDS = {
+  wcs: ['G54', 'G55', 'G56', 'G57', 'G58', 'G59'],
+  units: ['G20', 'G21'],
+  dist: ['G90', 'G91'],
+  plane: ['G17', 'G18', 'G19'],
+  spindle: ['M3', 'M4', 'M5'],
+  coolant: ['M7', 'M8', 'M9', 'M7 M8']
+};
+function sanitizeModals(m) {
+  if (!m || typeof m !== 'object') return null;
+  const out = {};
+  for (const k of Object.keys(MODAL_WORDS)) out[k] = MODAL_WORDS[k].indexOf(m[k]) !== -1 ? m[k] : null;
+  for (const k of ['F', 'S', 'T']) {
+    const v = typeof m[k] === 'string' ? parseFloat(m[k]) : m[k];
+    out[k] = typeof v === 'number' && isFinite(v) && v >= 0 && v < 1e7 ? Math.round(v * 1000) / 1000 : null;
+  }
+  return out.wcs || out.units || out.spindle ? out : null;
+}
+
 // { x, y, z } finite numbers (work coordinates), or null
 function sanitizePos(p) {
   if (!p || typeof p !== 'object') return null;
@@ -87,6 +107,7 @@ function queueIndexToSourceLine(marks, q) {
 //                          queue is gone" (dumped by an alarm reset etc.)
 //   getPlannerBlocks()  -> controller planner depth, purely informational
 //   getWorkPosition()   -> { x, y, z } work position now (for the note), optional
+//   getModals()         -> { wcs, units, dist, plane, spindle, coolant, F, S, T } (2a), optional
 //   onNoteChange(note)  -> the note was written or deleted (note or null), optional
 //   log(level, msg), now(), writeIntervalMs, autoTimer (tests turn it off)
 function createJobRecovery(opts) {
@@ -95,6 +116,7 @@ function createJobRecovery(opts) {
   const getFirstUnackedQ = opts.getFirstUnackedQ || function() { return -1; };
   const getPlannerBlocks = opts.getPlannerBlocks || function() { return 0; };
   const getWorkPosition = opts.getWorkPosition || function() { return null; };
+  const getModals = opts.getModals || function() { return null; };
   const onNoteChange = opts.onNoteChange || function() {};
   const log = opts.log || function() {};
   const now = opts.now || Date.now;
@@ -158,6 +180,11 @@ function createJobRecovery(opts) {
       pos = sanitizePos(getWorkPosition());
     } catch (e) {}
     if (pos) a.workPos = pos; // the last one known stays when the board went quiet
+    let modals = null;
+    try {
+      modals = sanitizeModals(getModals());
+    } catch (e) {}
+    if (modals) a.modals = modals;
     return {
       version: SCHEMA_VERSION,
       state: a.state,
@@ -168,6 +195,7 @@ function createJobRecovery(opts) {
       totalLines: a.totalLines,
       plannerBlocks: a.plannerBlocks,
       workPos: a.workPos || null,
+      modals: a.modals || null,
       cause: a.cause || '',
       startedAt: a.startedAt,
       savedAt: now()
@@ -305,6 +333,7 @@ function createJobRecovery(opts) {
       resumeLine: 0,
       ackedLine: 0,
       workPos: null,
+      modals: null,
       cause: '',
       dirty: false,
       lastWriteAt: 0
@@ -388,6 +417,7 @@ function createJobRecovery(opts) {
       totalLines: isNonNegInt(rec.totalLines) ? rec.totalLines : 0,
       plannerBlocks: isNonNegInt(rec.plannerBlocks) ? rec.plannerBlocks : 0,
       workPos: sanitizePos(rec.workPos),
+      modals: sanitizeModals(rec.modals),
       cause: VALID_CAUSES.indexOf(rec.cause) !== -1 ? rec.cause : (rec.state === 'stopped' ? 'stopped' : 'unknown'),
       startedAt: typeof rec.startedAt === 'number' && isFinite(rec.startedAt) ? rec.startedAt : 0,
       savedAt: typeof rec.savedAt === 'number' && isFinite(rec.savedAt) ? rec.savedAt : 0
@@ -437,6 +467,7 @@ module.exports = {
   createJobRecovery: createJobRecovery,
   queueIndexToSourceLine: queueIndexToSourceLine,
   sanitizeFileName: sanitizeFileName,
+  sanitizeModals: sanitizeModals,
   RECOVERY_FILENAME: RECOVERY_FILENAME,
   NOTE_FILENAME: NOTE_FILENAME
 };

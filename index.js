@@ -848,6 +848,12 @@ const jobRecovery = require('./jobRecovery').createJobRecovery({
   getWorkPosition: function() {
     return status && status.machine && status.machine.position ? status.machine.position.work : null;
   },
+  // 2a: the last $G - coordinate system, units, G90/G91, plane, spindle, coolant, F, S, T
+  getModals: function() {
+    var m = status && status.machine && status.machine.modals;
+    if (!m) return null;
+    return { wcs: m.coordinatesys, units: m.unitsmode, dist: m.distancemode, plane: m.plane, spindle: m.spindlestate, coolant: m.coolantstate, F: m.feedrate, S: m.spindlespeed, T: m.tool };
+  },
   onNoteChange: function(note) {
     if (typeof io !== 'undefined' && io && io.sockets) io.sockets.emit('recoveryNote', note);
   },
@@ -3995,11 +4001,15 @@ function gotModals(data) {
 
     //   status.machine.modals.coolantstate = "M9"; // M7, M8, M9
     if (data[i] == "M7") {
-      status.machine.modals.coolantstate = "M7";
+      status.machine.modals.coolantstate = data.indexOf("M8") !== -1 ? "M7 M8" : "M7";
     }
     if (data[i] == "M8") {
-      status.machine.modals.coolantstate = "M8";
+      status.machine.modals.coolantstate = data.indexOf("M7") !== -1 ? "M7 M8" : "M8";
     }
+    // 2a (usulan UI): tool, feed and spindle speed - for the recovery note
+    if (/^T\d+$/.test(data[i])) status.machine.modals.tool = parseInt(data[i].substr(1), 10);
+    if (/^F[\d.]+$/.test(data[i])) status.machine.modals.feedrate = parseFloat(data[i].substr(1));
+    if (/^S[\d.]+$/.test(data[i])) status.machine.modals.spindlespeed = parseFloat(data[i].substr(1));
     if (data[i] == "M9") {
       status.machine.modals.coolantstate = "M9";
     }
