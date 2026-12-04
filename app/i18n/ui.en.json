@@ -643,7 +643,11 @@
     "goStart": "Continue: Start from Line {k}",
     "skipTitle": "Steps not done yet",
     "skipAsk": "The required step is not marked done. Continue only if the work zero is right.",
-    "skipYes": "I set the zero myself"
+    "skipYes": "I set the zero myself",
+    "rewindLabel": "Go back along the path:",
+    "rewindWhy": "Line {k}: ±{mm} mm of cutting path before line {n} (starts at the beginning of a line).",
+    "rewindZero": "Starts right at line {n} (0 mm back).",
+    "rewindShort": "Only {mm} mm of path before line {n} - start at line {k}."
   },
   "zero": {
     "caption": "Zero<br>History",

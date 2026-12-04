@@ -27,9 +27,10 @@ const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine
   'recoveryNoteUsable', 'recoveryNoteSet', 'recoveryShownBefore', 'recoveryRememberShown', 'recoveryCauseText', 'recoveryWhen', 'recoveryPosText',
   'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
   'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt',
-  'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo', 'recoveryZeroHtml'];
+  'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo', 'recoveryZeroHtml',
+  'recoveryKFor', 'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryCodeOf'];
 const WZ = read('app/js/wcs-zero.js');
-const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var recoveryFlow'];
+const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var recoveryFlow', 'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM'];
 
 function tFor(lang) {
   return (key, vars) => {
@@ -363,4 +364,16 @@ test('2c: the restore button asks the server for the note\'s zero (wcsRestore fr
   const on = e.dialogs[0].__el.opts.__on;
   assert.ok(on, 'handlers bound');
   assert.match(fn('showRecoveryPanel'), /\$\(dlg\)\.on\('click', '\.recovery-zero-restore', function\(\) \{[\s\S]*?socket\.emit\('wcsRestore', \{ fromNote: true \}\);/);
+});
+
+test('2d: the panel K follows the path length when the file of the note is in the editor (the same as the Start from Line dialog)', () => {
+  const prog = ['G21 G90', 'G0 X0 Y0 Z0', 'G1 Z-1 F100'];
+  for (let i = 1; i <= 40; i++) prog.push('G1 X' + (i * 3));
+  const e = env({ loaded: 'tutup-kotak.nc', program: prog.join(String.fromCharCode(10)) });
+  e.ctx.showRecoveryPanel(NOTE({ resumeLine: 40, ackedLine: 39, totalLines: 43 }));
+  // 20 mm back from 40 at 3 mm a line: 39..33 = 21 mm -> K = 33
+  assert.ok(e.last().content.includes('<td class=\"recovery-k\">33</td>'), e.last().content);
+  const other = env({ loaded: 'lain.nc', program: prog.join(String.fromCharCode(10)) });
+  other.ctx.showRecoveryPanel(NOTE({ resumeLine: 40 }));
+  assert.ok(other.last().content.includes('<td class=\"recovery-k\">30</td>'), 'another file loaded: the line-count estimate');
 });

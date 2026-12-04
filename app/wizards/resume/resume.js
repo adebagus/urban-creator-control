@@ -255,6 +255,20 @@ function recoveryPosText(p) {
   return 'X ' + Number(p.x).toFixed(3) + '   Y ' + Number(p.y).toFixed(3) + '   Z ' + Number(p.z).toFixed(3);
 }
 
+// Pemulihan 2d: K for the panel - by path length when the note's file is in the
+// editor (the same as the Start from Line dialog), else the line-count estimate
+function recoveryKFor(n) {
+  if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName && typeof recoveryRewindByDistance === 'function') {
+    var lines = recoveryProgramText().split('\n');
+    var mm = recoveryDefaultRewindMm();
+    if (n.resumeLine <= lines.length) {
+      var r = recoveryRewindByDistance(lines, n.resumeLine, mm);
+      if (r.mm > 0 || mm === 0) return r.line;
+    }
+  }
+  return recoverySuggestedLine(n.resumeLine);
+}
+
 // "terhenti di baris N dari M": N = the last line the controller acknowledged
 function recoveryStoppedLine(n) {
   return n.ackedLine > 0 ? n.ackedLine : n.resumeLine;
@@ -268,7 +282,7 @@ function recoveryFacts(n) {
     [t('ui:recovery.when'), recoveryWhen(n.savedAt)],
     [t('ui:recovery.cause.label'), recoveryCauseText(n.cause)],
     [t('ui:recovery.stoppedAt'), of],
-    [t('ui:recovery.startAt'), String(recoverySuggestedLine(n.resumeLine))],
+    [t('ui:recovery.startAt'), String(recoveryKFor(n))],
     [t('ui:recovery.pos'), recoveryPosText(n.workPos)],
     [t('ui:recovery.wcs'), n.modals && n.modals.wcs ? n.modals.wcs : '-'],
     [t('ui:recovery.modals'), recoveryModalsText(n.modals)]
@@ -343,7 +357,7 @@ function recoveryStepsHtml(n) {
       '<span class="recovery-step-l">' + st.label + (st.required ? '' : ' <small>(' + t('ui:recovery.optional') + ')</small>') + '</span>' +
       '<button type="button" class="button small recovery-step-btn" data-step="' + st.id + '">' + st.button + '</button></div>';
   });
-  html += '<div class="recovery-step recovery-step-go"><span class="recovery-step-n">' + (steps.length + 1) + '</span> <span class="recovery-step-l">' + t('ui:recovery.stepGo', { k: recoverySuggestedLine(n.resumeLine) }) + '</span></div>';
+  html += '<div class="recovery-step recovery-step-go"><span class="recovery-step-n">' + (steps.length + 1) + '</span> <span class="recovery-step-l">' + t('ui:recovery.stepGo', { k: recoveryKFor(n) }) + '</span></div>';
   return html + '</div>';
 }
 
@@ -425,7 +439,7 @@ function showRecoveryPanel(info) {
     return;
   }
   recoveryPanelOpen = true;
-  var k = recoverySuggestedLine(n.resumeLine);
+  var k = recoveryKFor(n);
   var rows = recoveryFacts(n).map(function(f, i) {
     return '<tr><th>' + recoveryEscapeHtml(f[0]) + '</th><td' + (i === 4 ? ' class="recovery-k"' : '') + '>' + recoveryEscapeHtml(f[1]) + '</td></tr>';
   }).join('');
@@ -496,7 +510,7 @@ function recoveryOpenAndStart(n) {
     }
     Metro.dialog.create({
       title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
-      content: '<p>' + t('ui:recovery.fileMissing', { k: recoverySuggestedLine(n.resumeLine) }) + '</p>' +
+      content: '<p>' + t('ui:recovery.fileMissing', { k: recoveryKFor(n) }) + '</p>' +
         (r && r.path ? '<div class="recovery-path">' + recoveryEscapeHtml(r.path) + '</div>' : ''),
       clsDialog: 'dark recovery-dialog',
       removeOnClose: true,
@@ -687,6 +701,110 @@ function recoveryFileFacts(lines) {
     inch: hasG20 && !hasG21,
     relative: relative
   };
+}
+
+// ---- Pemulihan 2d: the start line by DISTANCE, not by a count of lines ----
+// K = the line where the cutting path (G1 / G2 / G3, arcs by I J or R) from
+// K up to the stopped line N adds up to the chosen distance - always the start
+// of a line, never the middle of a segment. 20 mm by default (0 / 10 / 20 /
+// 50 to choose); a laser file 0 (the raster line that was running).
+var RECOVERY_REWIND_MM = [0, 10, 20, 50];
+var RECOVERY_REWIND_DEFAULT_MM = 20;
+
+function recoveryIsLaser() {
+  if (typeof laserPreview !== 'undefined' && laserPreview && laserPreview.detect && laserPreview.detect.laser) return true;
+  return typeof grblParams !== 'undefined' && !!grblParams && parseFloat(grblParams.$32) === 1;
+}
+
+function recoveryDefaultRewindMm() {
+  return recoveryIsLaser() ? 0 : RECOVERY_REWIND_DEFAULT_MM;
+}
+
+// the cutting length (mm) of each line before line `upto` (1-based): 0 for rapids and non-moves
+function recoveryPathLengths(lines, upto) {
+  var out = [];
+  var pos = { x: 0, y: 0, z: 0 };
+  var known = { x: false, y: false, z: false };
+  var mode = 0, inch = false, rel = false, plane = 17;
+  var end = Math.min(upto - 1, lines.length);
+  for (var i = 0; i < end; i++) {
+    var code = recoveryCodeOf(lines[i]);
+    var len = 0;
+    if (code.trim() && !/G(?:53|28|30|92|10)(?!\d)/.test(code)) {
+      var m;
+      var gre = /G0*(\d+(?:\.\d+)?)/g;
+      while ((m = gre.exec(code)) !== null) {
+        var g = parseFloat(m[1]);
+        if (g >= 0 && g <= 3 && g === Math.floor(g)) mode = g;
+        if (g === 20) inch = true;
+        if (g === 21) inch = false;
+        if (g === 90) rel = false;
+        if (g === 91) rel = true;
+        if (g === 17 || g === 18 || g === 19) plane = g;
+      }
+      var k = inch ? 25.4 : 1;
+      var word = function(letter) {
+        var r = new RegExp(letter + '\\s*(-?\\d*\\.?\\d+)').exec(code);
+        return r ? parseFloat(r[1]) * k : null;
+      };
+      var to = { x: pos.x, y: pos.y, z: pos.z };
+      var moved = false;
+      ['x', 'y', 'z'].forEach(function(a) {
+        var v = word(a.toUpperCase());
+        if (v === null) return;
+        to[a] = rel ? pos[a] + v : v;
+        moved = true;
+      });
+      if (moved) {
+        var all = known.x && known.y && known.z;
+        if (all && mode === 1) {
+          len = Math.sqrt(Math.pow(to.x - pos.x, 2) + Math.pow(to.y - pos.y, 2) + Math.pow(to.z - pos.z, 2));
+        } else if (all && (mode === 2 || mode === 3) && plane === 17) {
+          var I = word('I'), J = word('J'), R = word('R');
+          var chord = Math.sqrt(Math.pow(to.x - pos.x, 2) + Math.pow(to.y - pos.y, 2));
+          var arc = chord;
+          if (I !== null || J !== null) {
+            var cx = pos.x + (I || 0), cy = pos.y + (J || 0);
+            var r0 = Math.sqrt(Math.pow(pos.x - cx, 2) + Math.pow(pos.y - cy, 2));
+            var a0 = Math.atan2(pos.y - cy, pos.x - cx), a1 = Math.atan2(to.y - cy, to.x - cx);
+            var sweep = mode === 2 ? a0 - a1 : a1 - a0;
+            while (sweep <= 1e-9) sweep += 2 * Math.PI;
+            arc = r0 * sweep;
+          } else if (R !== null && chord > 0 && Math.abs(R) * 2 >= chord) {
+            var half = Math.asin(Math.min(1, chord / (2 * Math.abs(R))));
+            arc = Math.abs(R) * 2 * (R < 0 ? Math.PI - half : half);
+          }
+          len = Math.sqrt(arc * arc + Math.pow(to.z - pos.z, 2));
+        }
+        ['x', 'y', 'z'].forEach(function(a) {
+          if (word(a.toUpperCase()) !== null) known[a] = true;
+        });
+        pos = to;
+      }
+    }
+    out.push(len);
+  }
+  return out;
+}
+
+// -> { line: K, mm: the path actually covered, short: true when the file ran out before mm }
+function recoveryRewindByDistance(lines, stoppedLine, mm) {
+  var n = Math.max(1, Math.min(parseInt(stoppedLine, 10) || 1, lines.length));
+  if (!(mm > 0)) return { line: n, mm: 0, short: false };
+  var lens = recoveryPathLengths(lines, n);
+  var sum = 0;
+  for (var i = n - 2; i >= 0; i--) {
+    sum += lens[i];
+    if (sum >= mm - 1e-9) return { line: i + 1, mm: sum, short: false };
+  }
+  return { line: 1, mm: sum, short: true };
+}
+
+function recoveryRewindReason(r, stoppedLine) {
+  if (!(r.mm > 0) && !r.short) return t('ui:recovery.rewindZero', { n: stoppedLine });
+  var mm = String(Math.round(r.mm * 10) / 10);
+  if (typeof i18nLang === 'undefined' || i18nLang !== 'en') mm = mm.replace('.', ',');
+  return t(r.short ? 'ui:recovery.rewindShort' : 'ui:recovery.rewindWhy', { k: r.line, mm: mm, n: stoppedLine });
 }
 
 // The file's opening lines: everything before the first line that moves an axis
@@ -916,7 +1034,7 @@ function recoveryConnectionStatus() {
 }
 
 // ---- the dialog ------------------------------------------------------------
-function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested) {
+function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested, rewind) {
   var html = '<p>Melanjutkan pekerjaan setelah listrik mati, koneksi putus, atau gangguan lain.</p>';
   if (source === 'recovery') {
     html += '<div class="remark info">Pekerjaan Anda (total <b>' + total + '</b> baris) terhenti sekitar baris <b>' + stoppedLine + '</b>.</div>';
@@ -929,7 +1047,13 @@ function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested) {
     html += '<div class="recovery-start-error">Baris ' + stoppedLine + ' melebihi panjang file yang dimuat (' + total + ' baris) - kemungkinan ini file yang salah.</div>';
   }
   if (source !== 'manual') {
-    html += '<p>Disarankan mulai sekitar baris <b>' + suggested + '</b> untuk hasil lebih aman.</p>';
+    html += '<p>Disarankan mulai sekitar baris <b id="recoverySuggested">' + suggested + '</b> untuk hasil lebih aman.</p>';
+    if (rewind) {
+      // Pemulihan 2d: how far back along the path, and why this line
+      html += '<div class="recovery-rewind">' + t('ui:recovery.rewindLabel') + ' ' + RECOVERY_REWIND_MM.map(function(mm) {
+        return '<button type="button" class="button small recovery-rewind-mm' + (mm === rewind.mm ? ' active' : '') + '" data-mm="' + mm + '">' + mm + ' mm</button>';
+      }).join('') + '<div class="text-small" id="recoveryRewindWhy">' + recoveryRewindReason(rewind.result, stoppedLine) + '</div></div>';
+    }
   }
   html += '<div id="recoveryStartForm">' +
     '<input id="recoveryStartLine" data-prepend="Mulai dari baris:" type="number" min="1" max="' + total + '" step="1" data-role="input" data-clear-button="false" value="' + suggested + '" data-editable="true"></input>' +
@@ -985,12 +1109,23 @@ function showStartFromLine(stoppedLine, source) {
   // pre-fill: from a saved job or a chosen line it is the recommendation (line - 10); with
   // no saved job it is simply the line the user is at in the editor (no step back)
   var suggested = source === 'manual' ? Math.min(recoveryEditorLine(), total) : Math.min(recoverySuggestedLine(stoppedLine), total);
+  // Pemulihan 2d: with the file in the editor the start line comes from the path length
+  var rewind = null;
+  if (source !== 'manual' && stoppedLine <= total) {
+    var mm0 = recoveryDefaultRewindMm();
+    var r0 = recoveryRewindByDistance(lines, stoppedLine, mm0);
+    if (r0.mm > 0 || mm0 === 0) {
+      rewind = { mm: mm0, result: r0 };
+      suggested = r0.line;
+    }
+  }
+  session.stoppedLine = stoppedLine;
 
   recoveryShowLine(suggested);
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-route'></i> Lanjutkan dari Baris" +
       "<div class='recovery-title-en'>Start from Line</div>",
-    content: recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested),
+    content: recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested, rewind),
     clsContent: 'recovery-start-content',
     clsDialog: 'dark',
     closeButton: true,
@@ -1024,6 +1159,17 @@ function recoveryInitStartForm(session) {
   };
   $('#recoveryStartLine').on('input', refresh);
   $('#recoverySafeZ').on('input', refresh);
+  // Pemulihan 2d: another distance -> another K (the user can still type a line)
+  $('.recovery-rewind-mm').on('click', function() {
+    var mm = parseInt($(this).attr('data-mm'), 10);
+    var r = recoveryRewindByDistance(lines, session.stoppedLine, mm);
+    $('.recovery-rewind-mm').removeClass('active');
+    $(this).addClass('active');
+    $('#recoveryStartLine').val(r.line);
+    $('#recoverySuggested').text(r.line);
+    $('#recoveryRewindWhy').text(recoveryRewindReason(r, session.stoppedLine));
+    refresh();
+  });
   refresh();
   var timer = setInterval(function() {
     if (!$('#recoveryStartForm').length) {

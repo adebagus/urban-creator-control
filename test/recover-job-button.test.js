@@ -16,7 +16,7 @@ const path = require('node:path');
 const { makeEnv, PROGRAM, lineText, expectedEntry, ARC_PROGRAM, info, RESUME, MAIN, extractFunction, read } = require('./helpers/recovery-env');
 
 const lines = (text) => text.split('\n');
-const START = 110; // saved line 120 - 10
+const START = 112; // Pemulihan 2d: 20 mm of cutting path back from line 120 (by hand: 119 + 118..113 + 112 = 20.65 mm)
 
 // The whole point, as an assertion: the job starts at the start line, not at line 1 - and gets there in a way
 // the controller accepts: the raise, the file's opening lines, then Z up / spindle / rapid to where the start
@@ -38,7 +38,7 @@ function assertJobStartsAt(job, start, safeZ = 15) {
 // End to end: "Start from Line" -> dialog (pre-filled) -> "Mulai dari Baris Ini" -> Run
 // ===================================================================================
 
-test('END TO END (file already loaded): Start from Line -> dialog pre-filled with X-10 -> ONE click -> the job runs from that line, NOT line 1', () => {
+test('END TO END (file already loaded): Start from Line -> dialog pre-filled 20 mm of path back -> ONE click -> the job runs from that line, NOT line 1', () => {
   const env = makeEnv();
   env.ctx.recoverJob(info());
   assert.equal(env.dialogs.length, 1);
@@ -76,13 +76,13 @@ test('END TO END (ribbon button): asks the server, then behaves the same', () =>
   assertJobStartsAt(env.job(), START);
 });
 
-test('END TO END (GCODE Editor right-click): the same dialog, pre-filled from the chosen line minus 10 - and the 3D View is shown', () => {
+test('END TO END (GCODE Editor right-click): the same dialog, pre-filled 20 mm of path back from the chosen line - and the 3D View is shown', () => {
   const env = makeEnv();
   env.ctx.startFromHere(90);
-  assert.equal(env.prefill().start, 80);
+  assert.equal(env.prefill().start, 79); // 89..85 + 84 + 83..80 = 18.8 mm, + 79 = 20.2 mm
   env.viewerActive = false; // the right-click menu lives in the GCODE Editor tab
   env.clickStart();
-  assertJobStartsAt(env.job(), 80);
+  assertJobStartsAt(env.job(), 79);
   assert.deepEqual(env.tabs, ['#gcodeviewertab'], 'the view went TO the 3D View');
 });
 
@@ -98,13 +98,13 @@ test('END TO END (a real CAM-shaped job: arcs, no spaces, spindle after the firs
   const text = ARC_PROGRAM.join('\n');
   const env = makeEnv({ text });
   env.ctx.recoverJob(info({ resumeLine: 32, totalLines: 33 }));
-  assert.equal(env.prefill().start, 22, 'saved line 32 - 10');
+  assert.equal(env.prefill().start, 16, 'ring 4 + ring 3 (7.74 mm each) + arcs 18, 17, 16 = 20.2 mm back from line 32');
   assert.ok(env.clickStart());
   const out = lines(env.job().body);
   // the raise, the opening lines, Z up again, spindle ON (it is written after the first moves in this file), the rapid to
-  // where line 22 begins, the plunge at the slowest feed, the cutting feed - and only then the arc
-  assert.deepEqual(out.slice(0, 10), ['G21 G90 G0 Z30', 'T1', 'G17', 'G21', 'G90', 'G0 Z30', 'M3 S16000', 'G0 X10.263 Y11.576', 'G1 Z-4.365 F150.0', 'F800.0']);
-  assert.equal(out[10], 'G3X9.263Y10.576I0.000J-1.000');
+  // where line 16 begins (the end of line 15, ring 2), the plunge at the slowest feed, the cutting feed - and only then the arc
+  assert.deepEqual(out.slice(0, 10), ['G21 G90 G0 Z30', 'T1', 'G17', 'G21', 'G90', 'G0 Z30', 'M3 S16000', 'G0 X11.263 Y10.576', 'G1 Z-2.910 F150.0', 'F800.0']);
+  assert.equal(out[10], 'G3X10.263Y11.576I-1.000J0.000');
   assert.ok(!/^G[23]/.test(out[5]) && !/^G[23]/.test(out[6]), 'nothing before the entry is a motion');
 });
 
@@ -185,7 +185,7 @@ test('ribbon: the dialog then works normally - the user types a line and ONE cli
   assertJobStartsAt(env.job(), 40, 17);
 });
 
-test('ribbon: a saved job for the LOADED file is used (saved line - 10), with no "other file" note', () => {
+test('ribbon: a saved job for the LOADED file is used (20 mm of path back), with no "other file" note', () => {
   const env = makeEnv({ loadedName: 'part.nc', ack: info() });
   env.ctx.recoverCrashedJob();
   assert.equal(env.picker, 0);
@@ -349,7 +349,7 @@ test('ribbon, saved job PRESENT: the scroll position of the editor does not chan
   const env = makeEnv({ ack: info() });
   env.selRow = 59; env.topRow = 30;
   env.ctx.recoverCrashedJob();
-  assert.equal(env.prefill().start, 110);
+  assert.equal(env.prefill().start, START);
 });
 
 test('ribbon: a silent server (2 s) or no socket -> the manual dialog, not a dead button; a late answer is ignored', () => {
@@ -382,12 +382,12 @@ test('both ways (ribbon and right-click) open the very same dialog - only the pr
   ribbon.ctx.recoverCrashedJob();
   const menu = makeEnv();
   menu.ctx.startFromHere(50);
-  const strip = (h) => h.replace(/value="\d+"/g, 'value="N"').replace(/<div class="remark info">[^]*?<\/div>/, '').replace(/<p>Disarankan[^]*?<\/p>/, '');
+  const strip = (h) => h.replace(/value="\d+"/g, 'value="N"').replace(/<div class="remark info">[^]*?<\/div>/, '').replace(/<p>Disarankan[^]*?<\/p>/, '').replace(/<div class="recovery-rewind">[^]*?<\/div><\/div>/, '');
   assert.equal(strip(ribbon.dlg().content), strip(menu.dlg().content), 'same inputs, same note, same button');
   assert.equal(ribbon.dlg().title, menu.dlg().title);
   assert.equal(ribbon.startButton().caption, menu.startButton().caption);
   assert.equal(ribbon.prefill().start, 1);
-  assert.equal(menu.prefill().start, 40);
+  assert.equal(menu.prefill().start, 42); // 20 mm of path back from 50
 });
 
 // ===================================================================================

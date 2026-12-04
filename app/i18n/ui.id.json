@@ -643,7 +643,11 @@
     "goStart": "Lanjut: Mulai dari Baris {k}",
     "skipTitle": "Langkah belum selesai",
     "skipAsk": "Langkah wajib belum ditandai selesai. Lanjut hanya bila nol kerja sudah benar.",
-    "skipYes": "Saya sudah set nol sendiri"
+    "skipYes": "Saya sudah set nol sendiri",
+    "rewindLabel": "Mundur sepanjang jalur:",
+    "rewindWhy": "Baris {k}: ±{mm} mm jalur potong sebelum baris {n} (mulai di awal baris).",
+    "rewindZero": "Mulai tepat di baris {n} (mundur 0 mm).",
+    "rewindShort": "Jalur sebelum baris {n} hanya {mm} mm - mulai dari baris {k}."
   },
   "zero": {
     "caption": "Riwayat<br>Nol",

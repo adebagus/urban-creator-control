@@ -56,12 +56,14 @@ const FUNCS = [
   'recoveryCodeOf', 'recoveryFileFacts', 'recoveryHeaderLength', 'recoveryModalState', 'recoveryEntryPlan', 'recoveryRunPayload', 'recoveryPlanStart', 'recoveryConnectionStatus',
   'recoveryStartDialogHtml', 'recoveryStartMessagesHtml', 'showStartFromLine', 'recoveryInitStartForm', 'recoveryStartRun',
   'recoveryShow3DView', 'recoverySendJob', 'startFromHere',
+  'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryRewindReason', // Pemulihan 2d
 ];
 const VARS = [
   'var RECOVERY_DEFAULT_REWIND',
   'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys',
   'var RECOVERY_DEFAULT_SAFE_Z', 'var RECOVERY_MAX_SAFE_Z', 'var recoveryStartLocked', 'var RECOVERY_NOTICE_HINT', 'var RECOVERY_MODAL_HINT',
   'var RECOVERY_UNSAFE_HEADER_RE', 'var RECOVERY_PREMOVE_RE',
+  'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM', // Pemulihan 2d
 ];
 
 // opts: text (editor content, default PROGRAM), loadedName, status (connectionStatus, default 1), ack, storage, throwStorage

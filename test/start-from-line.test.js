@@ -47,12 +47,13 @@ test('suggested line = stopped line - 10, never below 1', () => {
   assert.equal(sug(200), 190);
 });
 
-test('suggested line follows the configured rewind', () => {
-  const env = makeEnv({ storage: { recoveryRewindLines: '25' } });
+test('the line-count rewind (configurable) is the fallback when no path length can be worked out', () => {
+  // Pemulihan 2d: a program with cutting moves -> the distance rule; nothing to measure -> lines
+  const env = makeEnv({ storage: { recoveryRewindLines: '25' }, text: Array.from({ length: 200 }, (_, i) => 'M8 (' + i + ')').join('\n') });
   assert.equal(env.ctx.recoverySuggestedLine(120), 95);
   env.ctx.showStartFromLine(120, 'recovery');
   assert.equal(env.prefill().start, 95);
-  assert.match(env.dlg().content, /Disarankan mulai sekitar baris <b>95<\/b>/);
+  assert.match(env.dlg().content, /Disarankan mulai sekitar baris <b id="recoverySuggested">95<\/b>/);
 });
 
 // ============================================================ the dialog
@@ -64,7 +65,9 @@ test('dialog: title, description, job info, suggestion and note - the requested 
   assert.match(d.title, /class='recovery-title-en'>Start from Line</);
   assert.ok(d.content.includes('Melanjutkan pekerjaan setelah listrik mati, koneksi putus, atau gangguan lain.'));
   assert.ok(d.content.includes('Pekerjaan Anda (total <b>200</b> baris) terhenti sekitar baris <b>120</b>.'));
-  assert.ok(d.content.includes('Disarankan mulai sekitar baris <b>110</b> untuk hasil lebih aman.'));
+  // Pemulihan 2d: 20 mm of cutting path back from line 120 - lines 119 (6.08 mm), 118..113 (6 x 1.41) and 112 (6.08) = 20.65 mm
+  assert.ok(d.content.includes('Disarankan mulai sekitar baris <b id="recoverySuggested">112</b> untuk hasil lebih aman.'));
+  assert.ok(d.content.includes('Baris 112: ±20,7 mm jalur potong sebelum baris 120 (mulai di awal baris).'));
   assert.ok(d.content.includes('Pastikan mesin sudah di-Home dan Set Zero ulang sebelum melanjutkan.'));
 });
 
@@ -75,11 +78,11 @@ test('dialog: the button is "Mulai dari Baris Ini / Start from Line", the only a
   assert.equal(d.closeButton, true);
 });
 
-test('dialog: "Mulai dari baris" is PRE-FILLED with the recommendation (X - 10) - not X, not empty, not 0 - and stays editable', () => {
+test('dialog: "Mulai dari baris" is PRE-FILLED with the recommendation (20 mm of path back, Pemulihan 2d) - not X, not empty, not 0 - and stays editable', () => {
   const env = open(120);
   const html = env.dlg().content;
   assert.match(html, /id="recoveryStartLine"[^]*?data-prepend="Mulai dari baris:"/);
-  assert.equal(env.prefill().start, 110);
+  assert.equal(env.prefill().start, 112);
   assert.notEqual(env.prefill().start, 120, 'not the raw stopped line');
   assert.ok(env.prefill().start > 0, 'not empty / 0');
   const input = html.match(/<input id="recoveryStartLine"[^>]*>/)[0];
@@ -100,7 +103,7 @@ test('dialog: "Safe Height (Z)" is a number input in mm with a sensible default 
 });
 
 test('dialog: the editor is scrolled to the suggested line for context', () => {
-  assert.equal(open(120).cursor, 110);
+  assert.equal(open(120).cursor, 112);
 });
 
 test('dialog: start line clamps into the file, and a stopped line beyond the file warns (wrong file?)', () => {
@@ -111,11 +114,11 @@ test('dialog: start line clamps into the file, and a stopped line beyond the fil
 });
 
 test('dialog: line 1 (and small numbers) pre-fill 1 - never 0 or negative', () => {
-  for (const x of [1, 5, 10, 11]) {
+  for (const [x, k] of [[1, 1], [5, 1], [10, 5], [11, 5]]) { // 2d: 9..6 + the 6 mm plunge on line 5 pass 20 mm
     const env = open(x);
-    assert.equal(env.prefill().start, 1, 'X=' + x);
+    assert.equal(env.prefill().start, k, 'X=' + x);
   }
-  assert.equal(open(12).prefill().start, 2);
+  assert.equal(open(12).prefill().start, 6); // 11..8 (4 x 1.41) + 7 (6.08) + 6 (8.49) = 20.2 mm
 });
 
 test('dialog: an unusable stopped line is treated as line 1', () => {
@@ -126,13 +129,13 @@ test('dialog: an unusable stopped line is treated as line 1', () => {
   }
 });
 
-test('dialog: from the GCODE Editor right-click it is pre-filled from the chosen line, also minus 10', () => {
+test('dialog: from the GCODE Editor right-click it is pre-filled from the chosen line, also 20 mm of path back', () => {
   const env = makeEnv();
   env.ctx.startFromHere(50);
-  assert.equal(env.prefill().start, 40);
+  assert.equal(env.prefill().start, 42); // 49 (6.08) + 48..43 (6 x 1.41) + 42 (6.08)
   assert.ok(env.dlg().content.includes('Anda memilih baris <b>50</b> (total <b>200</b> baris).'));
   assert.ok(!/terhenti/.test(env.dlg().content), 'a chosen line is not a "stopped" line');
-  assert.ok(env.dlg().content.includes('Disarankan mulai sekitar baris <b>40</b>'));
+  assert.ok(env.dlg().content.includes('Disarankan mulai sekitar baris <b id="recoverySuggested">42</b>'));
   assert.equal(env.dlg().actions[0].caption, 'Mulai dari Baris Ini / Start from Line', 'the same dialog');
   makeEnv().ctx.startFromHere('75'); // the menu passes a number, an input would pass a string
 });
@@ -150,7 +153,7 @@ const enabled = (env) => env.disabled['.recovery-start-button'] === false;
 test('validation: with the pre-filled values and a connected, idle machine the button is enabled, and it shows where Z goes', () => {
   const env = open();
   assert.ok(enabled(env));
-  assert.match(env.htmlOf['#recoveryStartMessages'], /Urutan \(mm\): <b>Z15<\/b>.*&rarr; baris <b>110<\/b>/);
+  assert.match(env.htmlOf['#recoveryStartMessages'], /Urutan \(mm\): <b>Z15<\/b>.*&rarr; baris <b>112<\/b>/);
 });
 
 test('validation: an invalid start line disables the button and says why; fixing it re-enables', () => {
@@ -692,14 +695,14 @@ test('button: ONE click sends ONE job - the Z raise is its first line - and noth
   assert.equal(job.method, 'POST');
   assert.equal(job.url, '/runjob', 'the same endpoint as the ordinary Run button');
   assert.equal(job.fileName, 'part.nc');
-  assert.equal(job.lineOffset, '101'); // 110 - 1 raise - 2 opening - 5 entry - 1
+  assert.equal(job.lineOffset, '103'); // 112 - 1 raise - 2 opening - 5 entry - 1
   const out = lines(job.body);
   assert.equal(out[0], PRE15, 'the raise comes first');
   assert.deepEqual(out.slice(1, 3), ['G21 G90 G54', 'M3 S12000'], 'then the file\'s opening lines');
-  assert.deepEqual(out.slice(3, 8), expectedEntry(110, 15), 'then the entry: Z up, spindle, rapid to the start point, plunge, feed');
-  assert.equal(out[8], lineText(110), 'then the chosen start line');
+  assert.deepEqual(out.slice(3, 8), expectedEntry(112, 15), 'then the entry: Z up, spindle, rapid to the start point, plunge, feed');
+  assert.equal(out[8], lineText(112), 'then the chosen start line');
   assert.equal(out[out.length - 1], lineText(200), 'to the end of the file');
-  for (const n of [6, 50, 100, 109]) assert.ok(!out.includes(lineText(n)), 'finished line ' + n + ' must not be sent');
+  for (const n of [6, 50, 100, 111]) assert.ok(!out.includes(lineText(n)), 'finished line ' + n + ' must not be sent');
 });
 
 test('button: no pause - the whole sequence is in that single job, and a later Run press is a separate ordinary job', () => {
@@ -724,7 +727,7 @@ test('button: uses what the user typed - another start line and another Safe Hei
 
 test('button: the editor is scrolled to the start line, but NO tab is switched (not GCODE Editor, not Log) and the editor takes no focus', () => {
   const env = go(120);
-  assert.equal(env.cursor, 110);
+  assert.equal(env.cursor, 112);
   assert.deepEqual(env.tabs, [], 'no tab was clicked at all - the 3D View was already showing');
   assert.ok(!env.tabs.includes('#gcodeeditortab') && !env.tabs.includes('#consoletab'));
   assert.equal(env.focused, 0, 'no keyboard focus is taken from the 3D View');
@@ -734,7 +737,7 @@ test('button: opening the dialog does not switch tabs either', () => {
   const env = open(120);
   assert.deepEqual(env.tabs, []);
   assert.equal(env.focused, 0);
-  assert.equal(env.cursor, 110, 'it only scrolls the editor');
+  assert.equal(env.cursor, 112, 'it only scrolls the editor');
 });
 
 // --- the 3D View: to be able to watch the first moves and press Stop
@@ -865,9 +868,9 @@ test('button: very large files (the global gcode holds the text) work the same w
   assert.ok(env.clickStart());
   const out = lines(env.job().body);
   assert.equal(out[0], PRE15);
-  assert.deepEqual(out.slice(3, 8), expectedEntry(110, 15));
-  assert.equal(out[8], lineText(110));
-  assert.equal(env.job().lineOffset, '101');
+  assert.deepEqual(out.slice(3, 8), expectedEntry(112, 15));
+  assert.equal(out[8], lineText(112));
+  assert.equal(env.job().lineOffset, '103');
 });
 
 test('button: on the real-job shape (arcs, no spaces, spindle after the first moves) the first thing after the opening lines is NOT an arc', () => {
@@ -894,7 +897,7 @@ test('dialog: a red-orange warning says the machine moves IMMEDIATELY - it sits 
 test('dialog: the preview of what will run is still shown (it must be reviewed BEFORE the final click)', () => {
   const env = open(120);
   const m = env.htmlOf['#recoveryStartMessages'];
-  assert.match(m, /Urutan \(mm\): <b>Z15<\/b> &rarr; <b>M3 S12000<\/b> &rarr; <b>X109 Y4<\/b> &rarr; <b>Z-1 \(F300\)<\/b> &rarr; <b>F800<\/b> &rarr; baris <b>110<\/b>/);
+  assert.match(m, /Urutan \(mm\): <b>Z15<\/b> &rarr; <b>M3 S12000<\/b> &rarr; <b>X111 Y6<\/b> &rarr; <b>Z-1 \(F300\)<\/b> &rarr; <b>F800<\/b> &rarr; baris <b>112<\/b>/);
 });
 
 // ============================================================ nothing is left armed - the mechanism is gone
@@ -1037,4 +1040,42 @@ test('compact: the dialog body scrolls on a short screen so the action button st
 test('compact: no "other file" block in any source, and the function no longer takes it', () => {
   assert.ok(!/otherFile/.test(RESUME));
   assert.ok(!/Ada data pekerjaan tersimpan untuk file lain/.test(RESUME));
+});
+
+// ============================================================ Pemulihan 2d: the start line by distance
+test('2d: path lengths - lines, arcs by I J and by R, inches, rapids count nothing', () => {
+  const ctx = makeEnv().ctx;
+  const L = (txt) => Array.from(ctx.recoveryPathLengths(txt.split('\n'), 99)).map((v) => Math.round(v * 1000) / 1000);
+  assert.deepEqual(L('G21 G90\nG0 X0 Y0 Z0\nG1 X3 Y4 F100\nG0 X10\nG1 Z-2'), [0, 0, 5, 0, 2]);
+  // a quarter circle, radius 10: 15.708 (I J and R)
+  assert.deepEqual(L('G0 X10 Y0 Z0\nG3 X0 Y10 I-10 J0 F100'), [0, 15.708]);
+  assert.deepEqual(L('G0 X10 Y0 Z0\nG3 X0 Y10 R10 F100'), [0, 15.708]);
+  assert.deepEqual(L('G0 X10 Y0 Z0\nG2 X0 Y10 I-10 J0 F100'), [0, 47.124], 'G2 the long way round');
+  assert.deepEqual(L('G20\nG0 X0 Y0 Z0\nG1 X1 F10'), [0, 0, 25.4]);
+  assert.deepEqual(L('G1 X5 F100\nG1 X10'), [0, 0], 'no length until the position is known');
+});
+
+test('2d: K always at the start of a line; 0 / 10 / 20 / 50 mm; a short file -> line 1 and says so', () => {
+  const ctx = makeEnv().ctx;
+  const prog = ['G21 G90', 'G0 X0 Y0 Z0', 'G1 Z-1 F100'];
+  for (let i = 1; i <= 20; i++) prog.push('G1 X' + (i * 3)); // 3 mm a line
+  const r = (n, mm) => JSON.parse(JSON.stringify(ctx.recoveryRewindByDistance(prog, n, mm)));
+  assert.deepEqual(r(20, 0), { line: 20, mm: 0, short: false });
+  assert.equal(r(20, 10).line, 16, 'lines 19,18,17 = 9 mm, +16 = 12 mm >= 10 -> starts at the beginning of line 16');
+  assert.deepEqual(r(3, 50), { line: 1, mm: 0, short: true }, 'nothing cut before: line 1, said as short');
+});
+
+test('2d: laser files start at the raster line itself (0 mm); a router file 20 mm; the dialog offers 0/10/20/50 and explains K', () => {
+  const env = makeEnv();
+  env.ctx.showStartFromLine(120, 'recovery');
+  const c = env.dlg().content;
+  for (const mm of [0, 10, 20, 50]) assert.ok(c.includes('data-mm="' + mm + '">' + mm + ' mm</button>'), mm);
+  assert.match(c, /recovery-rewind-mm active" data-mm="20"/);
+  const laser = makeEnv();
+  laser.ctx.grblParams = { $32: '1' };
+  laser.ctx.showStartFromLine(120, 'recovery');
+  assert.equal(laser.prefill().start, 120, 'laser: 0 mm back');
+  assert.match(laser.dlg().content, /recovery-rewind-mm active" data-mm="0"/);
+  assert.ok(laser.dlg().content.includes('Mulai tepat di baris 120 (mundur 0 mm).'));
+  for (const l of ['id', 'en']) for (const k of ['rewindLabel', 'rewindWhy', 'rewindZero', 'rewindShort']) assert.ok(JSON.parse(read('app/i18n/ui.' + l + '.json')).recovery[k], l + ' ' + k);
 });

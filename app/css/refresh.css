@@ -471,3 +471,18 @@ body.theme_dark .recovery-dialog .wcs-unknown {
 body.theme_dark .wcs-history .wcs-vals small {
   color: #b4bac1;
 }
+
+/* ---- Pemulihan 2d: how far back along the path ---- */
+.recovery-rewind {
+  margin: 4px 0 8px;
+}
+
+.recovery-rewind .recovery-rewind-mm {
+  margin-left: 4px;
+}
+
+.recovery-rewind .recovery-rewind-mm.active {
+  color: #ffffff !important;
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}
