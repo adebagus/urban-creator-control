@@ -11,7 +11,9 @@
       "rentang_wajar": "[min, max] untuk sorotan kuning; null = tidak dicek",
       "jika_terlalu_besar / jika_terlalu_kecil": "Gejala yang terlihat user",
       "kalkulator": "Jenis kalkulator bantu (opsional)",
-      "khusus_mythos": "true = hanya tampil/berlaku di firmware GRBL Mythos"
+      "khusus_mythos": "true = hanya tampil/berlaku di firmware GRBL Mythos",
+      "rentang_teks": "Opsional: rentang dalam kata-kata bila bukan rentang biasa (mis. $341)",
+      "nilai_ditolak": "Opsional: nilai di dalam rentang yang ditolak firmware (peringatan kuning)"
     },
     "sumber_mythos": "GRBL Mythos v53 (report.c, settings.c, defaults.h, tool_change.c, motion_control.c)"
   },
@@ -582,6 +584,8 @@
       "satuan": "0 / 1 / 3",
       "saran": ["Pemakaian umum: 0", "Toolsetter terpasang dan teruji: 3 (eksperimental)"],
       "rentang_wajar": [0, 3],
+      "rentang_teks": "0, 1, 3 (2 ditolak)",
+      "nilai_ditolak": [2],
       "jika_terlalu_besar": "-",
       "jika_terlalu_kecil": "-",
       "kalkulator": null,
