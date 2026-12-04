@@ -236,17 +236,28 @@ Lubang:
 - [ ] P10 Dialog Pemulihan, baris **Alasan**: file pendek-pendek → "Mundur ±20,x mm jalur dari baris N → mulai dari awal
       baris K" (K beberapa baris sebelum N); garis panjang (mis. 85 mm) → "Baris N panjang 85 mm → mulai dari awal baris N".
       K tidak pernah sama dengan N kecuali baris N sendiri ≥ 20 mm. File belum dibuka → "Perkiraan 10 baris sebelum…".
-- [ ] P11 Mesin tanpa homing ($22=0): tombol **Ya, lanjutkan** di langkah Probe XYZ → konfirmasi "Nol kerja sudah di-set
+- [ ] P11 Mesin tanpa homing ($22=0): tombol **Saya sudah set nol sendiri** → konfirmasi "Nol kerja sudah di-set
       sendiri?" → Ya → langkah ✓ "(nol di-set sendiri)", **Lanjut** aktif tanpa probe.
+- [ ] P12 (bench penutup) Job dari **Editor G-code** (ketik/tempel, tanpa file) dan dari **LightBurn** (kirim lewat API),
+      matikan app (Task Manager) di tengah job → buka lagi: Sumber "Editor G-code" / "LightBurn"; **Buka file & Mulai dari
+      Baris** memuat salinan (jumlah baris sama dengan job), K dari panjang jalur, lanjut memotong di tempat yang benar.
+      Job file biasa: file asli dibuka; file asli dihapus/diubah → salinan. Hapus catatan → salinan ikut hilang.
+- [ ] P13 Baris "Modal di baris N" = isi file sampai baris N (F/S/M3/M8/T dari file), bukan F0 S0 M5. Urutan mulai
+      (dialog Lanjutkan) memulihkan S/M3/M8/T yang sama.
+- [ ] P14 Tanpa homing: langkah 1 berisi tiga cara — **Probe XYZ Pojok** / **Probe Tengah + Probe Z** / **Set nol manual
+      (jog ke titik lama) + Probe Z** — plus **Saya sudah set nol sendiri**. Cara manual: Set Zero X dan Y → panel muncul
+      lagi; Lanjut aktif hanya setelah X, Y dan Z semuanya di-set.
 
 ## S. Simulasi 3D View & GRBL Settings (Des 2026)
 
 - [ ] S1 File router & file laser: Simulasi → mata bit berjalan dari awal ke akhir; G0 secepat $110–$112 (tidak merayap).
       1x/2x/5x/10x, **Jeda**/Lanjut, Stop. Putar/zoom saat simulasi, preview laser menyala → tetap jalan. Konsol: tidak
-      ada perintah terkirim ke controller. Ganti tema saat simulasi → satu penanda saja.
+      ada perintah terkirim ke controller. Ganti tema saat simulasi → satu penanda saja. Setelah Stop / selesai: status
+      bar kembali "Antrean job: 0" (bukan "Sim Line: N").
 - [ ] S2 GRBL Settings (UC-100): tiap setting ber-keterangan punya tombol **Info** di bawah nama parameter (bukan ikon (i)
       di samping $); klik → dialog bantuan (+ kalkulator untuk $100–$103, $110–$113, $2/$3/$23/$44–$46). $16, $44–$46,
       $342–$345 kini ada keterangannya. Bahasa English → teks bantuan English. Mode gelap: kotak kalkulator terbaca.
+      $341: "Rentang wajar: 0, 1, 3 (2 ditolak)"; isi 2 → sorotan kuning.
 - [ ] S3 UC-200 (grblHAL): setting yang hanya dijelaskan controller ($ES) juga punya **Info** (nama, satuan, rentang,
       pilihan); setting khusus Mythos ($16, $341–$347, $394, $44–$46) tidak memakai teks Mythos.
 
