@@ -964,6 +964,42 @@
   color: #ffb27a;
 }
 
+/* bench 2.1.0 (9): the active Mode (Router / Laser) in green - like Hard
+   Limit / Homing ON - never red (red = E-stop / Abort / alarm). The shared
+   .toggle-btn-on gave a white icon (main.css, !important) on the pale orange
+   fill above: hard to see. Green icon, bold green label, green underline and
+   frame; the inactive one stays grey. */
+#ribbonModeGrp .ribbon-button.toggle-btn-on {
+  background-color: #ecfdf3 !important;
+  border: 1px solid #4ade80 !important;
+  border-radius: 3px;
+  box-shadow: inset 0 -3px 0 #16a34a;
+}
+
+#ribbonModeGrp .ribbon-button.toggle-btn-on .icon {
+  color: #16a34a !important;
+}
+
+#ribbonModeGrp .ribbon-button.toggle-btn-on .caption {
+  color: #166534;
+  font-weight: 700;
+}
+
+.theme_dark #ribbonModeGrp .ribbon-button.toggle-btn-on {
+  background-color: #12301f !important;
+  border: 1px solid #22c55e !important;
+  box-shadow: inset 0 -3px 0 #22c55e;
+}
+
+.theme_dark #ribbonModeGrp .ribbon-button.toggle-btn-on .icon {
+  color: #4ade80 !important;
+}
+
+.theme_dark #ribbonModeGrp .ribbon-button.toggle-btn-on .caption {
+  color: #86efac;
+  font-weight: 700;
+}
+
 .theme_dark .ribbon-button.machine-toggle .machine-state {
   background: #3a3a3a;
   color: #bbb;
