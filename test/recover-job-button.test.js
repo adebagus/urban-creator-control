@@ -17,7 +17,7 @@ const path = require('node:path');
 const { makeEnv, PROGRAM, lineText, expectedEntry, ARC_PROGRAM, info, RESUME, MAIN, extractFunction, read } = require('./helpers/recovery-env');
 
 const lines = (text) => text.split('\n');
-const START = 112; // 20 mm of cutting path back from line 120 (by hand: 120 + 119 + 118..113 + 112 = 22.1 mm)
+const START = 112;
 
 // The job a click sends, as an assertion: ONE job (no prep job), the raise first, the opening
 // lines without their M3 S12000, the whole entry sequence, then the start line and the rest.
@@ -42,18 +42,27 @@ function assertJobStartsAt(env, start, safeZ = 15) {
 // End to end
 // ===================================================================================
 
-test('END TO END (GCODE Editor right-click at line 120): the dialog pre-filled 20 mm of path back -> ONE click -> ONE job from that line, no pause', () => {
+test('END TO END (GCODE Editor right-click at line 112): the dialog opens at that line -> ONE click -> ONE job from that line, no pause', () => {
   const env = makeEnv();
-  env.ctx.startFromHere(120);
+  env.ctx.startFromHere(START);
   assert.equal(env.dialogs.length, 1);
   assert.match(env.dlg().title, /Mulai dari Baris/);
-  assert.doesNotMatch(env.dlg().title + env.dlg().content, /Lanjutkan dari Baris|Pekerjaan Anda|terhenti|listrik mati/, 'no "job pemulihan" wording');
-  assert.equal(env.prefill().start, START, 'pre-filled with the recommendation');
+  assert.doesNotMatch(env.dlg().title + env.dlg().content, /Lanjutkan dari Baris|Pekerjaan Anda|terhenti|listrik mati|Disarankan|acuan|Mundur/, 'nothing from a note');
+  assert.equal(env.prefill().start, START, 'the chosen line, as it is');
   assert.equal(env.posted.length, 0, 'nothing has been sent by opening the dialog');
   assert.ok(env.clickStart());
   assertJobStartsAt(env, START);
   assert.deepEqual(env.gcodeSent, [], 'no separate Z command');
   assert.equal(env.dialogs.length, 1, 'no pause dialog after the click');
+});
+
+test('a Pemulihan note on record changes nothing in the dialog: no suggestion, no reference line', () => {
+  const env = makeEnv({ ack: info() });
+  env.ctx.recoveryNote = info();
+  env.selRow = 29;
+  env.ctx.recoverCrashedJob();
+  assert.equal(env.prefill().start, 30, 'the editor line, not a K from the note');
+  assert.doesNotMatch(env.dlg().content, /Disarankan|acuan|Mundur|recovery-rewind|120/);
 });
 
 test('END TO END (ribbon button, any loaded program): the dialog opens at the line the user is at - nothing asked from the server, no recovery pre-fill', () => {
@@ -87,6 +96,7 @@ test('END TO END (no program loaded): "open a G-code file first" - no dialog, no
 test('END TO END: the user may edit the start line and Safe Height - the job follows what they typed', () => {
   const env = makeEnv();
   env.ctx.startFromHere(120);
+  assert.equal(env.prefill().start, 120);
   env.type(40, 12);
   env.startAll();
   assertJobStartsAt(env, 40, 17);
@@ -95,8 +105,8 @@ test('END TO END: the user may edit the start line and Safe Height - the job fol
 test('END TO END (a real CAM-shaped job: arcs, no spaces, spindle after the first moves): the machine is never handed a bare arc', () => {
   const text = ARC_PROGRAM.join('\n');
   const env = makeEnv({ text });
-  env.ctx.startFromHere(32);
-  assert.equal(env.prefill().start, 16, 'ring 4 + ring 3 (7.74 mm each) + arcs 18, 17, 16 = 20.2 mm back from line 32');
+  env.ctx.startFromHere(16);
+  assert.equal(env.prefill().start, 16);
   assert.ok(env.startAll());
   const out = lines(env.job().body);
   // the raise, the opening lines, Z up again, spindle ON (it is written after the first moves in this file), the rapid to
@@ -184,14 +194,15 @@ test('ribbon label: the notifications point at the new name', () => {
   assert.ok(!/Recover Job di ribbon|ribbon Recover Job|klik Recover Job/.test(RESUME));
 });
 
-test('wiring: the ribbon opens the general dialog; only the Pemulihan tab and the right-click give a reference line', () => {
+test('wiring: the ribbon and the right-click open the general dialog; the Pemulihan tab never opens it', () => {
   const rj = extractFunction(RESUME, 'recoverJob');
   assert.match(rj, /if \(!recoveryEditorHasProgram\(\)\) \{\n    showRecoveryNoFile\(\);/);
-  assert.match(rj, /showStartFromLine\(1, 'manual'\)/);
-  assert.doesNotMatch(rj, /resumeLine|recoveryStartAt|info/);
+  assert.match(rj, /showStartFromLine\(\);/);
+  assert.doesNotMatch(rj, /resumeLine|info/);
   assert.match(extractFunction(RESUME, 'recoverCrashedJob'), /^function recoverCrashedJob\(\) \{\n  recoverJob\(\);\n\}/);
-  assert.match(extractFunction(RESUME, 'recoveryStartAt'), /showStartFromLine\(stoppedLine, 'recovery'\)/);
+  assert.match(extractFunction(RESUME, 'startFromHere'), /showStartFromLine\(lineNumber\);/);
+  assert.ok(!RESUME.includes('recoveryStartAt'), 'the note never opens the dialog');
+  assert.doesNotMatch(extractFunction(RESUME, 'recoveryLoadStopped'), /showStartFromLine/);
   assert.ok(!/runJob|sendGcode|setValue|POST|#file|getRecoveryInfo/.test(rj + extractFunction(RESUME, 'recoverCrashedJob')), 'it only opens a dialog');
-  // no prep job / pause anywhere any more
-  assert.doesNotMatch(RESUME, /recoveryPrep|recoveryGoCut|recoveryCancelSafe|prepText|goText|pauseTitle/);
+  assert.doesNotMatch(RESUME, /recoveryPrep|recoveryGoCut|recoveryCancelSafe|prepText|goText|pauseTitle|recovery-rewind-mm/);
 });

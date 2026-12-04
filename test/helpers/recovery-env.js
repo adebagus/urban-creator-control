@@ -54,7 +54,7 @@ ARC_PROGRAM.push('G0Z5.000', 'M5', 'G0Z20.000', 'G0X0.000Y0.000', 'M2');
 
 const FUNCS = [
   'recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine', 'recoveryOfferInfoHtml', 'showRecoveryNoFile', 'recoveryEditorHasProgram', 'recoveryEditorLine', 'recoverCrashedJob',
-  'recoveryShowLine', 'recoveryProgramText', 'recoveryStartAt', 'recoverJob',
+  'recoveryShowLine', 'recoveryProgramText', 'recoverJob',
   'showRecoveryOffer', 'recoveryOfferKey', 'recoveryMarkOffered', 'shouldAutoOfferRecovery', 'offerRecoveryOnReconnect', 'dismissRecoveryBanner', 'showRecoveryBanner',
   'recoveryCodeOf', 'recoveryFileFacts', 'recoveryHeaderLength', 'recoveryModalState', 'recoveryEntryPlan', 'recoveryRunPayload', 'recoveryPlanStart', 'recoveryConnectionStatus',
   'recoveryStartDialogHtml', 'recoveryStartMessagesHtml', 'showStartFromLine', 'recoveryInitStartForm', 'recoveryStartRun',
@@ -63,10 +63,11 @@ const FUNCS = [
   'recoverySpinupLines', 'recoveryHeaderWithoutSpindle', // Pemulihan 2e
   'recoveryFeedSet', 'recoveryFeedStart', 'recoveryFeedOnLine', 'recoveryFeedUserTouched', 'recoveryFeedStop', // Pemulihan 2f
   'recoverySourceText', 'recoveryEditorIsNote', 'recoveryFileModals', // bench Des 2026 (1, 2)
+  'recoveryLineInfoText', 'recoveryKFromLines', 'recoveryKKey', 'recoveryNeedsCopy', 'recoveryNumText', // v2.1.1
   'recoveryFacts', 'recoveryWhen', 'recoveryCauseText', 'recoveryModalsText', 'recoveryKFor', 'recoveryKInfo', // the dialog's facts
 ];
 const VARS = [
-  'var RECOVERY_DEFAULT_REWIND',
+  'var RECOVERY_DEFAULT_REWIND', 'var recoveryKCache', // v2.1.1
   'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys',
   'var RECOVERY_DEFAULT_SAFE_Z', 'var RECOVERY_MAX_SAFE_Z', 'var RECOVERY_COPY_MAX_CHARS', 'var recoveryStartLocked', 'var RECOVERY_NOTICE_HINT', 'var RECOVERY_MODAL_HINT',
   'var RECOVERY_UNSAFE_HEADER_RE', 'var RECOVERY_PREMOVE_RE',

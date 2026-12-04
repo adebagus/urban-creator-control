@@ -26,12 +26,13 @@ function fn(name) {
 const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine', 'recoveryOfferKey', 'recoveryMarkOffered', 'showRecoveryOffer',
   'recoveryNoteUsable', 'recoveryNoteSet', 'recoveryShownBefore', 'recoveryRememberShown', 'recoveryCauseText', 'recoveryWhen',
   'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryLoadStopped', 'recoveryCopyInfo', 'recoveryCopyFallback',
-  'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt',
+  'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText',
   'recoveryHomingOn', 'recoveryHomedNow', 'recoveryZeroHtml',
   'recoveryKFor', 'recoveryKInfo', 'recoveryRewindReason', 'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryCodeOf',
+  'recoveryLineInfoText', 'recoveryKFromLines', 'recoveryKKey', 'recoveryNeedsCopy', 'recoveryNumText', 'recoveryShow3DView', // v2.1.1
   'recoverySourceText', 'recoveryEditorIsNote', 'recoveryFileModals', 'recoveryModalState']; // bench Des 2026 (1, 2)
 const WZ = read('app/js/wcs-zero.js');
-const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM'];
+const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryKCache', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM'];
 
 function tFor(lang) {
   return (key, vars) => {
@@ -57,8 +58,8 @@ function env(opts = {}) {
     laststatus: { machine: { modals: { homedOk: !!opts.homed } }, comms: { connectionStatus: 2 } },
     home: () => e.started.push('home'),
     probePanelOpen: (tab) => e.started.push(['probePanelOpen', tab]),
-    socket: { emit: (ev, a) => { if (ev === 'refreshWcs') { e.refresh = (e.refresh || 0) + 1; return; } e.emitted.push(a && typeof a === 'object' ? [ev, a] : ev); if (typeof a === 'function' && ev === 'openRecoveryFile') a(e.ack); } },
-    setTimeout: (f) => { e.pending.push(f); },
+    socket: { emit: (ev, a) => { if (ev === 'refreshWcs') { e.refresh = (e.refresh || 0) + 1; return; } e.emitted.push(a && typeof a === 'object' ? [ev, a] : ev); if (typeof a === 'function' && ev === 'openRecoveryFile') a(e.ack); if (typeof a === 'function' && ev === 'getRecoveryCopy') a(opts.copy === undefined ? {} : opts.copy); } },
+    setTimeout: (f) => { e.pending.push(f); return e.pending.length; }, clearTimeout: (id) => { if (id) e.pending[id - 1] = () => {}; },
     navigator: { clipboard: { writeText: (s) => { e.clip = s; return { then: (ok) => ok() }; } } },
     document: {},
     showStartFromLine: (line, src) => e.started.push(['showStartFromLine', line, src]),
@@ -69,6 +70,7 @@ function env(opts = {}) {
         toggleClass(c, on) { e.classes[sel] = Object.assign(e.classes[sel] || {}, { [c]: !!on }); return this; },
         text(v) { e.text[sel] = v; return this; },
         on(ev, filter, f) { if (sel && sel.opts) sel.opts.__on = { ev, filter, f }; return this; },
+        is() { return true; }, closest() { return { hasClass: () => true }; }, click() { e.started.push(['click', sel]); return this; },
       };
     },
   };
@@ -167,26 +169,60 @@ test('the app-start notice is the same facts with only "Tutup", once per note (a
   assert.equal(s.dialogs.length, 0);
 });
 
-test('"Muat G-code yang terhenti": the loaded file -> Start from Line (K filled in, nothing runs); otherwise the server loads the note\'s program first (the original if unchanged, else the copy)', () => {
-  const same = env({ loaded: 'tutup-kotak.nc', homing: true, homed: true });
+test('"Muat G-code yang terhenti" (v2.1.1): ONLY loads the program - the server picks the original if unchanged, else the copy; no dialog opens, nothing is filled in, nothing moves', () => {
+  const other = env({ loaded: 'lain.nc', ack: { ok: true, path: 'D:\\cnc\\tutup-kotak.nc' } });
+  other.ctx.showRecoveryPanel(NOTE());
+  const panels = other.dialogs.length;
+  other.last().actions[0].onclick();
+  other.flush();
+  assert.deepEqual(other.emitted, ['openRecoveryFile']);
+  assert.ok(!other.started.some((x) => Array.isArray(x) && x[0] === 'showStartFromLine'), 'no Start from Line dialog');
+  assert.equal(other.dialogs.length, panels, 'no dialog at all');
+  assert.ok(!other.started.includes('sendGcode') && !other.started.includes('runJob') && !other.started.includes('xhr'), 'the machine does not move');
+  // the program is already in the editor: nothing to load, still no dialog
+  const same = env({ loaded: 'tutup-kotak.nc' });
   same.ctx.showRecoveryPanel(NOTE());
   same.last().actions[0].onclick();
-  assert.deepEqual(same.started, [['showStartFromLine', 1502, 'recovery']], 'the same N as the panel: the last line the controller answered (8)');
   assert.deepEqual(same.emitted, []);
-  const other = env({ loaded: 'lain.nc', ack: { ok: true, path: 'D:\\cnc\\tutup-kotak.nc' }, homing: true, homed: true });
-  other.ctx.showRecoveryPanel(NOTE());
-  other.last().actions[0].onclick();
-  assert.deepEqual(other.emitted, ['openRecoveryFile']);
-  other.flush();
-  assert.deepEqual(other.started, [['showStartFromLine', 1502, 'recovery']]);
-  const gone = env({ loaded: '', ack: { ok: false, path: 'D:\\cnc\\tutup-kotak.nc' }, homing: true, homed: true });
+  assert.ok(!same.started.some((x) => Array.isArray(x) && x[0] === 'showStartFromLine'));
+  // gone from the disk and no copy: says so, opens nothing
+  const gone = env({ loaded: '', ack: { ok: false, path: 'D:\\cnc\\tutup-kotak.nc' } });
   gone.ctx.showRecoveryPanel(NOTE());
   gone.last().actions[0].onclick();
   gone.flush();
-  assert.deepEqual(gone.started, []);
-  assert.match(gone.last().content, /File tidak ditemukan lagi di disk[\s\S]*Mulai dari Baris 1492[\s\S]*tutup-kotak\.nc/);
-  // nothing in the panel sends G-code or starts a job by itself
-  for (const n of ['showRecoveryPanel', 'recoveryLoadStopped', 'recoveryCopyInfo', 'recoveryAskDelete']) assert.doesNotMatch(fn(n), /sendGcode|runJob|XMLHttpRequest|runJobFile/, n);
+  assert.match(gone.last().content, /File tidak ditemukan lagi di disk dan salinannya tidak ada\. Buka file-nya lewat Buka G-CODE\.[\s\S]*tutup-kotak\.nc/);
+  for (const n of ['showRecoveryPanel', 'recoveryLoadStopped', 'recoveryCopyInfo', 'recoveryAskDelete']) assert.doesNotMatch(fn(n), /sendGcode|runJob|XMLHttpRequest|runJobFile|showStartFromLine/, n);
+});
+
+test('v2.1.1: K is worked out from the job\'s G-code copy (20 mm of path back) before the panel shows - read once per note; the estimate only without a copy, said plainly', () => {
+  const nl = String.fromCharCode(10);
+  const prog = ['G21 G90', 'G0 X0 Y0 Z0', 'G1 Z-1 F100'];
+  for (let i = 1; i <= 45; i++) prog.push('G1 X' + (i * 2)); // 2 mm a line
+  const note = NOTE({ resumeLine: 41, ackedLine: 40, totalLines: 48, copy: 'saved', copyHash: 'a'.repeat(40) });
+  const e = env({ loaded: '', program: '', copy: { text: prog.join(nl) } });
+  e.ctx.showRecoveryPanel(note);
+  assert.ok(e.last().content.includes('<td class="recovery-k">31</td>'), 'from the copy, not the editor (empty)');
+  assert.ok(e.last().content.includes('<th>Alasan</th><td>Mundur ±20 mm jalur dari baris 40 → mulai dari awal baris 31.</td>'));
+  // read once: the second time from the cache
+  vm.runInContext('recoveryPanelOpen = false', e.ctx);
+  let asked = 0;
+  const em = e.ctx.socket.emit;
+  e.ctx.socket.emit = (ev, f) => { if (ev === 'getRecoveryCopy') asked++; return em(ev, f); };
+  e.ctx.showRecoveryPanel(note);
+  assert.equal(asked, 0);
+  // no copy (a job over 50 MB): the estimate, and it says why
+  const big = env({ loaded: '' });
+  big.ctx.showRecoveryPanel(NOTE({ copy: 'too-big' }));
+  assert.ok(big.last().content.includes('<td class="recovery-k">1492</td>'));
+  assert.ok(big.last().content.includes('Perkiraan 10 baris sebelum baris 1502 - salinan G-code tidak disimpan (job lebih dari 50 MB), jadi panjang jalur tidak bisa dihitung.'));
+  // a silent server: after 3 s the estimate, said as such
+  const silent = env({ loaded: '' });
+  silent.ctx.socket.emit = (ev, f) => {};
+  silent.ctx.showRecoveryPanel(note);
+  assert.equal(silent.dialogs.length, 0, 'waits for the copy');
+  silent.flush();
+  assert.ok(silent.last().content.includes('salinan G-code tidak terbaca'));
+  assert.match(read('index.js'), /socket\.on\("getRecoveryCopy", function\(ack\) \{[\s\S]*?var copy = jobRecovery\.noteCopy\(\);[\s\S]*?fs\.readFile\(copy\.path, 'utf8'/);
 });
 
 test('"Salin info": the facts as text on the clipboard; the panel stays open', () => {
@@ -194,7 +230,7 @@ test('"Salin info": the facts as text on the clipboard; the panel stays open', (
   e.ctx.showRecoveryPanel(NOTE());
   assert.equal(e.last().actions[1].cls, '', 'not js-dialog-close');
   e.last().actions[1].onclick();
-  assert.match(e.clip, /^Pemulihan job terputus\nSumber: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1492\nAlasan: Perkiraan 10 baris sebelum baris 1502 - buka file-nya untuk menghitung dari panjang jalur\.\nSistem koordinat: G54\nModal di baris 1502: G21 G90 G17 F800 S12000 M3 M8 T1\nD:\\cnc\\tutup-kotak\.nc\nSebelum melanjutkan: homing atau set nol ulang bila posisi berubah\./);
+  assert.match(e.clip, /^Pemulihan job terputus\nSumber: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1492\nAlasan: Perkiraan 10 baris sebelum baris 1502 - salinan G-code tidak terbaca, jadi panjang jalur tidak bisa dihitung\.\nSistem koordinat: G54\nModal di baris 1502: G21 G90 G17 F800 S12000 M3 M8 T1\nD:\\cnc\\tutup-kotak\.nc\nSebelum melanjutkan: homing atau set nol ulang bila posisi berubah\./);
   assert.equal(e.text['#recoveryCopied'], 'Info tersalin.');
 });
 
@@ -357,7 +393,7 @@ test('2d: the panel K follows the path length when the file of the note is in th
 });
 
 // bench Des 2026 (8): "Disarankan mulai baris" was the same as "Terhenti di baris" (29 = 29)
-test('8: short lines -> K goes back several lines, with the reason; a long stopped line -> K = that line, "panjang ... mm"', () => {
+test('8: short lines -> K goes back several lines, with the reason; a line longer than the distance -> K = that line, "Baris K panjang ... mm (≥ 20 mm)"', () => {
   const nl = String.fromCharCode(10);
   // 2 mm a line: N = 40 (the last ACKed); 20 mm = lines 40..31 -> K = 31
   const short = ['G21 G90', 'G0 X0 Y0 Z0', 'G1 Z-1 F100'];
@@ -372,7 +408,15 @@ test('8: short lines -> K goes back several lines, with the reason; a long stopp
   const b = env({ loaded: 'tutup-kotak.nc', program: long.join(nl) });
   b.ctx.showRecoveryPanel(NOTE({ resumeLine: 6, ackedLine: 5, totalLines: 5 }));
   assert.ok(b.last().content.includes('<td class="recovery-k">5</td>'));
-  assert.ok(b.last().content.includes('<th>Alasan</th><td>Baris 5 panjang 85 mm → mulai dari awal baris 5.</td>'));
+  assert.ok(b.last().content.includes('<th>Alasan</th><td>Baris 5 panjang 85 mm (≥ 20 mm) → mulai dari awal baris 5.</td>'));
+  // the bench case: line 40 is 2.5 mm, line 39 is 60 mm -> K = 39, and the reason names line 39's own length
+  const bench = ['G21 G90', 'G0 X10 Y45 Z0', 'G1 Z-1 F100'];
+  for (let i = 4; i <= 38; i++) bench.push('G1 Y45');
+  bench.push('G1 X70 Y45', 'G1 Y47.5');
+  const c = env({ loaded: 'tutup-kotak.nc', program: bench.join(nl) });
+  c.ctx.showRecoveryPanel(NOTE({ resumeLine: 41, ackedLine: 40, totalLines: 40 }));
+  assert.ok(c.last().content.includes('<td class="recovery-k">39</td>'));
+  assert.ok(c.last().content.includes('<th>Alasan</th><td>Baris 39 panjang 60 mm (≥ 20 mm) → mulai dari awal baris 39.</td>'), c.last().content);
   for (const l of ['id', 'en']) for (const k of ['startWhy', 'rewindWhy', 'rewindLong', 'rewindEstimate']) assert.ok(UI[l].recovery[k], l + ' ' + k);
 });
 

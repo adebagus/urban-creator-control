@@ -22,7 +22,8 @@ const CSS = read('app/css/main.css');
 const INDEX_JS = read('index.js');
 
 const lines = (text) => text.split('\n');
-const open = (x = 120, over) => { const env = makeEnv(over); env.ctx.showStartFromLine(x, 'recovery'); return env; };
+// v2.1.1: the dialog is general - it opens at the given line (the right-click line), as it is
+const open = (x = 112, over) => { const env = makeEnv(over); env.ctx.showStartFromLine(x); return env; };
 
 // ============================================================ the suggested start line (X - 10)
 
@@ -47,29 +48,17 @@ test('suggested line = stopped line - 10, never below 1', () => {
   assert.equal(sug(200), 190);
 });
 
-test('the line-count rewind (configurable) is the fallback when no path length can be worked out', () => {
-  // Pemulihan 2d: a program with cutting moves -> the distance rule; nothing to measure -> lines
-  const env = makeEnv({ storage: { recoveryRewindLines: '25' }, text: Array.from({ length: 200 }, (_, i) => 'M8 (' + i + ')').join('\n') });
-  assert.equal(env.ctx.recoverySuggestedLine(120), 95);
-  env.ctx.showStartFromLine(120, 'recovery');
-  assert.equal(env.prefill().start, 95);
-  assert.match(env.dlg().content, /Disarankan mulai sekitar baris <b id="recoverySuggested">95<\/b>/);
-});
 
 // ============================================================ the dialog
 
-test('dialog: title, description, job info, suggestion and note - the requested texts', () => {
-  const env = open(120);
+test('dialog: title, description and note - GENERAL: no reference line, no suggestion, no path rewind (v2.1.1)', () => {
+  const env = open(112);
   const d = env.dlg();
-  // v2.1.1: one general dialog - no "job pemulihan" wording; the line it opened with is a reference
   assert.match(d.title, /Mulai dari Baris/);
   assert.match(d.title, /class='recovery-title-en'>Start from Line</);
   assert.ok(d.content.includes('Menjalankan program yang dimuat mulai dari baris yang dipilih.'));
-  assert.ok(d.content.includes('Baris acuan <b>120</b> (total <b>200</b> baris).'));
-  assert.doesNotMatch(d.title + d.content, /Lanjutkan dari Baris|Pekerjaan Anda|listrik mati|terhenti/);
-  // Pemulihan 2d: 20 mm of cutting path back from line 120 - lines 119 (6.08 mm), 118..113 (6 x 1.41) and 112 (6.08) = 20.65 mm
-  assert.ok(d.content.includes('Disarankan mulai sekitar baris <b id="recoverySuggested">112</b> untuk hasil lebih aman.'));
-  assert.ok(d.content.includes('Mundur ±22,1 mm jalur dari baris 120 → mulai dari awal baris 112.'));
+  assert.ok(d.content.includes('File ini punya <b>200</b> baris. Anda bebas mulai dari baris mana pun.'));
+  assert.doesNotMatch(d.title + d.content, /Baris acuan|Disarankan|Mundur sepanjang jalur|recovery-rewind|Lanjutkan dari Baris|Pekerjaan Anda|listrik mati|terhenti/);
   assert.ok(d.content.includes('Sebelum mulai: homing atau set nol ulang bila posisi berubah.'));
 });
 
@@ -80,18 +69,31 @@ test('dialog: the button is "Mulai dari Baris Ini / Start from Line", the only a
   assert.equal(d.closeButton, true);
 });
 
-test('dialog: "Mulai dari baris" is PRE-FILLED with the recommendation (20 mm of path back, Pemulihan 2d) - not X, not empty, not 0 - and stays editable', () => {
+test('dialog: "Mulai dari baris" is the line it was opened with, as it is (no step back) - and stays editable', () => {
   const env = open(120);
   const html = env.dlg().content;
   assert.match(html, /id="recoveryStartLine"[^]*?data-prepend="Mulai dari baris:"/);
-  assert.equal(env.prefill().start, 112);
-  assert.notEqual(env.prefill().start, 120, 'not the raw stopped line');
-  assert.ok(env.prefill().start > 0, 'not empty / 0');
+  assert.equal(env.prefill().start, 120);
   const input = html.match(/<input id="recoveryStartLine"[^>]*>/)[0];
   assert.match(input, /type="number"/);
   assert.match(input, /data-editable="true"/);
   assert.ok(!/readonly|disabled/i.test(input), 'editable');
   assert.match(input, /min="1" max="200"/);
+});
+
+test('dialog: a small line under the start line shows that line and the length of its segment; it follows what the user types', () => {
+  const env = open(120);
+  // line 120: G1 X120 Y1 F800, from X119 Y0: sqrt(1 + 1) = 1.4 mm
+  assert.equal(env.htmlOf['#recoveryLineInfo'], 'Baris 120: <code>G1 X120 Y1 F800</code> · segmen 1,4 mm');
+  env.type(119); // from X118 Y6 to X119 Y0: sqrt(1 + 36) = 6.1 mm
+  assert.equal(env.htmlOf['#recoveryLineInfo'], 'Baris 119: <code>G1 X119 Y0 F800</code> · segmen 6,1 mm');
+  env.type(4); // a rapid
+  assert.equal(env.htmlOf['#recoveryLineInfo'], 'Baris 4: <code>G0 X0 Y0</code> · gerak cepat (G0)');
+  env.type(999);
+  assert.equal(env.htmlOf['#recoveryLineInfo'], '', 'nothing for a line outside the file');
+  const x = makeEnv({ text: 'G21\nG1 X1 F100 (<b>x</b>)' });
+  x.ctx.showStartFromLine(2);
+  assert.ok(!/<b>x/.test(x.htmlOf['#recoveryLineInfo']), 'the line text is escaped');
 });
 
 test('dialog: "Safe Height (Z)" is a number input in mm with a sensible default of 10', () => {
@@ -104,47 +106,44 @@ test('dialog: "Safe Height (Z)" is a number input in mm with a sensible default 
   assert.ok(env.dlg().content.includes('tinggi (mm) di atas titik tertinggi file (Z5)'));
 });
 
-test('dialog: the editor is scrolled to the suggested line for context', () => {
-  assert.equal(open(120).cursor, 112);
+test('dialog: the editor is scrolled to the start line for context', () => {
+  assert.equal(open(120).cursor, 120);
 });
 
-test('dialog: start line clamps into the file, and a stopped line beyond the file warns (wrong file?)', () => {
+test('dialog: a start line beyond the file is clamped to the last line', () => {
   const env = open(900); // 900 > 200 lines
-  assert.equal(env.prefill().start, 200, 'X - 10 = 890, clamped to the last line');
-  assert.match(env.dlg().content, /recovery-start-error">Baris 900 melebihi panjang file yang dimuat \(200 baris\)/);
-  assert.ok(!/melebihi/.test(open(120).dlg().content), 'no warning for a normal line');
+  assert.equal(env.prefill().start, 200);
+  assert.ok(!/melebihi/.test(env.dlg().content), 'no "wrong file" talk - there is no note in this dialog');
 });
 
-test('dialog: line 1 (and small numbers) pre-fill 1 - never 0 or negative', () => {
-  for (const [x, k] of [[1, 1], [5, 1], [10, 5], [11, 6]]) { // 2d (8): N itself first - 10: 10..6 + the 6 mm plunge on 5; 11: 11..6 = 20.2 mm
-    const env = open(x);
-    assert.equal(env.prefill().start, k, 'X=' + x);
-  }
-  assert.equal(open(12).prefill().start, 6); // 11..8 (4 x 1.41) + 7 (6.08) + 6 (8.49) = 20.2 mm
+test('dialog: small lines pre-fill as they are - never 0 or negative', () => {
+  for (const x of [1, 5, 10, 11]) assert.equal(open(x).prefill().start, x, 'X=' + x);
 });
 
-test('dialog: an unusable stopped line is treated as line 1', () => {
+test('dialog: without a usable line it opens at the editor line, else 1', () => {
   for (const bad of [0, -5, NaN, undefined, 'abc']) {
     const env = makeEnv();
-    env.ctx.showStartFromLine(bad, 'recovery');
+    env.ctx.showStartFromLine(bad);
     assert.equal(env.prefill().start, 1, String(bad));
   }
+  const env = makeEnv();
+  env.selRow = 40;
+  env.ctx.showStartFromLine();
+  assert.equal(env.prefill().start, 41);
 });
 
-test('dialog: from the GCODE Editor right-click it is pre-filled from the chosen line, also 20 mm of path back', () => {
+test('dialog: from the GCODE Editor right-click it opens at the chosen line, as it is', () => {
   const env = makeEnv();
   env.ctx.startFromHere(50);
-  assert.equal(env.prefill().start, 42); // 49 (6.08) + 48..43 (6 x 1.41) + 42 (6.08)
-  assert.ok(env.dlg().content.includes('Baris acuan <b>50</b> (total <b>200</b> baris).'));
-  assert.ok(!/terhenti/.test(env.dlg().content), 'a chosen line is not a "stopped" line');
-  assert.ok(env.dlg().content.includes('Disarankan mulai sekitar baris <b id="recoverySuggested">42</b>'));
+  assert.equal(env.prefill().start, 50);
+  assert.doesNotMatch(env.dlg().content, /Disarankan|acuan|Mundur/);
   assert.equal(env.dlg().actions[0].caption, 'Mulai dari Baris Ini / Start from Line', 'the same dialog');
-  makeEnv().ctx.startFromHere('75'); // the menu passes a number, an input would pass a string
+  assert.equal(makeEnv().ctx.startFromHere('75'), undefined); // the menu passes a number, an input would pass a string
 });
 
 test('dialog: only numbers are interpolated into the HTML', () => {
   const env = makeEnv();
-  env.ctx.showStartFromLine('120<script>alert(1)</script>', 'recovery');
+  env.ctx.showStartFromLine('120<script>alert(1)</script>');
   assert.ok(!/<script>/.test(env.dlg().content));
 });
 
@@ -173,7 +172,7 @@ test('validation: an invalid start line disables the button and says why; fixing
 });
 
 test('validation: the start line is editable to ANY valid number, not just the recommendation', () => {
-  const env = open(120);
+  const env = open(112);
   env.type(37);
   assert.ok(enabled(env));
   assert.match(env.htmlOf['#recoveryStartMessages'], /&rarr; baris <b>37<\/b>/);
@@ -195,15 +194,15 @@ test('validation: Safe Height must be 0-500 mm', () => {
 
 test('validation: the machine must be connected and idle (status 1 or 2); it follows the live status', () => {
   for (const [status, ok] of [[0, false], [1, true], [2, true], [3, false], [4, false], [5, false], [6, false]]) {
-    const env = open(120, { status });
+    const env = open(112, { status });
     assert.equal(enabled(env), ok, 'status ' + status);
     if (!ok) assert.match(env.htmlOf['#recoveryStartMessages'], /Mesin belum terhubung atau belum siap/);
   }
-  const nostatus = open(120);
+  const nostatus = open(112);
   nostatus.ctx.laststatus = {}; // no status received yet
   nostatus.tick();
   assert.ok(!enabled(nostatus), 'unknown status is not treated as ready');
-  const env = open(120, { status: 0 });
+  const env = open(112, { status: 0 });
   assert.ok(!enabled(env));
   env.setStatus(1);
   env.tick(); // the 500 ms refresh
@@ -224,13 +223,13 @@ test('validation: the refresh timer stops when the dialog is gone', () => {
 
 test('validation: an incremental (G91) file cannot be resumed mid-way - the button stays disabled', () => {
   const text = ['G21 G91', 'G0 Z5', ...PROGRAM.slice(3)].join('\n');
-  const env = open(120, { text });
+  const env = open(112, { text });
   assert.ok(!enabled(env));
   assert.match(env.htmlOf['#recoveryStartMessages'], /mode inkremental \(G91\)/);
 });
 
 test('validation: the start button cannot do anything while disabled', () => {
-  const env = open(120, { status: 0 });
+  const env = open(112, { status: 0 });
   assert.equal(env.clickStart(), false);
   assert.deepEqual(env.gcodeSent, []);
   env.ctx.recoveryStartRun({ facts: { maxZ: 5, inch: false, relative: false }, total: 200, lines: PROGRAM, text: PROGRAM.join('\n'), fileName: 'part.nc' }); // even if called directly
@@ -503,7 +502,7 @@ test('entry: the motion mode is found in words written without spaces too ("G1X1
 test('entry: the unresumable-start-line check also applies for machine status 2 (connected, idle) - not only status 1', () => {
   const text = ['G21', 'G1 X1', 'G1 X2', 'G1 X3', 'G1 X4'].join('\n');
   const env = makeEnv({ text, status: 2 });
-  env.ctx.showStartFromLine(1, 'manual');
+  env.ctx.showStartFromLine();
   env.type(3);
   assert.equal(env.disabled['.recovery-start-button'], true);
   assert.match(env.htmlOf['#recoveryStartMessages'], /Tidak ada kata F/);
@@ -535,7 +534,7 @@ test('entry: a plunge Z needs a feed too - without any F the entry refuses', () 
 test('entry: the dialog blocks a start line that cannot be resumed, with the reason', () => {
   const text = ['G21', 'G1 X1', 'G1 X2', 'G1 X3', 'G1 X4'].join('\n');
   const env = makeEnv({ text });
-  env.ctx.showStartFromLine(1, 'manual');
+  env.ctx.showStartFromLine();
   env.type(3);
   assert.equal(env.disabled['.recovery-start-button'], true);
   assert.match(env.htmlOf['#recoveryStartMessages'], /Tidak ada kata F \(feed rate\)/);
@@ -543,7 +542,7 @@ test('entry: the dialog blocks a start line that cannot be resumed, with the rea
 
 test('entry: the dialog shows what will be sent before the start line - so nothing is a surprise', () => {
   const env = makeEnv({ text: arcs().join('\n') });
-  env.ctx.showStartFromLine(1, 'manual');
+  env.ctx.showStartFromLine();
   env.type(22);
   const m = env.htmlOf['#recoveryStartMessages'];
   assert.match(m, /Urutan \(mm\):.*&rarr; baris <b>22<\/b>/);
@@ -586,7 +585,7 @@ test('header: words without spaces stop it too ("G0Z20.000", "G1F100", "G21G90" 
 
 // ============================================================ started by the user, with no saved job ("manual")
 
-const openManual = (over) => { const env = makeEnv(over); env.ctx.showStartFromLine(1, 'manual'); return env; };
+const openManual = (over) => { const env = makeEnv(over); env.ctx.showStartFromLine(); return env; };
 
 test('manual: the same dialog, but no crash wording and no crash recommendation', () => {
   const html = openManual().dlg().content;
@@ -600,26 +599,20 @@ test('manual: the same dialog, but no crash wording and no crash recommendation'
 
 test('manual: the start line is where the user is in the editor - the cursor line, else the top visible line, else 1 (no step back)', () => {
   assert.equal(openManual().prefill().start, 1);
-  const cursor = makeEnv(); cursor.selRow = 59; cursor.ctx.showStartFromLine(1, 'manual');
+  const cursor = makeEnv(); cursor.selRow = 59; cursor.ctx.showStartFromLine();
   assert.equal(cursor.prefill().start, 60);
-  const top = makeEnv(); top.topRow = 119; top.ctx.showStartFromLine(1, 'manual');
+  const top = makeEnv(); top.topRow = 119; top.ctx.showStartFromLine();
   assert.equal(top.prefill().start, 120);
-  const both = makeEnv(); both.selRow = 9; both.topRow = 99; both.ctx.showStartFromLine(1, 'manual');
+  const both = makeEnv(); both.selRow = 9; both.topRow = 99; both.ctx.showStartFromLine();
   assert.equal(both.prefill().start, 10, 'the cursor wins once the user clicked into the text');
-  const past = makeEnv(); past.selRow = 5000; past.ctx.showStartFromLine(1, 'manual');
+  const past = makeEnv(); past.selRow = 5000; past.ctx.showStartFromLine();
   assert.equal(past.prefill().start, 200, 'clamped into the file');
 });
 
-test('manual: the "stopped line" argument plays no role, and the recovery -10 is NOT applied', () => {
-  const env = makeEnv(); env.selRow = 49;
-  env.ctx.showStartFromLine(999, 'manual');
-  assert.equal(env.prefill().start, 50, 'not 999, not 40');
-  assert.ok(!/melebihi/.test(env.dlg().content));
-});
 
 test('manual: the editor is scrolled to the pre-filled line, and the rewind setting is ignored', () => {
   const env = makeEnv({ storage: { recoveryRewindLines: '25' } }); env.selRow = 59;
-  env.ctx.showStartFromLine(1, 'manual');
+  env.ctx.showStartFromLine();
   assert.equal(env.cursor, 60);
   assert.equal(env.prefill().start, 60);
 });
@@ -627,7 +620,7 @@ test('manual: the editor is scrolled to the pre-filled line, and the rewind sett
 test('manual: an unreadable editor position falls back to line 1 (no crash)', () => {
   const env = makeEnv();
   env.ctx.editor.getSelectionRange = () => { throw new Error('no editor'); };
-  env.ctx.showStartFromLine(1, 'manual');
+  env.ctx.showStartFromLine();
   assert.equal(env.prefill().start, 1);
   assert.equal(makeEnv().ctx.recoveryEditorLine(), 1);
 });
@@ -716,7 +709,7 @@ const go = (x = 120, over) => { const env = open(x, over); assert.ok(env.clickSt
 const PRE15 = 'G21 G90 G0 Z15'; // the raise: mm, absolute - the first line of the job
 
 test('button: ONE click sends ONE job - the raise, the opening lines, the entry (modal, Z safe, XY, spindle, spin-up, plunge, feed), then line K - no pause, no prep job (v2.1.1)', () => {
-  const env = open(120);
+  const env = open(112);
   assert.ok(env.clickStart());
   assert.deepEqual(env.gcodeSent, [], 'no separate runCommand');
   assert.equal(env.prepJobs.length, 0, 'no prep job');
@@ -737,7 +730,7 @@ test('button: ONE click sends ONE job - the raise, the opening lines, the entry 
 });
 
 test('button: after a Start from Line an ordinary Run is an ordinary job (the whole file, no offset)', () => {
-  const env = open(120);
+  const env = open(112);
   assert.ok(env.clickStart());
   const later = env.run();
   assert.equal(later.body, PROGRAM.join('\n'), 'the ordinary Run still sends the whole file from line 1');
@@ -745,7 +738,7 @@ test('button: after a Start from Line an ordinary Run is an ordinary job (the wh
 });
 
 test('button: uses what the user typed - another start line and another Safe Height', () => {
-  const env = open(120);
+  const env = open(112);
   env.type(60, 20);
   assert.ok(env.startAll());
   const out = lines(env.job().body);
@@ -758,14 +751,14 @@ test('button: uses what the user typed - another start line and another Safe Hei
 
 test('button: the editor is scrolled to the start line, but NO tab is switched (not GCODE Editor, not Log) and the editor takes no focus', () => {
   const env = go(120);
-  assert.equal(env.cursor, 112);
+  assert.equal(env.cursor, 120);
   assert.deepEqual(env.tabs, [], 'no tab was clicked at all - the 3D View was already showing');
   assert.ok(!env.tabs.includes('#gcodeeditortab') && !env.tabs.includes('#consoletab'));
   assert.equal(env.focused, 0, 'no keyboard focus is taken from the 3D View');
 });
 
 test('button: opening the dialog does not switch tabs either', () => {
-  const env = open(120);
+  const env = open(112);
   assert.deepEqual(env.tabs, []);
   assert.equal(env.focused, 0);
   assert.equal(env.cursor, 112, 'it only scrolls the editor');
@@ -779,7 +772,7 @@ test('3D View: already showing -> nothing is clicked', () => {
 });
 
 test('3D View: the user is on another tab (e.g. the right-click started from the GCODE Editor) -> the view goes TO the 3D View', () => {
-  const env = open(120);
+  const env = open(112);
   env.viewerActive = false; // the GCODE Editor tab is showing, the sub-tabs are visible
   assert.ok(env.clickStart());
   assert.deepEqual(env.tabs, ['#gcodeviewertab']);
@@ -787,7 +780,7 @@ test('3D View: the user is on another tab (e.g. the right-click started from the
 });
 
 test('3D View: Machine Control itself is not showing -> it is brought up first, then the 3D View', () => {
-  const env = open(120);
+  const env = open(112);
   env.viewerVisible = false;
   env.viewerActive = false;
   assert.ok(env.clickStart());
@@ -795,7 +788,7 @@ test('3D View: Machine Control itself is not showing -> it is brought up first, 
 });
 
 test('3D View: no WebGL (no 3D View on this computer) -> the tab is left alone, never sent to the console', () => {
-  const env = open(120, { webgl: false });
+  const env = open(112, { webgl: false });
   env.viewerVisible = false; env.viewerActive = false;
   assert.ok(env.clickStart());
   assert.deepEqual(env.tabs, []);
@@ -803,7 +796,7 @@ test('3D View: no WebGL (no 3D View on this computer) -> the tab is left alone, 
 });
 
 test('3D View: it is shown AFTER the job was sent, and never before the checks pass (a refused start switches nothing)', () => {
-  const env = open(120, { status: 0 });
+  const env = open(112, { status: 0 });
   env.viewerActive = false;
   env.startButton().onclick(); // called directly: the machine is not connected
   assert.deepEqual(env.tabs, []);
@@ -813,7 +806,7 @@ test('3D View: it is shown AFTER the job was sent, and never before the checks p
 // --- everything is checked again at the click, before anything is sent
 
 test('button: the machine state is re-checked AT THE CLICK - it changed to "running" after the dialog was opened', () => {
-  const env = open(120);
+  const env = open(112);
   env.setStatus(3); // no refresh tick in between: only the click's own check can catch this
   env.startButton().onclick();
   assert.equal(env.posted.length, 0, 'nothing sent');
@@ -821,7 +814,7 @@ test('button: the machine state is re-checked AT THE CLICK - it changed to "runn
 });
 
 test('button: the start line is re-validated at the click too', () => {
-  const env = open(120);
+  const env = open(112);
   env.vals['#recoveryStartLine'] = '0';
   env.startButton().onclick();
   assert.equal(env.posted.length, 0);
@@ -838,7 +831,7 @@ test('button: an unresumable start line (no feed rate anywhere before it) sends 
   const l = ['G21', 'G1 X1', 'G1 X2', 'G1 X3', 'G1 X4'];
   const text = l.join('\n');
   const env = makeEnv({ text });
-  env.ctx.showStartFromLine(1, 'manual');
+  env.ctx.showStartFromLine();
   env.type(3);
   env.ctx.recoveryStartRun({ facts: env.ctx.recoveryFileFacts(l), total: 5, lines: l, text, fileName: 'part.nc' });
   assert.equal(env.posted.length, 0, 'nothing sent');
@@ -846,7 +839,7 @@ test('button: an unresumable start line (no feed rate anywhere before it) sends 
 });
 
 test('button: the program changed while the dialog was open -> nothing is sent', () => {
-  const env = open(120);
+  const env = open(112);
   env.text = PROGRAM.join('\n') + '\nG0 X0';
   env.startButton().onclick();
   assert.equal(env.posted.length, 0);
@@ -854,7 +847,7 @@ test('button: the program changed while the dialog was open -> nothing is sent',
 });
 
 test('button: another file was loaded while the dialog was open (even with the same text) -> nothing is sent', () => {
-  const env = open(120);
+  const env = open(112);
   env.loadedName = 'other.nc';
   env.startButton().onclick();
   assert.equal(env.posted.length, 0);
@@ -862,7 +855,7 @@ test('button: another file was loaded while the dialog was open (even with the s
 });
 
 test('button: a double click sends the job ONCE; a genuine second start (after 3 s) is possible', () => {
-  const env = open(120);
+  const env = open(112);
   env.startButton().onclick();
   env.startButton().onclick();
   assert.equal(env.posted.length, 1, 'the second click of a double click is ignored');
@@ -873,7 +866,7 @@ test('button: a double click sends the job ONCE; a genuine second start (after 3
 });
 
 test('button: a refused start does not take the double-click lock', () => {
-  const env = open(120);
+  const env = open(112);
   env.setStatus(3);
   env.startButton().onclick();
   env.setStatus(1);
@@ -894,8 +887,8 @@ test('button: the start-inside-the-opening-lines case still gets the raise first
 test('button: very large files (the global gcode holds the text) work the same way', () => {
   const big = PROGRAM.join('\n');
   const env = makeEnv({ text: 'File part.nc is too large to load into the editor', gcode: big });
-  env.ctx.showStartFromLine(120, 'recovery');
-  assert.match(env.dlg().content, /total <b>200<\/b> baris/);
+  env.ctx.showStartFromLine(112);
+  assert.match(env.dlg().content, /punya <b>200<\/b> baris/);
   assert.ok(env.startAll());
   const out = lines(env.job().body);
   assert.equal(out[0], PRE15);
@@ -907,7 +900,7 @@ test('button: very large files (the global gcode holds the text) work the same w
 test('button: on the real-job shape (arcs, no spaces, spindle after the first moves) the cut never starts with a bare arc', () => {
   const text = arcs().join('\n');
   const env = makeEnv({ text });
-  env.ctx.showStartFromLine(1, 'manual');
+  env.ctx.showStartFromLine();
   env.type(22, 10);
   assert.ok(env.startAll());
   const out = lines(env.job().body);
@@ -917,7 +910,7 @@ test('button: on the real-job shape (arcs, no spaces, spindle after the first mo
 // --- what the dialog says before the final click
 
 test('dialog: a red-orange warning says the machine moves IMMEDIATELY - down and cutting without stopping (v2.1.1) - above the button, with the safety note', () => {
-  const html = open(120).dlg().content;
+  const html = open(112).dlg().content;
   assert.match(html, /<div class="recovery-start-warn" role="alert"><b>Mesin akan LANGSUNG bergerak begitu tombol di bawah diklik:<\/b> Z naik, gerak cepat ke atas titik awal, spindle \/ laser menyala dan menunggu putaran, lalu turun dengan feed plunge dan memotong dari baris yang dipilih - tanpa berhenti\. Pantau di 3D View dan siap menekan Stop\.<\/div>/);
   assert.doesNotMatch(html, /BERHENTI dan bertanya/);
   assert.ok(html.indexOf('recovery-start-warn') > html.indexOf('id="recoveryStartMessages"'), 'after the preview of what will run');
@@ -926,7 +919,7 @@ test('dialog: a red-orange warning says the machine moves IMMEDIATELY - down and
 });
 
 test('dialog: the preview of what will run is still shown (it must be reviewed BEFORE the final click)', () => {
-  const env = open(120);
+  const env = open(112);
   const m = env.htmlOf['#recoveryStartMessages'];
   assert.match(m, /Urutan \(mm\): <b>G21 G90 G54<\/b> &rarr; <b>Z15<\/b> &rarr; <b>X111 Y6<\/b> &rarr; <b>M3 S12000<\/b> &rarr; <b>G4 P2<\/b> &rarr; <b>Z-1 \(F300\)<\/b> &rarr; <b>F800<\/b> &rarr; baris <b>112<\/b>/);
 });
@@ -1054,7 +1047,7 @@ test('kept: the right-click item still calls startFromHere, the ribbon still cal
 // ============================================================ compact dialog (the action button must stay on screen)
 
 test('compact: the entry sequence is ONE dense line, always visible (no collapsed/hidden part), and the old wordy text is gone', () => {
-  const env = open(120);
+  const env = open(112);
   const m = env.htmlOf['#recoveryStartMessages'];
   assert.equal((m.match(/Urutan \(mm\):/g) || []).length, 1);
   assert.ok(!/Urutan sebelum baris|Z akan naik ke/.test(m), 'no second sentence repeating where Z goes');
@@ -1066,7 +1059,7 @@ test('compact: the entry sequence is ONE dense line, always visible (no collapse
 });
 
 test('compact: the dialog body scrolls on a short screen so the action button stays visible', () => {
-  const env = open(120);
+  const env = open(112);
   assert.equal(env.dlg().clsContent, 'recovery-start-content');
   const css = read('app/css/main.css');
   assert.match(css, /\.recovery-start-content \{\s*max-height: calc\(100vh - \d+px\);\s*overflow-y: auto;/);
@@ -1097,22 +1090,26 @@ test('2d: K always at the start of a line; 0 / 10 / 20 / 50 mm; a short file -> 
   const r = (n, mm) => JSON.parse(JSON.stringify(ctx.recoveryRewindByDistance(prog, n, mm)));
   assert.deepEqual(r(20, 0), { line: 20, mm: 0, short: false, long: false });
   assert.equal(r(20, 10).line, 17, 'lines 20,19,18 = 9 mm, +17 = 12 mm >= 10 -> the beginning of line 17 (N itself counts, 8)');
-  assert.deepEqual(r(3, 50), { line: 1, mm: 1, short: true, long: false }, 'nothing cut before: line 1, said as short');
+  assert.deepEqual(r(3, 50), { line: 1, mm: 1, short: true, long: false, target: 50 }, 'nothing cut before: line 1, said as short');
+  // v2.1.1: "long" = the line K alone is at least the distance
+  const longProg = ['G21 G90', 'G0 X0 Y0 Z0', 'G1 Z-1 F100', 'G1 X60', 'G1 X62.5'];
+  const lr = JSON.parse(JSON.stringify(ctx.recoveryRewindByDistance(longProg, 5, 20)));
+  assert.deepEqual(lr, { line: 4, mm: 62.5, short: false, long: true, lineMm: 60, target: 20 });
+  assert.equal(ctx.recoveryRewindReason(lr, 5), 'Baris 4 panjang 60 mm (≥ 20 mm) → mulai dari awal baris 4.');
 });
 
-test('2d: laser files start at the raster line itself (0 mm); a router file 20 mm; the dialog offers 0/10/20/50 and explains K', () => {
+test('2d: laser files start at the raster line itself (0 mm); a router file 20 mm (the Pemulihan tab); the dialog has no rewind choice (v2.1.1)', () => {
   const env = makeEnv();
-  env.ctx.showStartFromLine(120, 'recovery');
-  const c = env.dlg().content;
-  for (const mm of [0, 10, 20, 50]) assert.ok(c.includes('data-mm="' + mm + '">' + mm + ' mm</button>'), mm);
-  assert.match(c, /recovery-rewind-mm active" data-mm="20"/);
+  assert.equal(env.ctx.recoveryDefaultRewindMm(), 20);
+  env.ctx.showStartFromLine(120);
+  assert.doesNotMatch(env.dlg().content, /recovery-rewind|data-mm=/);
   const laser = makeEnv();
   laser.ctx.grblParams = { $32: '1' };
-  laser.ctx.showStartFromLine(120, 'recovery');
-  assert.equal(laser.prefill().start, 120, 'laser: 0 mm back');
-  assert.match(laser.dlg().content, /recovery-rewind-mm active" data-mm="0"/);
-  assert.ok(laser.dlg().content.includes('Mulai tepat di baris 120 (mundur 0 mm).'));
-  for (const l of ['id', 'en']) for (const k of ['rewindLabel', 'rewindWhy', 'rewindZero', 'rewindShort']) assert.ok(JSON.parse(read('app/i18n/ui.' + l + '.json')).recovery[k], l + ' ' + k);
+  assert.equal(laser.ctx.recoveryDefaultRewindMm(), 0);
+  const k = laser.ctx.recoveryKFromLines(PROGRAM, 120);
+  assert.equal(k.k, 120, 'laser: 0 mm back');
+  assert.equal(k.why, 'Mulai tepat di baris 120 (mundur 0 mm).');
+  for (const l of ['id', 'en']) for (const key of ['rewindWhy', 'rewindZero', 'rewindShort', 'rewindLong', 'rewindEstimate', 'rewindEstimateNoCopy']) assert.ok(JSON.parse(read('app/i18n/ui.' + l + '.json')).recovery[key], l + ' ' + key);
 });
 
 test('2e: the opening lines are replayed without their spindle / coolant words (they come back over the start point)', () => {
@@ -1122,7 +1119,7 @@ test('2e: the opening lines are replayed without their spindle / coolant words (
 
 // ============================================================ Pemulihan 2f: 50 % feed, then step by step to 100 %
 function feedEnv(over) {
-  const env = open(120, over);
+  const env = open(112, over);
   env.fro = [];
   // what websocket.js feedOverride does: the hook first, then the slider / the server
   env.ctx.feedOverride = (p) => { env.ctx.recoveryFeedUserTouched(); env.fro.push(p); };
@@ -1130,7 +1127,7 @@ function feedEnv(over) {
 }
 
 test('2f: the dialog offers 50 % (the default) / 75 % / 100 %', () => {
-  const c = open(120).dlg().content;
+  const c = open(112).dlg().content;
   for (const p of [50, 75, 100]) assert.ok(c.includes('data-pct="' + p + '">' + p + '%</button>'), p);
   assert.match(c, /recovery-feed-pct active" data-pct="50"/);
 });
@@ -1166,7 +1163,7 @@ test('2f: for a general Start from Line too (the ribbon, any program) - from the
   const env = makeEnv();
   env.fro = [];
   env.ctx.feedOverride = (p) => { env.ctx.recoveryFeedUserTouched(); env.fro.push(p); };
-  env.ctx.showStartFromLine(1, 'manual');
+  env.ctx.showStartFromLine();
   env.type(60);
   assert.ok(env.clickStart());
   assert.deepEqual(env.fro, [50]);

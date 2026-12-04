@@ -48,7 +48,8 @@ test('wiring: the worker sends the line of every point; the dialog shows the pre
   assert.match(w, /result\.power\.buffer, result\.line\.buffer\]/);
   assert.match(w, /parseLineNo = i \+ 1; \/\/ Pemulihan 2g\s*if \(this\.parseLine\(lines\[i\], i\) === false\)/);
   const r = read('app/wizards/resume/resume.js');
-  assert.match(r, /if \(typeof recoveryPreviewShow === 'function' && session\.source !== 'manual' && plan\.start >= 1\) recoveryPreviewShow\(plan\.start, session\.stoppedLine\);/);
+  // v2.1.1: the dialog is general - the preview marks the chosen start line (no stopped line here)
+  assert.match(r, /if \(typeof recoveryPreviewShow === 'function' && plan\.start >= 1\) recoveryPreviewShow\(plan\.start, plan\.start\);/);
   assert.match(r, /if \(!session\.started && typeof recoveryPreviewClear === 'function'\) recoveryPreviewClear\(\);/);
   const ws = read('app/js/websocket.js');
   assert.equal((ws.match(/recoveryPreviewClear\(\)/g) || []).length, 2, 'jobComplete (a timed job) and jobStopped');

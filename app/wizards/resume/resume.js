@@ -133,11 +133,6 @@ function recoveryShowLine(line) {
   editor.gotoLine(Math.min(line, editor.session.getLength()));
 }
 
-// Open the Start from Line dialog with the reference line X (K is worked out from it).
-function recoveryStartAt(stoppedLine) {
-  showStartFromLine(stoppedLine, 'recovery');
-}
-
 // The ribbon button: the dialog opens for the loaded program, from the line
 // the user is at; without a program: "open a file first".
 function recoverJob() {
@@ -145,7 +140,7 @@ function recoverJob() {
     showRecoveryNoFile();
     return;
   }
-  showStartFromLine(1, 'manual');
+  showStartFromLine();
 }
 
 // Offered by the server when a client connects and an unfinished job is on
@@ -223,26 +218,47 @@ function recoveryWhen(ms) {
   }
 }
 
-// Pemulihan 2d: K for the panel - by path length when the note's file is in the
-// editor (the same as the Start from Line dialog), else the line-count estimate
+// Pemulihan 2d / v2.1.1: K for the panel (INFO only) - by path length (20 mm
+// back) from the job's G-code copy, read from the server once per note, or
+// from the editor when it holds the note's program. Only without a copy (a job
+// over 50 MB) the line-count estimate, and the reason says so.
+var recoveryKCache = {}; // copyHash|stopped|mm -> { k, why }
+
 function recoveryKFor(n) {
   return recoveryKInfo(n).k;
+}
+
+function recoveryKKey(n) {
+  return (n.copyHash || '') + '|' + recoveryStoppedLine(n) + '|' + recoveryDefaultRewindMm();
+}
+
+// K and why from the program's lines
+function recoveryKFromLines(lines, stopped) {
+  var mm = recoveryDefaultRewindMm();
+  if (!(stopped <= lines.length)) return null;
+  var r = recoveryRewindByDistance(lines, stopped, mm);
+  if (!(r.mm > 0) && mm !== 0) return null;
+  return { k: r.line, why: recoveryRewindReason(r, stopped) };
 }
 
 // bench Des 2026 (8): K and why, from the SAME N the panel shows ("terhenti di
 // baris N" = the last line the controller answered)
 function recoveryKInfo(n) {
   var stopped = recoveryStoppedLine(n);
-  if (recoveryEditorIsNote(n) && typeof recoveryRewindByDistance === 'function') {
-    var lines = recoveryProgramText().split('\n');
-    var mm = recoveryDefaultRewindMm();
-    if (stopped <= lines.length) {
-      var r = recoveryRewindByDistance(lines, stopped, mm);
-      if (r.mm > 0 || mm === 0) return { k: r.line, why: recoveryRewindReason(r, stopped) };
-    }
+  if (recoveryEditorIsNote(n)) {
+    var fromEditor = recoveryKFromLines(recoveryProgramText().split('\n'), stopped);
+    if (fromEditor) return fromEditor;
   }
+  var cached = recoveryKCache[recoveryKKey(n)];
+  if (cached) return cached;
   var k = recoverySuggestedLine(stopped);
-  return { k: k, why: t('ui:recovery.rewindEstimate', { n: stopped, b: stopped - k }) };
+  var key = n.copy === 'too-big' ? 'rewindEstimateNoCopy' : 'rewindEstimate';
+  return { k: k, why: t('ui:recovery.' + key, { n: stopped, b: stopped - k }) };
+}
+
+// v2.1.1: the panel needs the copy's text once per note to work K out
+function recoveryNeedsCopy(n) {
+  return n.copy === 'saved' && !!n.copyHash && !recoveryKCache[recoveryKKey(n)] && !recoveryEditorIsNote(n);
 }
 
 // "terhenti di baris N dari M": N = the last line the controller acknowledged
@@ -353,9 +369,31 @@ function recoveryZeroHtml(n) {
 // button. Closing keeps the note.
 // notice: the once-per-note dialog at app start - the facts and "Tutup" only
 // (v2.1.1, 5: the user is free to ignore the note; the tab keeps it)
-function showRecoveryPanel(info, notice) {
+// fetched: the copy was asked for already (read, failed or timed out) - show now
+function showRecoveryPanel(info, notice, fetched) {
   var n = recoveryNoteUsable(info) ? info : recoveryNote;
   if (recoveryPanelOpen) return;
+  // v2.1.1: K from the job's copy - read it first (once per note), then the panel
+  if (n && !fetched && recoveryNeedsCopy(n) && typeof socket !== 'undefined' && socket) {
+    recoveryPanelOpen = true;
+    var shown = false;
+    var show = function() {
+      if (shown) return;
+      shown = true;
+      recoveryPanelOpen = false;
+      showRecoveryPanel(n, notice, true);
+    };
+    var fallback = setTimeout(show, 3000); // a silent server: the estimate, said as such
+    socket.emit('getRecoveryCopy', function(r) {
+      clearTimeout(fallback);
+      if (r && typeof r.text === 'string' && r.text) {
+        var info = recoveryKFromLines(r.text.split('\n'), recoveryStoppedLine(n));
+        if (info) recoveryKCache[recoveryKKey(n)] = info;
+      }
+      show();
+    });
+    return;
+  }
   if (!n) {
     Metro.dialog.create({
       title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
@@ -415,21 +453,18 @@ function showRecoveryPanel(info, notice) {
   });
 }
 
-// "Muat G-code yang terhenti": the program in the editor is the note's ->
-// straight to Start from Line (K filled in). Otherwise the server loads it -
-// the original when its content is still the same, else the job's copy - then
-// the same dialog. Nothing is sent to the machine here.
+// "Muat G-code yang terhenti" (v2.1.1): ONLY loads the program into the editor
+// and the 3D View - the original when its content is still the same, else the
+// job's copy. No dialog opens, nothing is filled in, nothing moves.
 function recoveryLoadStopped(n) {
   if (recoveryEditorIsNote(n)) {
-    recoveryStartAt(recoveryStoppedLine(n));
+    recoveryShow3DView(); // it is loaded already
     return;
   }
   if (typeof socket === 'undefined' || !socket) return;
   socket.emit('openRecoveryFile', function(r) {
     if (r && r.ok) {
-      setTimeout(function() {
-        recoveryStartAt(recoveryStoppedLine(n));
-      }, 300); // the editor has the file (gcodeupload came first); let the view settle
+      recoveryShow3DView();
       return;
     }
     Metro.dialog.create({
@@ -724,17 +759,21 @@ function recoveryRewindByDistance(lines, stoppedLine, mm) {
   var sum = 0;
   for (var i = n - 1; i >= 0; i--) {
     sum += lens[i];
-    if (sum >= mm - 1e-9) return { line: i + 1, mm: sum, short: false, long: i === n - 1 };
+    // v2.1.1: "long" - the line K alone is at least the distance
+    if (sum >= mm - 1e-9) return { line: i + 1, mm: sum, short: false, long: lens[i] >= mm - 1e-9, lineMm: lens[i], target: mm };
   }
-  return { line: 1, mm: sum, short: true, long: false };
+  return { line: 1, mm: sum, short: true, long: false, target: mm };
+}
+
+function recoveryNumText(v) {
+  var s = String(Math.round(v * 10) / 10);
+  return typeof i18nLang === 'undefined' || i18nLang !== 'en' ? s.replace('.', ',') : s;
 }
 
 function recoveryRewindReason(r, stoppedLine) {
   if (!(r.mm > 0) && !r.short) return t('ui:recovery.rewindZero', { n: stoppedLine });
-  var mm = String(Math.round(r.mm * 10) / 10);
-  if (typeof i18nLang === 'undefined' || i18nLang !== 'en') mm = mm.replace('.', ',');
-  var key = r.short ? 'rewindShort' : r.long ? 'rewindLong' : 'rewindWhy';
-  return t('ui:recovery.' + key, { k: r.line, mm: mm, n: stoppedLine });
+  if (r.long) return t('ui:recovery.rewindLong', { k: r.line, mm: recoveryNumText(r.lineMm), target: recoveryNumText(r.target), n: stoppedLine });
+  return t('ui:recovery.' + (r.short ? 'rewindShort' : 'rewindWhy'), { k: r.line, mm: recoveryNumText(r.mm), n: stoppedLine });
 }
 
 // The file's opening lines: everything before the first line that moves an axis
@@ -1040,34 +1079,19 @@ function recoveryConnectionStatus() {
 }
 
 // ---- the dialog ------------------------------------------------------------
-function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested, rewind) {
-  // v2.1.1: one dialog for any loaded program - no "job pemulihan" wording;
-  // a reference line (the stopped line, or the line chosen in the editor) only
-  // decides the pre-fill
+// v2.1.1: GENERAL - nothing from a Pemulihan note (no reference line, no
+// suggestion, no path rewind): the start line (the editor's cursor line, or 1;
+// the user may type any line), the starting feed, Safe Height, the warning.
+function recoveryStartDialogHtml(total, facts, startLine) {
   var html = '<p>Menjalankan program yang dimuat mulai dari baris yang dipilih.</p>';
-  if (source === 'manual') {
-    html += '<div class="remark info">File ini punya <b>' + total + '</b> baris. Anda bebas mulai dari baris mana pun.</div>';
-  } else {
-    html += '<div class="remark info">Baris acuan <b>' + stoppedLine + '</b> (total <b>' + total + '</b> baris).</div>';
-  }
-  if (source !== 'manual' && stoppedLine > total) {
-    html += '<div class="recovery-start-error">Baris ' + stoppedLine + ' melebihi panjang file yang dimuat (' + total + ' baris) - kemungkinan ini file yang salah.</div>';
-  }
-  if (source !== 'manual') {
-    html += '<p>Disarankan mulai sekitar baris <b id="recoverySuggested">' + suggested + '</b> untuk hasil lebih aman.</p>';
-    if (rewind) {
-      // Pemulihan 2d: how far back along the path, and why this line
-      html += '<div class="recovery-rewind">' + t('ui:recovery.rewindLabel') + ' ' + RECOVERY_REWIND_MM.map(function(mm) {
-        return '<button type="button" class="button small recovery-rewind-mm' + (mm === rewind.mm ? ' active' : '') + '" data-mm="' + mm + '">' + mm + ' mm</button>';
-      }).join('') + '<div class="text-small" id="recoveryRewindWhy">' + recoveryRewindReason(rewind.result, stoppedLine) + '</div></div>';
-    }
-  }
-  // Pemulihan 2f: the feed for the first cuts, then up to 100 % after the stopped line
+  html += '<div class="remark info">File ini punya <b>' + total + '</b> baris. Anda bebas mulai dari baris mana pun.</div>';
+  // Pemulihan 2f / v2.1.1 (3): the feed for the first cuts, then up to 100 %
   html += '<div class="recovery-feed">' + t('ui:recovery.feedLabel') + ' ' + RECOVERY_FEED_CHOICES.map(function(p) {
     return '<button type="button" class="button small recovery-feed-pct' + (p === RECOVERY_FEED_DEFAULT ? ' active' : '') + '" data-pct="' + p + '">' + p + '%</button>';
   }).join('') + '<div class="text-small">' + t('ui:recovery.feedWhy') + '</div></div>';
   html += '<div id="recoveryStartForm">' +
-    '<input id="recoveryStartLine" data-prepend="Mulai dari baris:" type="number" min="1" max="' + total + '" step="1" data-role="input" data-clear-button="false" value="' + suggested + '" data-editable="true"></input>' +
+    '<input id="recoveryStartLine" data-prepend="Mulai dari baris:" type="number" min="1" max="' + total + '" step="1" data-role="input" data-clear-button="false" value="' + startLine + '" data-editable="true"></input>' +
+    '<div class="recovery-line-info text-small" id="recoveryLineInfo"></div>' +
     '<input id="recoverySafeZ" data-prepend="Safe Height (Z), mm:" type="number" min="0" max="' + RECOVERY_MAX_SAFE_Z + '" step="1" data-role="input" data-clear-button="false" value="' + RECOVERY_DEFAULT_SAFE_Z + '" data-editable="true"></input>' +
     '</div>' +
     '<div class="text-small">Safe Height = tinggi (mm) di atas titik tertinggi file' +
@@ -1078,6 +1102,22 @@ function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested, r
     'gerak cepat ke atas titik awal, spindle / laser menyala dan menunggu putaran, lalu turun dengan feed plunge dan memotong dari baris yang dipilih - tanpa berhenti. Pantau di 3D View dan siap menekan Stop.</div>' +
     '<div class="recovery-start-note"><b>Sebelum mulai: homing atau set nol ulang bila posisi berubah.</b></div>';
   return html;
+}
+
+// v2.1.1: a small line under "Mulai dari baris" so the user can check the
+// line: its text and the length of its segment (a rapid moves, it does not cut)
+function recoveryLineInfoText(lines, start) {
+  if (!(start >= 1 && start <= lines.length)) return '';
+  var text = String(lines[start - 1]).trim();
+  if (text.length > 60) text = text.slice(0, 57) + '...';
+  var lens = recoveryPathLengths(lines, start + 1);
+  var mm = lens[start - 1] || 0;
+  var len = String(Math.round(mm * 10) / 10);
+  if (typeof i18nLang === 'undefined' || i18nLang !== 'en') len = len.replace('.', ',');
+  var code = recoveryCodeOf(lines[start - 1]);
+  var rapid = /G0*0(?![\d.])/.test(code) && !(mm > 0);
+  return 'Baris ' + start + ': <code>' + recoveryEscapeHtml(text || '(kosong)') + '</code> · ' +
+    (rapid ? 'gerak cepat (G0)' : 'segmen ' + len + ' mm');
 }
 
 function recoveryStartMessagesHtml(plan) {
@@ -1104,13 +1144,16 @@ function recoveryStartMessagesHtml(plan) {
   return html;
 }
 
-function showStartFromLine(stoppedLine, source) {
-  stoppedLine = parseInt(stoppedLine, 10);
-  if (!(stoppedLine >= 1)) stoppedLine = 1;
+// The ribbon button and the GCODE Editor right-click. line: the line to start
+// from (the right-click line); without it the editor's cursor line, else 1.
+function showStartFromLine(line) {
   var programText = recoveryProgramText();
   var lines = programText.split('\n');
   var total = lines.length;
   var facts = recoveryFileFacts(lines);
+  var start = parseInt(line, 10);
+  if (!(start >= 1)) start = recoveryEditorLine();
+  start = Math.min(Math.max(1, start), total);
   // what the dialog scanned: the button re-checks that this is still what would be sent
   var session = {
     facts: facts,
@@ -1119,27 +1162,11 @@ function showStartFromLine(stoppedLine, source) {
     text: programText,
     fileName: typeof loadedFileName !== 'undefined' ? loadedFileName : ''
   };
-  // pre-fill: from a saved job or a chosen line it is the recommendation (line - 10); with
-  // no saved job it is simply the line the user is at in the editor (no step back)
-  var suggested = source === 'manual' ? Math.min(recoveryEditorLine(), total) : Math.min(recoverySuggestedLine(stoppedLine), total);
-  // Pemulihan 2d: with the file in the editor the start line comes from the path length
-  var rewind = null;
-  if (source !== 'manual' && stoppedLine <= total) {
-    var mm0 = recoveryDefaultRewindMm();
-    var r0 = recoveryRewindByDistance(lines, stoppedLine, mm0);
-    if (r0.mm > 0 || mm0 === 0) {
-      rewind = { mm: mm0, result: r0 };
-      suggested = r0.line;
-    }
-  }
-  session.stoppedLine = stoppedLine;
-  session.source = source;
-
-  recoveryShowLine(suggested);
+  recoveryShowLine(start);
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-route'></i> Mulai dari Baris" +
       "<div class='recovery-title-en'>Start from Line</div>",
-    content: recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested, rewind),
+    content: recoveryStartDialogHtml(total, facts, start),
     clsContent: 'recovery-start-content',
     clsDialog: 'dark',
     closeButton: true,
@@ -1160,18 +1187,23 @@ function recoveryInitStartForm(session) {
   var facts = session.facts;
   var total = session.total;
   var lines = session.lines;
-  var cache = { key: null, plan: null };
+  var cache = { key: null, plan: null, infoFor: null };
   var refresh = function() {
     // the scan of the lines before the start line is only redone when the numbers change
     var start = $('#recoveryStartLine').val();
     var safe = $('#recoverySafeZ').val();
     var key = start + '|' + safe + '|' + recoveryConnectionStatus();
     var plan = cache.key === key ? cache.plan : recoveryPlanStart(facts, total, start, safe, recoveryConnectionStatus(), lines);
-    cache = { key: key, plan: plan };
+    cache.key = key;
+    cache.plan = plan;
     $('#recoveryStartMessages').html(recoveryStartMessagesHtml(plan));
     $('.recovery-start-button').prop('disabled', !plan.ok);
-    // Pemulihan 2g: the 3D View - before K grey, K..N yellow, the start point
-    if (typeof recoveryPreviewShow === 'function' && session.source !== 'manual' && plan.start >= 1) recoveryPreviewShow(plan.start, session.stoppedLine);
+    if (cache.infoFor !== plan.start) {
+      cache.infoFor = plan.start;
+      $('#recoveryLineInfo').html(plan.start >= 1 ? recoveryLineInfoText(lines, plan.start) : '');
+      // the 3D View: before the start line grey, the start point marked
+      if (typeof recoveryPreviewShow === 'function' && plan.start >= 1) recoveryPreviewShow(plan.start, plan.start);
+    }
   };
   $('#recoveryStartLine').on('input', refresh);
   $('#recoverySafeZ').on('input', refresh);
@@ -1181,17 +1213,6 @@ function recoveryInitStartForm(session) {
     session.feedPct = parseInt($(this).attr('data-pct'), 10);
     $('.recovery-feed-pct').removeClass('active');
     $(this).addClass('active');
-  });
-  // Pemulihan 2d: another distance -> another K (the user can still type a line)
-  $('.recovery-rewind-mm').on('click', function() {
-    var mm = parseInt($(this).attr('data-mm'), 10);
-    var r = recoveryRewindByDistance(lines, session.stoppedLine, mm);
-    $('.recovery-rewind-mm').removeClass('active');
-    $(this).addClass('active');
-    $('#recoveryStartLine').val(r.line);
-    $('#recoverySuggested').text(r.line);
-    $('#recoveryRewindWhy').text(recoveryRewindReason(r, session.stoppedLine));
-    refresh();
   });
   refresh();
   var timer = setInterval(function() {
@@ -1337,7 +1358,7 @@ function recoveryFeedStop(reset) {
   if (reset && wasLow) recoveryFeedSet(100);
 }
 
-// Right-click "Recover job from Line" in the GCODE Editor.
+// Right-click "Start from Line" in the GCODE Editor: from that line, as it is.
 function startFromHere(lineNumber) {
-  showStartFromLine(lineNumber, 'menu');
+  showStartFromLine(lineNumber);
 }

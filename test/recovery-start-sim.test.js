@@ -33,8 +33,8 @@ function run(f) {
   return f.wire().slice(before).filter((l) => l !== '$G');
 }
 
-test('the Pemulihan way in (K from line 120): raise -> modal -> Z safe -> over K -> spindle -> spin-up -> plunge at the file feed -> line K, one job, no pause', () => {
-  const f = flow((env) => env.ctx.showStartFromLine(120, 'recovery'));
+test('from line 112 (e.g. the K the Pemulihan tab suggested): raise -> modal -> Z safe -> over K -> spindle -> spin-up -> plunge at the file feed -> line K, one job, no pause', () => {
+  const f = flow((env) => env.ctx.showStartFromLine(112));
   const out = run(f);
   assert.deepEqual(out.slice(0, 11), ['G21 G90 G0 Z15', 'G21 G90 G54', 'G21 G90 G54', 'G0 Z15', 'G0 X111 Y6', 'M3 S12000', 'G4 P2', 'G1 Z-1 F300', 'F800', lineText(112), lineText(113)]);
   assert.equal(out.filter((l) => /^M3/.test(l)).length, 1, 'the spindle starts once, only over the start point');

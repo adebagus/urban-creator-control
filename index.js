@@ -1218,6 +1218,17 @@ io.on("connection", function(socket) {
     openRecoveryNoteFile(typeof ack === 'function' ? ack : function() {});
   });
 
+  // v2.1.1: the Pemulihan tab works K out from the job's copy (the note's own
+  // file on the disk, written by this server - nothing from the page)
+  socket.on("getRecoveryCopy", function(ack) {
+    if (typeof ack !== 'function') return;
+    var copy = jobRecovery.noteCopy();
+    if (!copy) return ack({});
+    fs.readFile(copy.path, 'utf8', function(err, text) {
+      ack(err ? {} : { text: text });
+    });
+  });
+
   socket.on("scannetwork", function(data) {
     scanForTelnetDevices(data)
   })
