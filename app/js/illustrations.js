@@ -39,22 +39,26 @@ if (typeof $ === 'function' && typeof document !== 'undefined') {
   });
 }
 
-// ---- The Probe panel's drawings (bench 2.1.0 D, after-bench 1): inline SVG
-// drawn here - no photo, no brand. Two views side by side, as wide as the
-// panel: from above (the stock, the plate on the chosen corner / side, where
-// the bit starts, every move numbered exactly as the confirmation lists
-// them: probe-plan.js probePlan().dirs) and from the side (plate, wall, its
-// thickness, how deep the bit goes down beside it). The arrows follow the
-// choice (corner / side / hole-boss / 1-2 passes). data-steps on the <svg>
-// lists the numbered moves ("1:Z-,2:X-,...") - the tests compare it with the
-// plan. Colours from CSS (.probe-svg .ps-*), light and dark.
+// ---- The Probe panel's drawing (bench 2.1.0 D; usulan UI 3, Dec 2026: ONE
+// view per tab, the one that shows the job best - the room went to the jog
+// pad): inline SVG drawn here - no photo, no brand.
+//   Z            from the side: plate on the stock, its thickness, the bit coming down
+//   X / Y edge   from the side: the face, the plate on it (if > 0), how deep the
+//                bit goes down beside it, the touch towards the face
+//   XYZ corner   from above: the chosen corner, where the bit starts, X then Y,
+//                plus small labels: plate thickness and how deep it goes down
+//   Centre       from above: the hole / boss, the four touches
+// Every move is numbered exactly as the confirmation lists them (probe-plan.js
+// probePlan().dirs); data-steps on the <svg> lists them ("1:Z-,2:X+,...") -
+// the tests compare it with the plan. Colours from CSS (.probe-svg .ps-*),
+// light and dark.
 //
-// o: the tab's values (corner, side, mode, passes, plate thicknesses as
-// typed) + labels: { top, side, start } (translated).
+// o: the tab's values (corner, side, mode, passes, thicknesses as typed) +
+// labels: { top, side, start, plate, drop } (translated).
 function probeIllustrationSvg(tab, o) {
   o = o || {};
   var L = o.labels || {};
-  var W = 340, H = 140;
+  var W = 300, H = 140;
   var out = [];
   var steps = [];
   var esc = function(v) {
@@ -81,14 +85,14 @@ function probeIllustrationSvg(tab, o) {
   var bit = function(x, y) {
     out.push('<circle cx="' + x + '" cy="' + y + '" r="5" class="ps-bit"/>');
   };
-  // a numbered move: kind 'probe' | 'move'; axis / sign for data-steps
-  var step = function(axis, sign, kind) {
+  // a numbered move: axis / sign for data-steps
+  var step = function(axis, sign) {
     steps.push(axis + (sign > 0 ? '+' : '-'));
     return steps.length;
   };
   // Z down at a point (seen from above): a ring with a dot, numbered
   var zDown = function(x, y, kind, dx, dy) {
-    var n = step('Z', -1, kind);
+    var n = step('Z', -1);
     out.push('<circle cx="' + x + '" cy="' + y + '" r="4" class="ps-zring' + (kind === 'probe' ? ' ps-zprobe' : '') + '"/><circle cx="' + x + '" cy="' + y + '" r="1.2" class="ps-zdot"/>');
     badge(x + (dx === undefined ? 9 : dx), y + (dy === undefined ? -8 : dy), n);
   };
@@ -96,30 +100,27 @@ function probeIllustrationSvg(tab, o) {
   var xy = function(x1, y1, x2, y2, kind, bdx, bdy) {
     var axis = x1 !== x2 ? 'X' : 'Y';
     var sign = axis === 'X' ? (x2 > x1 ? 1 : -1) : (y2 > y1 ? -1 : 1);
-    var n = step(axis, sign, kind);
+    var n = step(axis, sign);
     arrow(x1, y1, x2, y2, kind === 'move');
     badge((x1 + x2) / 2 + (bdx || 0), (y1 + y2) / 2 + (bdy === undefined ? (axis === 'X' ? -8 : 0) : bdy), n);
   };
+  // small labels at the right of a top view (x 208..)
+  var note = function(i, label, value) {
+    text(208, 40 + i * 30, esc(label), 'ps-cap', 'start');
+    text(208, 54 + i * 30, value, 'ps-dimtext', 'start');
+  };
 
-  var TOP_X = 0, SIDE_X = 205;
-  // the captions and the divider
-  line(198, 8, 198, 132, 'ps-divider');
-  text(4, 10, esc(L.top || 'atas'), 'ps-cap', 'start');
-  text(SIDE_X + 2, 10, esc(L.side || 'samping'), 'ps-cap', 'start');
+  var SIDE_X = 82; // a side view spans SIDE_X .. SIDE_X + 135, centred
+  var MIR = 2 * SIDE_X + 135; // mirror axis x2 for "the other side"
+  text(4, 10, esc(tab === 'xyz' || tab === 'center' ? (L.top || 'atas') : (L.side || 'samping')), 'ps-cap', 'start');
 
   if (tab === 'z') {
-    // above: stock, plate, the bit on it
-    rect(30, 25, 140, 95, 'ps-stock');
-    rect(80, 52, 40, 40, 'ps-plate');
-    bit(100, 72);
-    zDown(100, 72, 'probe');
-    text(100, 132, esc(L.start || 'awal'), 'ps-small');
-    // side: plate on the stock, the bit coming down
+    // side: plate on the stock, the bit coming down onto it
     rect(SIDE_X + 10, 95, 115, 35, 'ps-stock');
     rect(SIDE_X + 45, 80, 45, 15, 'ps-plate');
     rect(SIDE_X + 62, 28, 10, 30, 'ps-tool');
     arrow(SIDE_X + 67, 60, SIDE_X + 67, 77, false);
-    badge(SIDE_X + 80, 66, 1);
+    badge(SIDE_X + 80, 66, step('Z', -1));
     line(SIDE_X + 97, 80, SIDE_X + 97, 95, 'ps-dim');
     text(SIDE_X + 100, 91, val(o.plate, 'T'), 'ps-dimtext', 'start');
     text(SIDE_X + 67, 120, 'Z0', 'ps-small');
@@ -146,52 +147,15 @@ function probeIllustrationSvg(tab, o) {
     zDown(bx, oy, 'move', ix * 10, -iy * 9);
     xy(bx + ix * 8, oy + iy * 5, bx + ix * 8, cy - iy * 10, 'probe', ix * 10, 0);
     text(cx - ix * 4, Fc ? cy + 22 : cy - 16, 'X0 Y0', 'ps-small', Lc ? 'end' : 'start');
-    // side (through X): plate with its wall down the stock's face, the bit
-    var g0 = '<g' + (Lc ? '' : ' transform="translate(' + (2 * SIDE_X + 135) + ',0) scale(-1,1)"') + '>';
-    out.push(g0);
-    rect(SIDE_X + 45, 72, 90, 58, 'ps-stock');
-    rect(SIDE_X + 45, 60, 52, 12, 'ps-plate');
-    rect(SIDE_X + 39, 60, 6, 42, 'ps-plate');
-    rect(SIDE_X + 66, 18, 9, 26, 'ps-tool');
-    arrow(SIDE_X + 70, 46, SIDE_X + 70, 58, false);
-    arrow(SIDE_X + 66, 52, SIDE_X + 20, 52, true);
-    arrow(SIDE_X + 16, 52, SIDE_X + 16, 88, true);
-    arrow(SIDE_X + 18, 92, SIDE_X + 36, 92, false);
-    line(SIDE_X + 100, 60, SIDE_X + 100, 72, 'ps-dim');
-    line(SIDE_X + 8, 52, SIDE_X + 8, 88, 'ps-dim');
-    out.push('</g>');
-    var tx = function(x) { return Lc ? SIDE_X + x : 2 * SIDE_X + 135 - (SIDE_X + x); };
-    text(tx(103), 70, val(o.plateZ, 'T'), 'ps-dimtext', Lc ? 'start' : 'end');
-    text(Lc ? SIDE_X + 2 : SIDE_X + 133, 106, val(o.dropXY, 'turun'), 'ps-dimtext', Lc ? 'start' : 'end');
-    text(tx(42), 115, val(o.wallX, 'W'), 'ps-dimtext', Lc ? 'end' : 'start');
-    text(tx(90), 132, 'X0 / Z0', 'ps-small');
+    line(200, 18, 200, 128, 'ps-divider');
+    note(0, L.plate || 'tebal plat', val(o.plateZ, 'T'));
+    note(1, L.drop || 'turun', val(o.dropXY, '?'));
   } else if (tab === 'x' || tab === 'y') {
     var plus = o.side === '+';
     var hasPlate = parseFloat(String(o.plate).replace(',', '.')) > 0;
-    var sx2, sy2, ex, ey;
-    if (tab === 'x') {
-      var fx = plus ? 125 : 75; // the face
-      rect(plus ? 25 : 75, 25, 100, 90, 'ps-stock');
-      if (hasPlate) rect(plus ? 125 : 69, 35, 6, 70, 'ps-plate');
-      sx2 = plus ? 182 : 18; sy2 = 70;
-      bit(sx2, sy2);
-      zDown(sx2, sy2, 'move', plus ? 9 : -9, -12);
-      ex = plus ? (hasPlate ? 135 : 129) : (hasPlate ? 65 : 71);
-      xy(sx2 + (plus ? -7 : 7), sy2, ex, sy2, 'probe', 0, -9);
-      text(fx, 20, 'X0', 'ps-small');
-    } else {
-      var fy = plus ? 48 : 92; // the face
-      rect(45, plus ? 48 : 20, 110, 72, 'ps-stock');
-      if (hasPlate) rect(60, plus ? 42 : 92, 80, 6, 'ps-plate');
-      sx2 = 100; sy2 = plus ? 12 : 128;
-      bit(sx2, sy2);
-      zDown(sx2, sy2, 'move', 12, 0);
-      ey = plus ? (hasPlate ? 38 : 44) : (hasPlate ? 102 : 96);
-      xy(sx2, sy2 + (plus ? 5 : -5), sx2, ey, 'probe', -11, 0);
-      text(168, fy + 4, 'Y0', 'ps-small', 'start');
-    }
-    // side: the face, the plate on it, the bit going down beside it
-    var g1 = '<g' + (plus ? ' transform="translate(' + (2 * SIDE_X + 135) + ',0) scale(-1,1)"' : '') + '>';
+    var dir = plus ? -1 : 1; // towards the face
+    // side: the face, the plate on it, the bit going down beside it, then the touch
+    var g1 = '<g' + (plus ? ' transform="translate(' + MIR + ',0) scale(-1,1)"' : '') + '>';
     out.push(g1);
     rect(SIDE_X + 60, 55, 75, 75, 'ps-stock');
     if (hasPlate) rect(SIDE_X + 54, 50, 6, 75, 'ps-plate');
@@ -200,10 +164,15 @@ function probeIllustrationSvg(tab, o) {
     arrow(SIDE_X + 33, 84, SIDE_X + (hasPlate ? 50 : 56), 84, false);
     line(SIDE_X + 12, 55, SIDE_X + 12, 78, 'ps-dim');
     out.push('</g>');
-    var tx2 = function(x) { return plus ? 2 * SIDE_X + 135 - (SIDE_X + x) : SIDE_X + x; };
-    text(plus ? SIDE_X + 133 : SIDE_X + 2, 92, val(o.depth, 'turun'), 'ps-dimtext', plus ? 'end' : 'start'); // under its line, inside the view
+    // texts and numbers outside the mirror (never written backwards)
+    var tx2 = function(x) { return plus ? MIR - (SIDE_X + x) : SIDE_X + x; };
+    badge(tx2(40), 58, step('Z', -1));
+    badge(tx2(42), 96, step(tab.toUpperCase(), dir));
+    text(tx2(42), 112, tab.toUpperCase() + (dir > 0 ? '+' : '−'), 'ps-small');
+    // how deep: beside its dimension line, on the open side
+    text(tx2(8), 70, val(o.depth, 'turun'), 'ps-dimtext', plus ? 'start' : 'end');
     if (hasPlate) text(tx2(57), 45, val(o.plate, 'P'), 'ps-dimtext');
-    text(tx2(64), 132, tab.toUpperCase() + '0', 'ps-small', plus ? 'end' : 'start');
+    text(tx2(64), 136, tab.toUpperCase() + '0', 'ps-small', plus ? 'end' : 'start');
   } else if (tab === 'center') {
     var boss = o.mode === 'boss';
     var two = parseInt(o.passes, 10) === 2;
@@ -239,23 +208,9 @@ function probeIllustrationSvg(tab, o) {
       text(C.x, 136, '×2: ' + (first.length + 1) + '–' + steps.length + ' = 1–' + first.length, 'ps-small');
     }
     out.push('<path d="M' + (C.x - 5) + ',' + C.y + ' H' + (C.x + 5) + ' M' + C.x + ',' + (C.y - 5) + ' V' + (C.y + 5) + '" class="ps-cross"/>');
-    // side: the bore (or the pin) cut through, the bit at its depth
-    if (boss) {
-      rect(SIDE_X + 5, 110, 125, 20, 'ps-stock');
-      rect(SIDE_X + 45, 55, 45, 55, 'ps-stock');
-      rect(SIDE_X + 18, 20, 9, 24, 'ps-tool');
-      arrow(SIDE_X + 22, 46, SIDE_X + 22, 80, true);
-      arrow(SIDE_X + 26, 86, SIDE_X + 42, 86, false);
-      line(SIDE_X + 10, 55, SIDE_X + 10, 80, 'ps-dim');
-      text(SIDE_X + 8, 70, val(o.depth, 'turun'), 'ps-dimtext', 'end');
-    } else {
-      rect(SIDE_X + 5, 55, 40, 75, 'ps-stock');
-      rect(SIDE_X + 90, 55, 40, 75, 'ps-stock');
-      rect(SIDE_X + 63, 52, 9, 30, 'ps-tool');
-      arrow(SIDE_X + 61, 76, SIDE_X + 48, 76, false);
-      arrow(SIDE_X + 74, 76, SIDE_X + 87, 76, false);
-    }
-    text(SIDE_X + 67, 22, 'Ø ' + val(o.estDia, '?'), 'ps-dimtext');
+    line(200, 18, 200, 128, 'ps-divider');
+    note(0, 'Ø', val(o.estDia, '?'));
+    if (boss) note(1, L.drop || 'turun', val(o.depth, '?'));
   }
   var defs = '<defs><marker id="psa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">' +
     '<path d="M0,0 L10,5 L0,10 z" class="ps-head"/></marker></defs>';

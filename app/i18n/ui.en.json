@@ -530,7 +530,9 @@
     "viewSide": "from the side",
     "viewStart": "where the bit starts",
     "stoppedShort": "Probe stopped before it finished - zero unchanged.",
-    "waitRelease": "waiting for the probe to open..."
+    "waitRelease": "waiting for the probe to open...",
+    "figPlate": "plate",
+    "figDrop": "down"
   },
   "num": {
     "format": "Number \"{v}\" not understood. Use one decimal separator - comma or point (9,8 or 9.8) - and no thousands separator. Nothing was sent."
