@@ -1128,6 +1128,10 @@ function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested, r
       }).join('') + '<div class="text-small" id="recoveryRewindWhy">' + recoveryRewindReason(rewind.result, stoppedLine) + '</div></div>';
     }
   }
+  // Pemulihan 2f: the feed for the first cuts, then up to 100 % after the stopped line
+  html += '<div class="recovery-feed">' + t('ui:recovery.feedLabel') + ' ' + RECOVERY_FEED_CHOICES.map(function(p) {
+    return '<button type="button" class="button small recovery-feed-pct' + (p === RECOVERY_FEED_DEFAULT ? ' active' : '') + '" data-pct="' + p + '">' + p + '%</button>';
+  }).join('') + '<div class="text-small">' + t('ui:recovery.feedWhy') + '</div></div>';
   html += '<div id="recoveryStartForm">' +
     '<input id="recoveryStartLine" data-prepend="Mulai dari baris:" type="number" min="1" max="' + total + '" step="1" data-role="input" data-clear-button="false" value="' + suggested + '" data-editable="true"></input>' +
     '<input id="recoverySafeZ" data-prepend="Safe Height (Z), mm:" type="number" min="0" max="' + RECOVERY_MAX_SAFE_Z + '" step="1" data-role="input" data-clear-button="false" value="' + RECOVERY_DEFAULT_SAFE_Z + '" data-editable="true"></input>' +
@@ -1235,6 +1239,13 @@ function recoveryInitStartForm(session) {
   };
   $('#recoveryStartLine').on('input', refresh);
   $('#recoverySafeZ').on('input', refresh);
+  // Pemulihan 2f: the starting feed
+  session.feedPct = RECOVERY_FEED_DEFAULT;
+  $('.recovery-feed-pct').on('click', function() {
+    session.feedPct = parseInt($(this).attr('data-pct'), 10);
+    $('.recovery-feed-pct').removeClass('active');
+    $(this).addClass('active');
+  });
   // Pemulihan 2d: another distance -> another K (the user can still type a line)
   $('.recovery-rewind-mm').on('click', function() {
     var mm = parseInt($(this).attr('data-mm'), 10);
@@ -1325,7 +1336,7 @@ function recoveryStartRun(session) {
     return;
   }
   // Pemulihan 2e: the prep job (up, over the start point, spindle up to speed), then the pause
-  recoveryPrep = { payload: payload, start: plan.start, fileName: session.fileName, sent: Date.now() };
+  recoveryPrep = { payload: payload, start: plan.start, fileName: session.fileName, sent: Date.now(), feedPct: session.feedPct || 100, stoppedLine: session.stoppedLine || plan.start };
   socket.emit('runJob', { data: payload.prepText, isJob: false });
   if (typeof printLog === 'function') printLog('<span class="fg-red">[ Recover ]</span><span class="fg-darkGray"> ' + recoveryEscapeHtml(t('ui:recovery.prepSent', { k: plan.start })) + ' </span>');
 }
@@ -1367,7 +1378,62 @@ function recoveryPrepStopped() {
 
 // "Lanjutkan": down at the plunge feed, then line K on - the tracked job
 function recoveryGoCut(p) {
+  recoveryFeedStart(p.feedPct, Math.max(p.stoppedLine, p.start)); // Pemulihan 2f
   recoverySendJob({ text: p.payload.goText, lineOffset: p.payload.lineOffset }, p.start, p.fileName);
+}
+
+// ---- Pemulihan 2f: the feed override - 50 % (75 / 100) at the start, then
+// +10 % a second up to 100 % once the cut is past the stopped line N. "Past":
+// the line SENT, N + RECOVERY_FEED_AFTER_LINES, because the controller's
+// planner and RX buffer hold the lines ahead of the bit. The user moving the
+// Feed slider ends the automation (their value stays).
+var RECOVERY_FEED_CHOICES = [50, 75, 100];
+var RECOVERY_FEED_DEFAULT = 50;
+var RECOVERY_FEED_AFTER_LINES = 40;
+var RECOVERY_FEED_STEP = 10;
+var recoveryFeed = null; // { pct, n, ramp: timer | null }
+var recoveryFeedOwn = false;
+
+function recoveryFeedSet(pct) {
+  recoveryFeedOwn = true;
+  try {
+    if (typeof feedOverride === 'function') feedOverride(pct);
+  } finally {
+    recoveryFeedOwn = false;
+  }
+}
+
+function recoveryFeedStart(pct, n) {
+  recoveryFeedStop(false);
+  pct = parseInt(pct, 10);
+  if (!(pct > 0 && pct < 100)) return;
+  recoveryFeed = { pct: pct, n: n, ramp: null };
+  recoveryFeedSet(pct);
+}
+
+// websocket.js queueCount: [left, total, the file line just sent]
+function recoveryFeedOnLine(line) {
+  if (!recoveryFeed || recoveryFeed.ramp || !(line >= recoveryFeed.n + RECOVERY_FEED_AFTER_LINES)) return;
+  recoveryFeed.ramp = setInterval(function() {
+    if (!recoveryFeed) return;
+    recoveryFeed.pct = Math.min(100, recoveryFeed.pct + RECOVERY_FEED_STEP);
+    recoveryFeedSet(recoveryFeed.pct);
+    if (recoveryFeed.pct >= 100) recoveryFeedStop(false);
+  }, 1000);
+}
+
+// the user moved the Feed slider (websocket.js feedOverride): their value wins
+function recoveryFeedUserTouched() {
+  if (!recoveryFeedOwn) recoveryFeedStop(false);
+}
+
+// the job ended or stopped: back to 100 % unless the user took over
+function recoveryFeedStop(reset) {
+  if (!recoveryFeed) return;
+  if (recoveryFeed.ramp) clearInterval(recoveryFeed.ramp);
+  var wasLow = recoveryFeed.pct < 100;
+  recoveryFeed = null;
+  if (reset && wasLow) recoveryFeedSet(100);
 }
 
 // "Batal": a safe stop - spindle and coolant off, Z stays up, the note stays

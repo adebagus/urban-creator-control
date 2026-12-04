@@ -486,3 +486,18 @@ body.theme_dark .wcs-history .wcs-vals small {
   background-color: #c2410c !important;
   border-color: #c2410c !important;
 }
+
+/* ---- Pemulihan 2f: the starting feed ---- */
+.recovery-feed {
+  margin: 4px 0 8px;
+}
+
+.recovery-feed .recovery-feed-pct {
+  margin-left: 4px;
+}
+
+.recovery-feed .recovery-feed-pct.active {
+  color: #ffffff !important;
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}

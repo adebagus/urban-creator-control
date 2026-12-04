@@ -655,7 +655,9 @@
     "pauseHint": "Lanjutkan = turun dengan feed plunge dari file, lalu memotong dari baris {k}. Batal = spindle dan coolant mati, Z tetap di atas, catatan tetap.",
     "pauseGo": "Lanjutkan",
     "pauseCancel": "Batal",
-    "pauseCancelled": "Dibatalkan sebelum turun: spindle dan coolant dimatikan, Z tetap di atas. Catatan Pemulihan tetap ada."
+    "pauseCancelled": "Dibatalkan sebelum turun: spindle dan coolant dimatikan, Z tetap di atas. Catatan Pemulihan tetap ada.",
+    "feedLabel": "Feed awal:",
+    "feedWhy": "Feed override mulai dari nilai ini (terlihat di slider Feed), lalu naik +10% per detik ke 100% setelah melewati baris terputus. Geser slider sendiri = otomatis berhenti."
   },
   "zero": {
     "caption": "Riwayat<br>Nol",

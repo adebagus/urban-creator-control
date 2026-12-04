@@ -655,7 +655,9 @@
     "pauseHint": "Continue = down at the file's plunge feed, then cutting from line {k}. Cancel = spindle and coolant off, Z stays up, the note stays.",
     "pauseGo": "Continue",
     "pauseCancel": "Cancel",
-    "pauseCancelled": "Cancelled before going down: spindle and coolant off, Z stays up. The recovery note stays."
+    "pauseCancelled": "Cancelled before going down: spindle and coolant off, Z stays up. The recovery note stays.",
+    "feedLabel": "Starting feed:",
+    "feedWhy": "The feed override starts at this value (on the Feed slider), then goes up +10% a second to 100% once past the stopped line. Moving the slider yourself stops the automation."
   },
   "zero": {
     "caption": "Zero<br>History",

@@ -1130,3 +1130,75 @@ test('2e: the opening lines are replayed without their spindle / coolant words (
   const ctx = makeEnv().ctx;
   assert.deepEqual(Array.from(ctx.recoveryHeaderWithoutSpindle(['G21 G90 G54', 'M3 S12000', 'G17 M8', '(comment)', 'S8000M3', 'T1'])), ['G21 G90 G54', 'G17', '(comment)', 'T1']);
 });
+
+// ============================================================ Pemulihan 2f: 50 % feed, then step by step to 100 %
+function feedEnv(over) {
+  const env = open(120, over);
+  env.fro = [];
+  // what websocket.js feedOverride does: the hook first, then the slider / the server
+  env.ctx.feedOverride = (p) => { env.ctx.recoveryFeedUserTouched(); env.fro.push(p); };
+  return env;
+}
+
+test('2f: the dialog offers 50 % (the default) / 75 % / 100 %', () => {
+  const c = open(120).dlg().content;
+  for (const p of [50, 75, 100]) assert.ok(c.includes('data-pct="' + p + '">' + p + '%</button>'), p);
+  assert.match(c, /recovery-feed-pct active" data-pct="50"/);
+});
+
+test('2f: Lanjutkan sets the feed override to 50 % BEFORE the cut; nothing changes until the cut is past N (+ the lines the controller holds); then +10 % a second to 100 %', () => {
+  const env = feedEnv();
+  assert.ok(env.clickStart());
+  env.prepDone();
+  assert.deepEqual(env.fro, [], 'the prep job runs at the normal feed');
+  env.pauseGo();
+  assert.deepEqual(env.fro, [50]);
+  assert.equal(env.posted.length, 1);
+  const before = env.intervals.length;
+  env.ctx.recoveryFeedOnLine(130); // N = 120: past N, but within the 40 lines the controller may still hold
+  env.ctx.recoveryFeedOnLine(159);
+  assert.equal(env.intervals.length, before, 'no ramp yet');
+  env.ctx.recoveryFeedOnLine(160);
+  assert.equal(env.intervals.length, before + 1, 'the ramp starts');
+  env.ctx.recoveryFeedOnLine(170);
+  assert.equal(env.intervals.length, before + 1, 'once');
+  const tick = env.intervals[env.intervals.length - 1];
+  for (let i = 0; i < 7; i++) tick();
+  assert.deepEqual(env.fro, [50, 60, 70, 80, 90, 100], 'step by step, never past 100');
+  assert.ok(env.cleared.length >= 1, 'the timer is stopped at 100 %');
+});
+
+test('2f: the user moves the Feed slider -> the automation stops and their value stays; 75 % and 100 % choices', () => {
+  const env = feedEnv();
+  env.clickStart(); env.prepDone(); env.pauseGo();
+  env.ctx.recoveryFeedOnLine(200);
+  env.ctx.feedOverride(120); // the slider
+  const tick = env.intervals[env.intervals.length - 1];
+  tick(); tick();
+  assert.deepEqual(env.fro, [50, 120], 'no more automatic steps after the user\'s own value');
+  // 75 %
+  const e75 = feedEnv();
+  e75.clickStart();
+  e75.ctx.recoveryPrep.feedPct = 75; // as the 75 % button sets it on the session
+  e75.prepDone(); e75.pauseGo();
+  assert.deepEqual(e75.fro, [75]);
+  // 100 %: nothing touched at all
+  const e100 = feedEnv();
+  e100.clickStart();
+  e100.ctx.recoveryPrep.feedPct = 100;
+  e100.prepDone(); e100.pauseGo();
+  assert.deepEqual(e100.fro, []);
+});
+
+test('2f: the job stops or ends while still slow -> back to 100 % (the next job is not slowed); wiring', () => {
+  const env = feedEnv();
+  env.clickStart(); env.prepDone(); env.pauseGo();
+  env.ctx.recoveryFeedStop(true);
+  assert.deepEqual(env.fro, [50, 100]);
+  const ws = read('app/js/websocket.js');
+  assert.match(ws, /function feedOverride\(step\) \{\s*if \(typeof recoveryFeedUserTouched === 'function'\) recoveryFeedUserTouched\(\);/);
+  assert.match(ws, /socket\.on\("queueCount", function\(data\) \{\s*if \(typeof recoveryFeedOnLine === 'function' && data && data\.length > 2\) recoveryFeedOnLine\(data\[2\]\);/);
+  assert.match(ws, /recoveryFeedStop\(true\); \/\/ Pemulihan 2f: the cut ended/);
+  assert.match(ws, /socket\.on\("jobStopped", function\(data\) \{[\s\S]*?recoveryFeedStop\(true\);/);
+  for (const l of ['id', 'en']) for (const k of ['feedLabel', 'feedWhy']) assert.ok(JSON.parse(read('app/i18n/ui.' + l + '.json')).recovery[k], l + ' ' + k);
+});

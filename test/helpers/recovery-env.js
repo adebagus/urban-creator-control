@@ -61,6 +61,7 @@ const FUNCS = [
   'recoveryShow3DView', 'recoverySendJob', 'startFromHere',
   'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryRewindReason', // Pemulihan 2d
   'recoverySpinupLines', 'recoveryPrepDone', 'recoveryPrepStopped', 'recoveryGoCut', 'recoveryCancelSafe', 'recoveryHeaderWithoutSpindle', // Pemulihan 2e
+  'recoveryFeedSet', 'recoveryFeedStart', 'recoveryFeedOnLine', 'recoveryFeedUserTouched', 'recoveryFeedStop', // Pemulihan 2f
 ];
 const VARS = [
   'var RECOVERY_DEFAULT_REWIND',
@@ -69,6 +70,7 @@ const VARS = [
   'var RECOVERY_UNSAFE_HEADER_RE', 'var RECOVERY_PREMOVE_RE',
   'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM', // Pemulihan 2d
   'var recoveryPrep', // Pemulihan 2e
+  'var RECOVERY_FEED_CHOICES', 'var RECOVERY_FEED_DEFAULT', 'var RECOVERY_FEED_AFTER_LINES', 'var RECOVERY_FEED_STEP', 'var recoveryFeed ', 'var recoveryFeedOwn', // Pemulihan 2f
 ];
 
 // opts: text (editor content, default PROGRAM), loadedName, status (connectionStatus, default 1), ack, storage, throwStorage

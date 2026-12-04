@@ -319,6 +319,7 @@ function initSocket() {
 
   socket.on("jobComplete", function(data) {
     if (typeof recoveryPrepDone === 'function') recoveryPrepDone(data); // Pemulihan 2e: the pause before the cut
+    if (typeof recoveryFeedStop === 'function' && data && data.jobStartTime) recoveryFeedStop(true); // Pemulihan 2f: the cut ended
 
     // The server emits jobComplete from send1Q's "queue is empty" branch, which
     // also runs for a stopped/interrupted job or a lone console command
@@ -417,6 +418,7 @@ function initSocket() {
   // produce it except at the moment a job actually dies.
   socket.on("jobStopped", function(data) {
     if (typeof recoveryPrepStopped === 'function') recoveryPrepStopped(); // Pemulihan 2e
+    if (typeof recoveryFeedStop === 'function') recoveryFeedStop(true); // Pemulihan 2f
     // Must describe a real, timed run - anything else is noise, not history.
     if (!data || !(data.jobStartTime > 0) || !(data.jobEndTime >= data.jobStartTime)) return;
     // Only the desktop page loads the job-history code (jobstats.js).
@@ -456,6 +458,7 @@ function initSocket() {
   });
 
   socket.on("queueCount", function(data) {
+    if (typeof recoveryFeedOnLine === 'function' && data && data.length > 2) recoveryFeedOnLine(data[2]); // Pemulihan 2f
     // calc percentage
     var left = data[0]
     var total = data[1]
@@ -1348,6 +1351,7 @@ function sendGcode(gcode) {
 }
 
 function feedOverride(step) {
+  if (typeof recoveryFeedUserTouched === 'function') recoveryFeedUserTouched(); // Pemulihan 2f: the user's own value ends the ramp
   if (socket) {
     socket.emit('feedOverride', step);
     $('#fro').data('slider').buff(((step - 10) * 100) / (200 - 10))
