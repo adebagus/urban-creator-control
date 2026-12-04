@@ -1,3 +1,15 @@
+# UC CONTROL 2.1.1
+
+Perbaikan dari pemakaian nyata (lihat RELEASE_NOTES-2.1.1.md):
+
+- Tab **Pemulihan** = info saja (sumber, waktu/penyebab, terhenti di baris N, disarankan K dari salinan G-code
+  + alasan, sistem koordinat, modal di baris N). **Muat G-code yang terhenti** hanya memuat file.
+- **Mulai dari Baris** umum untuk G-code apa pun, satu job tanpa jeda (Z aman → titik mulai → spindle + spin-up →
+  turun feed plunge → baris yang dipilih); info isi baris + panjang segmen.
+- **Feed awal 50%** (75/100%) untuk setiap Mulai dari Baris, naik ke 100%; kembali 100% di akhir job.
+- Set Zero tanpa konfirmasi saat ada catatan (Urungkan tetap ada); dialog saat app dibuka = info + Tutup.
+- Mode aktif di ribbon (Router / Laser) berwarna hijau.
+
 # UC CONTROL 2.1.0
 
 Tampilan kerja baru, dua bahasa, preview laser, dan dukungan board grblHAL (UC-200) di samping GRBL Mythos (UC-100).
