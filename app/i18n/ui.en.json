@@ -648,7 +648,7 @@
     "skipAsk": "The required step is not marked done. Continue only if the work zero is right.",
     "skipYes": "I set the zero myself",
     "rewindLabel": "Go back along the path:",
-    "rewindWhy": "Line {k}: ±{mm} mm of cutting path before line {n} (starts at the beginning of a line).",
+    "rewindWhy": "Back ±{mm} mm of path from line {n} → start at the beginning of line {k}.",
     "rewindZero": "Starts right at line {n} (0 mm back).",
     "rewindShort": "Only {mm} mm of path before line {n} - start at line {k}.",
     "pauseStep": "PAUSE",
@@ -660,7 +660,10 @@
     "pauseCancel": "Cancel",
     "pauseCancelled": "Cancelled before going down: spindle and coolant off, Z stays up. The recovery note stays.",
     "feedLabel": "Starting feed:",
-    "feedWhy": "The feed override starts at this value (on the Feed slider), then goes up +10% a second to 100% once past the stopped line. Moving the slider yourself stops the automation."
+    "feedWhy": "The feed override starts at this value (on the Feed slider), then goes up +10% a second to 100% once past the stopped line. Moving the slider yourself stops the automation.",
+    "startWhy": "Why",
+    "rewindLong": "Line {k} is {mm} mm long → start at the beginning of line {k}.",
+    "rewindEstimate": "An estimate of {b} lines before line {n} - open the file to work it out from the path length."
   },
   "zero": {
     "caption": "Zero<br>History",

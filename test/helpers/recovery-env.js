@@ -59,7 +59,7 @@ const FUNCS = [
   'recoveryCodeOf', 'recoveryFileFacts', 'recoveryHeaderLength', 'recoveryModalState', 'recoveryEntryPlan', 'recoveryRunPayload', 'recoveryPlanStart', 'recoveryConnectionStatus',
   'recoveryStartDialogHtml', 'recoveryStartMessagesHtml', 'showStartFromLine', 'recoveryInitStartForm', 'recoveryStartRun',
   'recoveryShow3DView', 'recoverySendJob', 'startFromHere',
-  'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryRewindReason', // Pemulihan 2d
+  'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryRewindReason', 'recoveryStoppedLine', // Pemulihan 2d
   'recoverySpinupLines', 'recoveryPrepDone', 'recoveryPrepStopped', 'recoveryGoCut', 'recoveryCancelSafe', 'recoveryHeaderWithoutSpindle', // Pemulihan 2e
   'recoveryFeedSet', 'recoveryFeedStart', 'recoveryFeedOnLine', 'recoveryFeedUserTouched', 'recoveryFeedStop', // Pemulihan 2f
 ];

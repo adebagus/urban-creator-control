@@ -28,7 +28,7 @@ const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine
   'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
   'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt',
   'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo', 'recoveryZeroHtml',
-  'recoveryKFor', 'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryCodeOf'];
+  'recoveryKFor', 'recoveryKInfo', 'recoveryRewindReason', 'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryCodeOf'];
 const WZ = read('app/js/wcs-zero.js');
 const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var recoveryFlow', 'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM'];
 
@@ -104,11 +104,11 @@ test('the panel: file, when, why, "terhenti di baris N dari M", "disarankan mula
   const d = e.last();
   assert.match(d.title, /Pemulihan job terputus/);
   const c = d.content;
-  for (const s of ['tutup-kotak.nc', 'Koneksi ke controller terputus (USB / port)', '1502 dari 4200', '<td class="recovery-k">1493</td>', 'X 120.500   Y 33.250   Z -3.000', 'Probe ulang XYZ di pojok yang sama', 'D:\\cnc\\tutup-kotak.nc']) {
+  for (const s of ['tutup-kotak.nc', 'Koneksi ke controller terputus (USB / port)', '1502 dari 4200', '<td class="recovery-k">1492</td>', 'X 120.500   Y 33.250   Z -3.000', 'Probe ulang XYZ di pojok yang sama', 'D:\\cnc\\tutup-kotak.nc']) {
     assert.ok(c.includes(s), s + ' in ' + c);
   }
   assert.ok(/2026/.test(c), 'the time it stopped');
-  assert.deepEqual(Array.from(d.actions, (a) => a.caption.replace(/<[^>]+>\s*/g, '')), ['Lanjut: Mulai dari Baris 1493', 'Salin info', 'Hapus catatan', 'Tutup']);
+  assert.deepEqual(Array.from(d.actions, (a) => a.caption.replace(/<[^>]+>\s*/g, '')), ['Lanjut: Mulai dari Baris 1492', 'Salin info', 'Hapus catatan', 'Tutup']);
   // unknown position / no total / every cause has a text in both languages
   e.ctx.recoveryPanelOpen = false; vm.runInContext('recoveryPanelOpen = false', e.ctx);
   e.ctx.showRecoveryPanel(NOTE({ workPos: null, totalLines: 0, ackedLine: 0 }));
@@ -160,20 +160,20 @@ test('"Buka file & Mulai dari Baris K": the loaded file -> Start from Line (K fi
   const same = env({ loaded: 'tutup-kotak.nc', homing: true, homed: true });
   same.ctx.showRecoveryPanel(NOTE());
   same.last().actions[0].onclick();
-  assert.deepEqual(same.started, [['showStartFromLine', 1503, 'recovery']], 'showStartFromLine suggests 1503 - 10 = 1493');
+  assert.deepEqual(same.started, [['showStartFromLine', 1502, 'recovery']], 'the same N as the panel: the last line the controller answered (8)');
   assert.deepEqual(same.emitted, []);
   const other = env({ loaded: 'lain.nc', ack: { ok: true, path: 'D:\\cnc\\tutup-kotak.nc' }, homing: true, homed: true });
   other.ctx.showRecoveryPanel(NOTE());
   other.last().actions[0].onclick();
   assert.deepEqual(other.emitted, ['openRecoveryFile']);
   other.flush();
-  assert.deepEqual(other.started, [['showStartFromLine', 1503, 'recovery']]);
+  assert.deepEqual(other.started, [['showStartFromLine', 1502, 'recovery']]);
   const gone = env({ loaded: '', ack: { ok: false, path: 'D:\\cnc\\tutup-kotak.nc' }, homing: true, homed: true });
   gone.ctx.showRecoveryPanel(NOTE());
   gone.last().actions[0].onclick();
   gone.flush();
   assert.deepEqual(gone.started, []);
-  assert.match(gone.last().content, /File tidak ditemukan lagi di disk[\s\S]*Mulai dari Baris 1493[\s\S]*tutup-kotak\.nc/);
+  assert.match(gone.last().content, /File tidak ditemukan lagi di disk[\s\S]*Mulai dari Baris 1492[\s\S]*tutup-kotak\.nc/);
   // nothing in the panel sends G-code or starts a job by itself
   for (const n of ['showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryAskDelete']) assert.doesNotMatch(fn(n), /sendGcode|runJob|XMLHttpRequest|runJobFile/, n);
 });
@@ -183,7 +183,7 @@ test('"Salin info": the facts as text on the clipboard; the panel stays open', (
   e.ctx.showRecoveryPanel(NOTE());
   assert.equal(e.last().actions[1].cls, '', 'not js-dialog-close');
   e.last().actions[1].onclick();
-  assert.match(e.clip, /^Pemulihan job terputus\nFile: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1493\nPosisi kerja terakhir: X 120\.500 {3}Y 33\.250 {3}Z -3\.000\nSistem koordinat: G54\nModal terakhir: G21 G90 G17 F800 S12000 M3 M8 T1\nD:\\cnc\\tutup-kotak\.nc\nHoming \/ Set Zero dulu/);
+  assert.match(e.clip, /^Pemulihan job terputus\nFile: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1492\nAlasan: Perkiraan 10 baris sebelum baris 1502 - buka file-nya untuk menghitung dari panjang jalur\.\nPosisi kerja terakhir: X 120\.500 {3}Y 33\.250 {3}Z -3\.000\nSistem koordinat: G54\nModal terakhir: G21 G90 G17 F800 S12000 M3 M8 T1\nD:\\cnc\\tutup-kotak\.nc\nHoming \/ Set Zero dulu/);
   assert.equal(e.text['#recoveryCopied'], 'Info tersalin.');
 });
 
@@ -205,7 +205,7 @@ test('English', () => {
   const e = env({ lang: 'en' });
   e.ctx.showRecoveryPanel(NOTE({ cause: 'crash' }));
   assert.match(e.last().content, /App \/ PC went down \(power cut \/ crash\)[\s\S]*1502 of 4200/);
-  assert.match(e.last().actions[0].caption, /Continue: Start from Line 1493/);
+  assert.match(e.last().actions[0].caption, /Continue: Start from Line 1492/);
 });
 
 test('wiring: the tab bar button, the socket event, the server pushes the note on connect and on every change', () => {
@@ -293,7 +293,7 @@ test('2b: homing off ($22=0): 1 Probe XYZ again at the same corner -> 2 Lanjut, 
   e.ctx.showRecoveryPanel(NOTE());
   assert.deepEqual(stepIds(e), ['probeXYZ']);
   assert.match(e.last().content, /Tanpa homing, posisi nol hilang setelah mati listrik; probe ulang di pojok yang sama\./);
-  assert.match(e.last().content, /Lanjut: Mulai dari Baris 1493/);
+  assert.match(e.last().content, /Lanjut: Mulai dari Baris 1492/);
   // the XYZ probe done (the Probe panel tells us) -> tick, the panel back, Lanjut ready
   e.ctx.recoveryNoteSet(NOTE());
   e.ctx.$ = ((orig) => (x) => (x && x.getAttribute ? { attr: () => x.getAttribute() } : orig(x)))(e.ctx.$);
@@ -316,7 +316,7 @@ test('2b: Lanjut before the required step: asks "Saya sudah set nol sendiri" fir
   assert.equal(ask.actions[0].caption, 'Saya sudah set nol sendiri');
   assert.deepEqual(e.started, []);
   ask.actions[0].onclick();
-  assert.deepEqual(e.started, [['showStartFromLine', 1503, 'recovery']]);
+  assert.deepEqual(e.started, [['showStartFromLine', 1502, 'recovery']]);
   for (const l of ['id', 'en']) for (const k of ['flowHoming', 'flowNoHoming', 'noHomingWhy', 'stepHome', 'doHome', 'stepProbeZ', 'doProbeZ', 'stepProbeXYZ', 'doProbeXYZ', 'optional', 'stepGo', 'goStart', 'skipTitle', 'skipAsk', 'skipYes']) assert.ok(UI[l].recovery[k], l + ' ' + k);
 });
 
@@ -374,6 +374,26 @@ test('2d: the panel K follows the path length when the file of the note is in th
   // 20 mm back from 40 at 3 mm a line: 39..33 = 21 mm -> K = 33
   assert.ok(e.last().content.includes('<td class=\"recovery-k\">33</td>'), e.last().content);
   const other = env({ loaded: 'lain.nc', program: prog.join(String.fromCharCode(10)) });
-  other.ctx.showRecoveryPanel(NOTE({ resumeLine: 40 }));
-  assert.ok(other.last().content.includes('<td class=\"recovery-k\">30</td>'), 'another file loaded: the line-count estimate');
+  other.ctx.showRecoveryPanel(NOTE({ resumeLine: 40, ackedLine: 39 }));
+  assert.ok(other.last().content.includes('<td class=\"recovery-k\">29</td>'), 'another file loaded: the line-count estimate');
+});
+
+// bench Des 2026 (8): "Disarankan mulai baris" was the same as "Terhenti di baris" (29 = 29)
+test('8: short lines -> K goes back several lines, with the reason; a long stopped line -> K = that line, "panjang ... mm"', () => {
+  const nl = String.fromCharCode(10);
+  // 2 mm a line: N = 40 (the last ACKed); 20 mm = lines 40..31 -> K = 31
+  const short = ['G21 G90', 'G0 X0 Y0 Z0', 'G1 Z-1 F100'];
+  for (let i = 1; i <= 45; i++) short.push('G1 X' + (i * 2));
+  const a = env({ loaded: 'tutup-kotak.nc', program: short.join(nl) });
+  a.ctx.showRecoveryPanel(NOTE({ resumeLine: 41, ackedLine: 40, totalLines: 48 }));
+  assert.ok(a.last().content.includes('<th>Terhenti di baris</th><td>40 dari 48</td>'));
+  assert.ok(a.last().content.includes('<td class="recovery-k">31</td>'), 'several lines back');
+  assert.ok(a.last().content.includes('<th>Alasan</th><td>Mundur ±20 mm jalur dari baris 40 → mulai dari awal baris 31.</td>'));
+  // a long stopped line (85 mm) -> it starts at its own beginning, and says why
+  const long = ['G21 G90', 'G0 X0 Y0 Z0', 'G1 Z-1 F100', 'G1 X5', 'G1 X90'];
+  const b = env({ loaded: 'tutup-kotak.nc', program: long.join(nl) });
+  b.ctx.showRecoveryPanel(NOTE({ resumeLine: 6, ackedLine: 5, totalLines: 5 }));
+  assert.ok(b.last().content.includes('<td class="recovery-k">5</td>'));
+  assert.ok(b.last().content.includes('<th>Alasan</th><td>Baris 5 panjang 85 mm → mulai dari awal baris 5.</td>'));
+  for (const l of ['id', 'en']) for (const k of ['startWhy', 'rewindWhy', 'rewindLong', 'rewindEstimate']) assert.ok(UI[l].recovery[k], l + ' ' + k);
 });

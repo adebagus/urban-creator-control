@@ -89,10 +89,10 @@ test('END TO END (ribbon button): asks the server, then behaves the same', () =>
 test('END TO END (GCODE Editor right-click): the same dialog, pre-filled 20 mm of path back from the chosen line - and the 3D View is shown', () => {
   const env = makeEnv();
   env.ctx.startFromHere(90);
-  assert.equal(env.prefill().start, 79); // 89..85 + 84 + 83..80 = 18.8 mm, + 79 = 20.2 mm
+  assert.equal(env.prefill().start, 80); // 90 + 89..85 + 84 + 83..80 = 20.2 mm (N itself counts, 8)
   env.viewerActive = false; // the right-click menu lives in the GCODE Editor tab
   env.startAll();
-  assertJobStartsAt(env, 79);
+  assertJobStartsAt(env, 80);
   assert.deepEqual(env.tabs, ['#gcodeviewertab'], 'the view went TO the 3D View');
 });
 
@@ -439,7 +439,7 @@ test('ribbon label: the notifications point at the new name', () => {
 test('wiring: the button opens the dialog in one place - the saved line only when the record belongs to the loaded file', () => {
   const rj = extractFunction(RESUME, 'recoverJob');
   assert.match(rj, /if \(!recoveryEditorHasProgram\(\)\) \{\n    showRecoveryNoFile\(/);
-  assert.match(rj, /if \(usable && recoveryRecordMatchesFile\(info\)\) \{\n    recoveryStartAt\(info\.resumeLine\);/);
+  assert.match(rj, /if \(usable && recoveryRecordMatchesFile\(info\)\) \{\n    recoveryStartAt\(recoveryStoppedLine\(info\)\);/, 'N as the panel shows it (bench Des 2026, 8)');
   assert.match(rj, /showStartFromLine\(1, 'manual'\)/);
   assert.match(extractFunction(RESUME, 'recoveryStartAt'), /showStartFromLine\(stoppedLine, 'recovery'\)/);
   assert.ok(!/runJob|sendGcode|setValue|POST|#file/.test(rj + extractFunction(RESUME, 'recoveryStartAt')), 'it only opens a dialog');

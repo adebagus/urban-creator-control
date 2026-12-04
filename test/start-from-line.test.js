@@ -67,7 +67,7 @@ test('dialog: title, description, job info, suggestion and note - the requested 
   assert.ok(d.content.includes('Pekerjaan Anda (total <b>200</b> baris) terhenti sekitar baris <b>120</b>.'));
   // Pemulihan 2d: 20 mm of cutting path back from line 120 - lines 119 (6.08 mm), 118..113 (6 x 1.41) and 112 (6.08) = 20.65 mm
   assert.ok(d.content.includes('Disarankan mulai sekitar baris <b id="recoverySuggested">112</b> untuk hasil lebih aman.'));
-  assert.ok(d.content.includes('Baris 112: ±20,7 mm jalur potong sebelum baris 120 (mulai di awal baris).'));
+  assert.ok(d.content.includes('Mundur ±22,1 mm jalur dari baris 120 → mulai dari awal baris 112.'));
   assert.ok(d.content.includes('Pastikan mesin sudah di-Home dan Set Zero ulang sebelum melanjutkan.'));
 });
 
@@ -114,7 +114,7 @@ test('dialog: start line clamps into the file, and a stopped line beyond the fil
 });
 
 test('dialog: line 1 (and small numbers) pre-fill 1 - never 0 or negative', () => {
-  for (const [x, k] of [[1, 1], [5, 1], [10, 5], [11, 5]]) { // 2d: 9..6 + the 6 mm plunge on line 5 pass 20 mm
+  for (const [x, k] of [[1, 1], [5, 1], [10, 5], [11, 6]]) { // 2d (8): N itself first - 10: 10..6 + the 6 mm plunge on 5; 11: 11..6 = 20.2 mm
     const env = open(x);
     assert.equal(env.prefill().start, k, 'X=' + x);
   }
@@ -1106,9 +1106,9 @@ test('2d: K always at the start of a line; 0 / 10 / 20 / 50 mm; a short file -> 
   const prog = ['G21 G90', 'G0 X0 Y0 Z0', 'G1 Z-1 F100'];
   for (let i = 1; i <= 20; i++) prog.push('G1 X' + (i * 3)); // 3 mm a line
   const r = (n, mm) => JSON.parse(JSON.stringify(ctx.recoveryRewindByDistance(prog, n, mm)));
-  assert.deepEqual(r(20, 0), { line: 20, mm: 0, short: false });
-  assert.equal(r(20, 10).line, 16, 'lines 19,18,17 = 9 mm, +16 = 12 mm >= 10 -> starts at the beginning of line 16');
-  assert.deepEqual(r(3, 50), { line: 1, mm: 0, short: true }, 'nothing cut before: line 1, said as short');
+  assert.deepEqual(r(20, 0), { line: 20, mm: 0, short: false, long: false });
+  assert.equal(r(20, 10).line, 17, 'lines 20,19,18 = 9 mm, +17 = 12 mm >= 10 -> the beginning of line 17 (N itself counts, 8)');
+  assert.deepEqual(r(3, 50), { line: 1, mm: 1, short: true, long: false }, 'nothing cut before: line 1, said as short');
 });
 
 test('2d: laser files start at the raster line itself (0 mm); a router file 20 mm; the dialog offers 0/10/20/50 and explains K', () => {

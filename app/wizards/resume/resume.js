@@ -168,7 +168,7 @@ function recoverJob(info) {
     return;
   }
   if (usable && recoveryRecordMatchesFile(info)) {
-    recoveryStartAt(info.resumeLine); // pre-filled from the saved job
+    recoveryStartAt(recoveryStoppedLine(info)); // pre-filled from the saved job (N as the panel shows it)
     return;
   }
   // no saved job, or one that belongs to another file: the user chooses the line
@@ -258,15 +258,23 @@ function recoveryPosText(p) {
 // Pemulihan 2d: K for the panel - by path length when the note's file is in the
 // editor (the same as the Start from Line dialog), else the line-count estimate
 function recoveryKFor(n) {
+  return recoveryKInfo(n).k;
+}
+
+// bench Des 2026 (8): K and why, from the SAME N the panel shows ("terhenti di
+// baris N" = the last line the controller answered)
+function recoveryKInfo(n) {
+  var stopped = recoveryStoppedLine(n);
   if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName && typeof recoveryRewindByDistance === 'function') {
     var lines = recoveryProgramText().split('\n');
     var mm = recoveryDefaultRewindMm();
-    if (n.resumeLine <= lines.length) {
-      var r = recoveryRewindByDistance(lines, n.resumeLine, mm);
-      if (r.mm > 0 || mm === 0) return r.line;
+    if (stopped <= lines.length) {
+      var r = recoveryRewindByDistance(lines, stopped, mm);
+      if (r.mm > 0 || mm === 0) return { k: r.line, why: recoveryRewindReason(r, stopped) };
     }
   }
-  return recoverySuggestedLine(n.resumeLine);
+  var k = recoverySuggestedLine(stopped);
+  return { k: k, why: t('ui:recovery.rewindEstimate', { n: stopped, b: stopped - k }) };
 }
 
 // "terhenti di baris N dari M": N = the last line the controller acknowledged
@@ -283,6 +291,7 @@ function recoveryFacts(n) {
     [t('ui:recovery.cause.label'), recoveryCauseText(n.cause)],
     [t('ui:recovery.stoppedAt'), of],
     [t('ui:recovery.startAt'), String(recoveryKFor(n))],
+    [t('ui:recovery.startWhy'), recoveryKInfo(n).why],
     [t('ui:recovery.pos'), recoveryPosText(n.workPos)],
     [t('ui:recovery.wcs'), n.modals && n.modals.wcs ? n.modals.wcs : '-'],
     [t('ui:recovery.modals'), recoveryModalsText(n.modals)]
@@ -497,14 +506,14 @@ function showRecoveryPanel(info) {
 // there), then the same dialog.
 function recoveryOpenAndStart(n) {
   if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName) {
-    recoveryStartAt(n.resumeLine);
+    recoveryStartAt(recoveryStoppedLine(n));
     return;
   }
   if (typeof socket === 'undefined' || !socket) return;
   socket.emit('openRecoveryFile', function(r) {
     if (r && r.ok) {
       setTimeout(function() {
-        recoveryStartAt(n.resumeLine);
+        recoveryStartAt(recoveryStoppedLine(n));
       }, 300); // the editor has the file (gcodeupload came first); let the view settle
       return;
     }
@@ -787,24 +796,29 @@ function recoveryPathLengths(lines, upto) {
   return out;
 }
 
-// -> { line: K, mm: the path actually covered, short: true when the file ran out before mm }
+// -> { line: K, mm: the path covered from the start of K to the end of N,
+//      short: the file ran out before mm, long: line N alone is mm or more }
+// The bit was somewhere IN the stopped line N (its "ok" came, the move may not
+// have ended), so N's own length counts first: a long N - "baris 29 panjang
+// 85 mm" - starts at the beginning of N; short lines go back several lines.
 function recoveryRewindByDistance(lines, stoppedLine, mm) {
   var n = Math.max(1, Math.min(parseInt(stoppedLine, 10) || 1, lines.length));
-  if (!(mm > 0)) return { line: n, mm: 0, short: false };
-  var lens = recoveryPathLengths(lines, n);
+  if (!(mm > 0)) return { line: n, mm: 0, short: false, long: false };
+  var lens = recoveryPathLengths(lines, n + 1);
   var sum = 0;
-  for (var i = n - 2; i >= 0; i--) {
+  for (var i = n - 1; i >= 0; i--) {
     sum += lens[i];
-    if (sum >= mm - 1e-9) return { line: i + 1, mm: sum, short: false };
+    if (sum >= mm - 1e-9) return { line: i + 1, mm: sum, short: false, long: i === n - 1 };
   }
-  return { line: 1, mm: sum, short: true };
+  return { line: 1, mm: sum, short: true, long: false };
 }
 
 function recoveryRewindReason(r, stoppedLine) {
   if (!(r.mm > 0) && !r.short) return t('ui:recovery.rewindZero', { n: stoppedLine });
   var mm = String(Math.round(r.mm * 10) / 10);
   if (typeof i18nLang === 'undefined' || i18nLang !== 'en') mm = mm.replace('.', ',');
-  return t(r.short ? 'ui:recovery.rewindShort' : 'ui:recovery.rewindWhy', { k: r.line, mm: mm, n: stoppedLine });
+  var key = r.short ? 'rewindShort' : r.long ? 'rewindLong' : 'rewindWhy';
+  return t('ui:recovery.' + key, { k: r.line, mm: mm, n: stoppedLine });
 }
 
 // The file's opening lines: everything before the first line that moves an axis
