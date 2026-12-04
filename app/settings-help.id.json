@@ -1,18 +1,19 @@
 {
   "_meta": {
     "bahasa": "id",
-    "versi": "draf-1 (27 Nov 2026)",
+    "versi": "draf-2 (4 Des 2026)",
     "catatan": "Nama & nilai setting tetap bahasa Inggris di UI. File ini hanya teks bantuan. 'rentang_wajar' dipakai untuk sorotan kuning (peringatan), BUKAN larangan. Semua angka saran adalah titik awal; sesuaikan dengan mesin.",
     "field": {
       "ringkas": "Tooltip satu kalimat (hover)",
-      "penjelasan": "Isi panel saat ikon (i) diklik",
+      "penjelasan": "Isi panel saat tombol Info diklik",
       "satuan": "Satuan nilai",
       "saran": "Daftar contoh nilai / cara memilih",
       "rentang_wajar": "[min, max] untuk sorotan kuning; null = tidak dicek",
       "jika_terlalu_besar / jika_terlalu_kecil": "Gejala yang terlihat user",
       "kalkulator": "Jenis kalkulator bantu (opsional)",
       "khusus_mythos": "true = hanya tampil/berlaku di firmware GRBL Mythos"
-    }
+    },
+    "sumber_mythos": "GRBL Mythos v53 (report.c, settings.c, defaults.h, tool_change.c, motion_control.c)"
   },
   "settings": {
     "$0": {
@@ -146,6 +147,17 @@
       "kalkulator": null,
       "khusus_mythos": false
     },
+    "$16": {
+      "ringkas": "Membalik sinyal PWM spindle/laser (0 = normal, 1 = terbalik).",
+      "penjelasan": "Saat 1, keluaran PWM dibalik: spindle/laser mati = sinyal tinggi terus, daya penuh = sinyal rendah. Untuk driver laser/spindle yang aktif-rendah (active-low). Berlaku langsung tanpa reset.",
+      "satuan": "0 / 1",
+      "saran": ["Default firmware: 0", "Driver laser/spindle active-low: 1 — lihat dokumentasi modul laser/driver"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Pada driver biasa: laser/spindle menyala penuh saat seharusnya mati, dan melemah saat S dinaikkan.",
+      "jika_terlalu_kecil": "Pada driver active-low: kebalikannya — menyala saat seharusnya mati.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
     "$20": {
       "ringkas": "Batas lunak: menolak perintah yang keluar area kerja.",
       "penjelasan": "Controller menolak gerakan yang melewati ukuran mesin ($130–$132). Hanya bekerja bila homing aktif ($22 = 1), karena controller perlu tahu titik nol mesin.",
@@ -249,7 +261,11 @@
       "ringkas": "Nilai S yang dianggap putaran spindle penuh (PWM 100%).",
       "penjelasan": "Perintah S di G-code dibandingkan dengan angka ini untuk menentukan kuat PWM. Samakan dengan nilai S maksimum yang dipakai di software CAM.",
       "satuan": "RPM (atau skala bebas)",
-      "saran": ["Spindle/VFD: RPM maksimum spindle, mis. 24000", "Laser: 1000 (samakan dengan setting LightBurn)", "Trim router lewat relay: biarkan 1000"],
+      "saran": [
+        "Spindle/VFD: RPM maksimum spindle, mis. 24000",
+        "Laser: 1000 (samakan dengan setting LightBurn)",
+        "Trim router lewat relay: biarkan 1000"
+      ],
       "rentang_wajar": [1, 100000],
       "jika_terlalu_besar": "Spindle/laser lebih lemah dari yang diminta.",
       "jika_terlalu_kecil": "Spindle/laser sudah penuh sebelum nilai S maksimum.",
@@ -277,6 +293,48 @@
       "jika_terlalu_kecil": "Laser: gerak tersendat dan hasil gosong di sudut.",
       "kalkulator": null,
       "khusus_mythos": false
+    },
+    "$44": {
+      "ringkas": "Homing tahap 1: sumbu yang dihoming pertama (mask).",
+      "penjelasan": "$H menjalankan sampai tiga tahap berurutan: $44, lalu $45, lalu $46. Tiap nilai adalah jumlah bit sumbu yang dihoming bersamaan pada tahap itu: X=1, Y=2, Z=4; 0 = tahap dilewati. Bila ketiganya 0, firmware memakai urutan bawaan (Z, lalu X+Y). Sumbu A (rotary) tidak punya switch, jadi bit A (8) ditolak. Mengubah nilai ini membatalkan status homing — lakukan $H lagi.",
+      "satuan": "mask (X=1, Y=2, Z=4)",
+      "saran": [
+        "Default firmware (router): $44=4 (Z dulu), $45=3 (X+Y bersama), $46=0",
+        "Laser tanpa sumbu Z: $44=3, $45=0 (catatan di defaults.h firmware)"
+      ],
+      "rentang_wajar": [0, 7],
+      "jika_terlalu_besar": "Nilai dengan bit di luar X/Y/Z ditolak firmware (error).",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": true
+    },
+    "$45": {
+      "ringkas": "Homing tahap 2: sumbu yang dihoming pada tahap ini (mask).",
+      "penjelasan": "$H menjalankan sampai tiga tahap berurutan: $44, lalu $45, lalu $46. Tiap nilai adalah jumlah bit sumbu yang dihoming bersamaan pada tahap itu: X=1, Y=2, Z=4; 0 = tahap dilewati. Bila ketiganya 0, firmware memakai urutan bawaan (Z, lalu X+Y). Sumbu A (rotary) tidak punya switch, jadi bit A (8) ditolak. Mengubah nilai ini membatalkan status homing — lakukan $H lagi.",
+      "satuan": "mask (X=1, Y=2, Z=4)",
+      "saran": [
+        "Default firmware (router): $44=4 (Z dulu), $45=3 (X+Y bersama), $46=0",
+        "Laser tanpa sumbu Z: $44=3, $45=0 (catatan di defaults.h firmware)"
+      ],
+      "rentang_wajar": [0, 7],
+      "jika_terlalu_besar": "Nilai dengan bit di luar X/Y/Z ditolak firmware (error).",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": true
+    },
+    "$46": {
+      "ringkas": "Homing tahap 3: sumbu yang dihoming pada tahap ini (mask).",
+      "penjelasan": "$H menjalankan sampai tiga tahap berurutan: $44, lalu $45, lalu $46. Tiap nilai adalah jumlah bit sumbu yang dihoming bersamaan pada tahap itu: X=1, Y=2, Z=4; 0 = tahap dilewati. Bila ketiganya 0, firmware memakai urutan bawaan (Z, lalu X+Y). Sumbu A (rotary) tidak punya switch, jadi bit A (8) ditolak. Mengubah nilai ini membatalkan status homing — lakukan $H lagi.",
+      "satuan": "mask (X=1, Y=2, Z=4)",
+      "saran": [
+        "Default firmware (router): $44=4 (Z dulu), $45=3 (X+Y bersama), $46=0",
+        "Laser tanpa sumbu Z: $44=3, $45=0 (catatan di defaults.h firmware)"
+      ],
+      "rentang_wajar": [0, 7],
+      "jika_terlalu_besar": "Nilai dengan bit di luar X/Y/Z ditolak firmware (error).",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": true
     },
     "$100": {
       "ringkas": "Jumlah langkah motor untuk bergerak 1 mm di sumbu X.",
@@ -491,7 +549,11 @@
       "ringkas": "Jarak maksimum yang boleh ditempuh satu sisi gantry untuk mengejar sisi lain saat squaring.",
       "penjelasan": "Pengaman auto-square. Setelah switch sisi pertama tersentuh, sisi kedua hanya boleh bergerak sejauh ini untuk mencari switch-nya. Kalau switch tidak ditemukan (kabel lepas/switch rusak), homing berhenti dengan ALARM:9 supaya gantry tidak terpelintir.",
       "satuan": "mm",
-      "saran": ["Percobaan pertama: 2", "Pemakaian normal: 5", "Tidak perlu lebih dari kemiringan terbesar yang wajar di mesinmu"],
+      "saran": [
+        "Percobaan pertama: 2",
+        "Pemakaian normal: 5",
+        "Tidak perlu lebih dari kemiringan terbesar yang wajar di mesinmu"
+      ],
       "rentang_wajar": [0.5, 20],
       "jika_terlalu_besar": "Saat switch Y2 rusak, gantry bisa terpelintir jauh sebelum ALARM.",
       "jika_terlalu_kecil": "Gantry yang awalnya agak miring tidak sempat disikukan; ALARM:9.",
@@ -516,12 +578,59 @@
     },
     "$341": {
       "ringkas": "Mode ganti tool (M6).",
-      "penjelasan": "0: M6 menjeda job seperti M0 — ganti mata bit manual, lalu tekan Cycle Start. 1 dan 3: mode tool change otomatis dengan toolsetter (eksperimental).",
+      "penjelasan": "0 (default): M6 menjeda job seperti M0 — spindle dimatikan selama jeda dan menyala lagi setelah Cycle Start. 1: M6 menjeda untuk ganti bit manual — spindle dan coolant dimatikan; setelah Cycle Start coolant kembali, spindle tetap mati sampai program memberi M3/M4. 3: ganti tool otomatis dengan probe toolsetter (eksperimental), memakai $342–$345 dan $347. Nilai 2 ditolak firmware.",
       "satuan": "0 / 1 / 3",
-      "saran": ["Pemakaian umum: 0", "Dengan toolsetter terpasang dan teruji: 1 atau 3"],
+      "saran": ["Pemakaian umum: 0", "Toolsetter terpasang dan teruji: 3 (eksperimental)"],
       "rentang_wajar": [0, 3],
       "jika_terlalu_besar": "-",
       "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$342": {
+      "ringkas": "Jarak maksimum pencarian toolsetter saat ganti tool otomatis ($341=3).",
+      "penjelasan": "Saat M6 dengan $341=3, Z turun dari posisi aman menuju toolsetter paling jauh sejauh ini. Bila toolsetter tidak tersentuh dalam jarak ini, ganti tool gagal dengan ALARM probe. Titik akhir pencarian juga harus masih di dalam langkah Z ($132); kalau tidak, ganti tool ditolak.",
+      "satuan": "mm",
+      "saran": [
+        "Default firmware: 30",
+        "Harus cukup untuk mencapai toolsetter dari posisi aman Z dengan mata bit terpendek yang dipakai"
+      ],
+      "rentang_wajar": null,
+      "jika_terlalu_besar": "Titik akhir pencarian bisa keluar langkah Z ($132) — ganti tool ditolak.",
+      "jika_terlalu_kecil": "Bit pendek tidak sampai ke toolsetter — ALARM probe gagal.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$343": {
+      "ringkas": "Kecepatan pelan untuk sentuhan kedua (pengukuran) ke toolsetter ($341=3).",
+      "penjelasan": "Ganti tool otomatis menyentuh toolsetter dua kali: cepat ($344), mundur ($345), lalu menyentuh lagi pelan dengan kecepatan ini. Bila hasil kedua sentuhan berbeda terlalu jauh, pengukuran ditolak.",
+      "satuan": "mm/menit",
+      "saran": ["Default firmware: 25"],
+      "rentang_wajar": null,
+      "jika_terlalu_besar": "Hasil ukur panjang bit kurang konsisten.",
+      "jika_terlalu_kecil": "Pengukuran lama.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$344": {
+      "ringkas": "Kecepatan sentuhan pertama ke toolsetter, juga kecepatan pindah ke toolsetter ($341=3).",
+      "penjelasan": "Dipakai untuk sentuhan pertama (mencari) ke toolsetter, dan untuk perpindahan XY ke toolsetter pada Z aman.",
+      "satuan": "mm/menit",
+      "saran": ["Default firmware: 200 (profil pabrik)"],
+      "rentang_wajar": null,
+      "jika_terlalu_besar": "Mata bit menyentuh toolsetter terlalu keras.",
+      "jika_terlalu_kecil": "Ganti tool lama.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$345": {
+      "ringkas": "Kecepatan mundur setelah toolsetter tersentuh, juga kecepatan kembali ke posisi kerja ($341=3).",
+      "penjelasan": "Dipakai untuk mundur dari toolsetter di antara dua sentuhan, dan untuk kembali ke posisi kerja pada Z aman setelah pengukuran.",
+      "satuan": "mm/menit",
+      "saran": ["Default firmware: 100"],
+      "rentang_wajar": null,
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "Ganti tool lama.",
       "kalkulator": null,
       "khusus_mythos": true
     },
@@ -529,7 +638,10 @@
       "ringkas": "Posisi X tempat mesin berhenti untuk ganti mata bit, relatif ke toolsetter.",
       "penjelasan": "Saat tool change otomatis, mesin pindah ke posisi ini supaya mata bit mudah diganti. Positif = ke kanan dari toolsetter, negatif = ke kiri. Berguna bila toolsetter dipasang di sisi kanan mesin.",
       "satuan": "mm",
-      "saran": ["0 = tepat di atas toolsetter", "Toolsetter di kanan dan ingin ganti bit agak ke tengah: nilai negatif, mis. -80"],
+      "saran": [
+        "0 = tepat di atas toolsetter",
+        "Toolsetter di kanan dan ingin ganti bit agak ke tengah: nilai negatif, mis. -80"
+      ],
       "rentang_wajar": [-500, 500],
       "jika_terlalu_besar": "Posisi ganti bit terlalu jauh dari toolsetter.",
       "jika_terlalu_kecil": "-",
