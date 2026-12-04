@@ -128,7 +128,7 @@ test('Start from Line 1500 of a 1654-line file: the highlight is around 1500 - N
   const p = c.recoveryRunPayload(text, 1500, 10, facts, 'G21 G90 G0 Z15');
   assert.ok(p.text.split('\n').length < 200, 'the payload is a short slice');
   const h = harness();
-  h.run({ isJob: true, data: p.text, lineOffset: p.lineOffset });
+  h.run({ isJob: true, data: p.goText, lineOffset: p.lineOffset });
   let sliceChecked = 0, oldMax = 0;
   for (const [t, d] of h.counts) {
     assert.equal(d.length, 3);
@@ -139,7 +139,7 @@ test('Start from Line 1500 of a 1654-line file: the highlight is around 1500 - N
   }
   assert.ok(sliceChecked > 60, 'the slice lines were checked (' + sliceChecked + ')');
   assert.ok(oldMax < 200, 'the old formula never got beyond ' + oldMax + ' - the reported bug (126-146)');
-  // the opening lines (raise, units, entry) show a line just BEFORE the requested one, never after it
+  // the cut job's entry lines (plunge, feed) show a line just BEFORE the requested one, never after it
   const first = h.counts[0][1][2];
   assert.ok(first <= 1500 && first >= 1490, 'starts just before line 1500: ' + first);
   const firstSlice = h.counts.find(([t]) => lineOf(t) !== null);
@@ -155,7 +155,7 @@ test('Start from Line at a small line and at the very last line also map exactly
   for (const start of [20, 150, 300]) {
     const p = env.ctx.recoveryRunPayload(text, start, 10, facts, 'G21 G90 G0 Z15');
     const h = harness();
-    h.run({ isJob: true, data: p.text, lineOffset: p.lineOffset });
+    h.run({ isJob: true, data: p.goText, lineOffset: p.lineOffset });
     for (const [t, d] of h.counts) {
       const n = lineOf(t);
       if (n !== null) assert.equal(d[2], n, 'start ' + start + ': "' + t + '"');
@@ -170,7 +170,7 @@ test('the emitted line agrees with what the recovery record would say at the sam
   const env = makeEnv({ text });
   const p = env.ctx.recoveryRunPayload(text, 400, 10, env.ctx.recoveryFileFacts(lines), 'G21 G90 G0 Z15');
   const h = harness();
-  h.ctx.runJob({ isJob: true, data: p.text, lineOffset: p.lineOffset });
+  h.ctx.runJob({ isJob: true, data: p.goText, lineOffset: p.lineOffset });
   for (let i = 0; i < 40; i++) { h.ctx.sentBuffer.shift(); h.ctx.status.comms.blocked = false; h.ctx.send1Q(); }
   const last = h.counts[h.counts.length - 1][1][2];
   h.ctx.jobRecovery.finish('interrupted'); // what USB removal / Stop does

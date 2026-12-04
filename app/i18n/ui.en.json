@@ -647,7 +647,15 @@
     "rewindLabel": "Go back along the path:",
     "rewindWhy": "Line {k}: ±{mm} mm of cutting path before line {n} (starts at the beginning of a line).",
     "rewindZero": "Starts right at line {n} (0 mm back).",
-    "rewindShort": "Only {mm} mm of path before line {n} - start at line {k}."
+    "rewindShort": "Only {mm} mm of path before line {n} - start at line {k}.",
+    "pauseStep": "PAUSE",
+    "prepSent": "Prep sent: safe Z, over the start of line {k}, spindle on. Then a pause.",
+    "pauseTitle": "Check before going down",
+    "pauseAsk": "The bit is above the start point. Check the position. Continue?",
+    "pauseHint": "Continue = down at the file's plunge feed, then cutting from line {k}. Cancel = spindle and coolant off, Z stays up, the note stays.",
+    "pauseGo": "Continue",
+    "pauseCancel": "Cancel",
+    "pauseCancelled": "Cancelled before going down: spindle and coolant off, Z stays up. The recovery note stays."
   },
   "zero": {
     "caption": "Zero<br>History",

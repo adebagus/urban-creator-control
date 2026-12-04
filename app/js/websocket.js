@@ -318,6 +318,7 @@ function initSocket() {
   });
 
   socket.on("jobComplete", function(data) {
+    if (typeof recoveryPrepDone === 'function') recoveryPrepDone(data); // Pemulihan 2e: the pause before the cut
 
     // The server emits jobComplete from send1Q's "queue is empty" branch, which
     // also runs for a stopped/interrupted job or a lone console command
@@ -415,6 +416,7 @@ function initSocket() {
   // one is the only path that records an incomplete job, and the server cannot
   // produce it except at the moment a job actually dies.
   socket.on("jobStopped", function(data) {
+    if (typeof recoveryPrepStopped === 'function') recoveryPrepStopped(); // Pemulihan 2e
     // Must describe a real, timed run - anything else is noise, not history.
     if (!data || !(data.jobStartTime > 0) || !(data.jobEndTime >= data.jobStartTime)) return;
     // Only the desktop page loads the job-history code (jobstats.js).

@@ -647,7 +647,15 @@
     "rewindLabel": "Mundur sepanjang jalur:",
     "rewindWhy": "Baris {k}: ±{mm} mm jalur potong sebelum baris {n} (mulai di awal baris).",
     "rewindZero": "Mulai tepat di baris {n} (mundur 0 mm).",
-    "rewindShort": "Jalur sebelum baris {n} hanya {mm} mm - mulai dari baris {k}."
+    "rewindShort": "Jalur sebelum baris {n} hanya {mm} mm - mulai dari baris {k}.",
+    "pauseStep": "JEDA",
+    "prepSent": "Persiapan dikirim: Z aman, ke atas titik awal baris {k}, spindle menyala. Lalu jeda.",
+    "pauseTitle": "Periksa sebelum turun",
+    "pauseAsk": "Mata pisau di atas titik mulai. Periksa posisi. Lanjutkan?",
+    "pauseHint": "Lanjutkan = turun dengan feed plunge dari file, lalu memotong dari baris {k}. Batal = spindle dan coolant mati, Z tetap di atas, catatan tetap.",
+    "pauseGo": "Lanjutkan",
+    "pauseCancel": "Batal",
+    "pauseCancelled": "Dibatalkan sebelum turun: spindle dan coolant dimatikan, Z tetap di atas. Catatan Pemulihan tetap ada."
   },
   "zero": {
     "caption": "Riwayat<br>Nol",

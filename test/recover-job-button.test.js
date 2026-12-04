@@ -21,17 +21,24 @@ const START = 112; // Pemulihan 2d: 20 mm of cutting path back from line 120 (by
 // The whole point, as an assertion: the job starts at the start line, not at line 1 - and gets there in a way
 // the controller accepts: the raise, the file's opening lines, then Z up / spindle / rapid to where the start
 // line begins / plunge / feed, and only then the start line itself.
-function assertJobStartsAt(job, start, safeZ = 15) {
-  assert.ok(job, 'a job was sent');
+// Pemulihan 2e: the prep job (raise, opening lines, modal state, up, over the start point,
+// spindle, spin-up), the pause answered "Lanjutkan", then the cut job (plunge, feed, file from start)
+function assertJobStartsAt(env, start, safeZ = 15) {
+  assert.ok(env.prep(), 'a prep job was sent');
+  const prep = lines(env.prep().data);
+  assert.equal(prep[0], 'G21 G90 G0 Z' + safeZ, 'the raise is the first line');
+  assert.deepEqual(prep.slice(1, 2), ['G21 G90 G54'], 'the file\'s opening lines next (units, mode, offset) - their M3 S12000 NOT here (2e)');
+  assert.deepEqual(prep.slice(2), expectedEntry(start, safeZ).slice(0, 5), 'then the entry up to the pause');
+  assert.ok(prep.indexOf('M3 S12000') > prep.findIndex((l) => /^G0 X/.test(l)), 'the spindle starts only over the start point');
+  const job = env.job();
+  assert.ok(job, 'the cut was sent');
   const out = lines(job.body);
-  assert.equal(out[0], 'G21 G90 G0 Z' + safeZ, 'the raise is the first line');
-  assert.deepEqual(out.slice(1, 3), ['G21 G90 G54', 'M3 S12000'], 'the file\'s opening lines next (units, mode, offset, spindle)');
-  assert.deepEqual(out.slice(3, 8), expectedEntry(start, safeZ), 'then the entry');
-  assert.equal(out[8], lineText(start), 'then the start line ' + start + ': ' + lineText(start));
+  assert.deepEqual(out.slice(0, 2), expectedEntry(start, safeZ).slice(5), 'down at the plunge feed, the feed');
+  assert.equal(out[2], lineText(start), 'then the start line ' + start + ': ' + lineText(start));
   assert.equal(out[out.length - 1], lineText(200), 'to the end of the file');
   for (const n of [6, 7, 20, 50, start - 2].filter((k) => k > 5 && k < start)) assert.ok(!out.includes(lineText(n)), 'the already-finished line ' + n + ' must NOT be sent: ' + lineText(n));
-  assert.ok(out.length < PROGRAM.length + 6, 'not the whole file');
-  assert.equal(job.lineOffset, String(start - 1 - 2 - 5 - 1), 'lineOffset keeps the server\'s record in original file lines');
+  assert.ok(out.length < PROGRAM.length, 'not the whole file');
+  assert.equal(job.lineOffset, String(start - 2 - 1), 'lineOffset keeps the server\'s record in original file lines');
 }
 
 // ===================================================================================
@@ -46,9 +53,12 @@ test('END TO END (file already loaded): Start from Line -> dialog pre-filled 20 
   assert.equal(env.prefill().start, START, 'pre-filled with the recommendation');
   assert.equal(env.posted.length, 0, 'nothing has been sent by opening the dialog');
   assert.ok(env.clickStart());
-  assert.equal(env.posted.length, 1, 'one click - one job');
+  assert.equal(env.posted.length, 0, 'the click sends the prep job only - nothing cuts before the pause');
+  env.prepDone();
+  env.pauseGo();
+  assert.equal(env.posted.length, 1, 'Lanjutkan - the cut');
   assert.deepEqual(env.gcodeSent, [], 'no separate Z command');
-  assertJobStartsAt(env.job(), START);
+  assertJobStartsAt(env, START);
 });
 
 test('END TO END (no program loaded): the button says "open a G-code file first" - no dialog and NO file picker; after loading a file the same button opens the dialog and ONE click runs the job', () => {
@@ -63,8 +73,8 @@ test('END TO END (no program loaded): the button says "open a G-code file first"
   env.ctx.recoverCrashedJob();
   assert.match(env.dlg().title, /Lanjutkan dari Baris/);
   assert.equal(env.prefill().start, START);
-  env.clickStart();
-  assertJobStartsAt(env.job(), START);
+  env.startAll();
+  assertJobStartsAt(env, START);
 });
 
 test('END TO END (ribbon button): asks the server, then behaves the same', () => {
@@ -72,8 +82,8 @@ test('END TO END (ribbon button): asks the server, then behaves the same', () =>
   env.ctx.recoverCrashedJob();
   assert.deepEqual(env.emits, ['getRecoveryInfo']);
   assert.equal(env.prefill().start, START);
-  env.clickStart();
-  assertJobStartsAt(env.job(), START);
+  env.startAll();
+  assertJobStartsAt(env, START);
 });
 
 test('END TO END (GCODE Editor right-click): the same dialog, pre-filled 20 mm of path back from the chosen line - and the 3D View is shown', () => {
@@ -81,8 +91,8 @@ test('END TO END (GCODE Editor right-click): the same dialog, pre-filled 20 mm o
   env.ctx.startFromHere(90);
   assert.equal(env.prefill().start, 79); // 89..85 + 84 + 83..80 = 18.8 mm, + 79 = 20.2 mm
   env.viewerActive = false; // the right-click menu lives in the GCODE Editor tab
-  env.clickStart();
-  assertJobStartsAt(env.job(), 79);
+  env.startAll();
+  assertJobStartsAt(env, 79);
   assert.deepEqual(env.tabs, ['#gcodeviewertab'], 'the view went TO the 3D View');
 });
 
@@ -90,8 +100,8 @@ test('END TO END: the user may edit the start line - the job follows what they t
   const env = makeEnv();
   env.ctx.recoverJob(info());
   env.type(40, 12);
-  env.clickStart();
-  assertJobStartsAt(env.job(), 40, 17);
+  env.startAll();
+  assertJobStartsAt(env, 40, 17);
 });
 
 test('END TO END (a real CAM-shaped job: arcs, no spaces, spindle after the first moves): the machine is never handed a bare arc', () => {
@@ -99,13 +109,12 @@ test('END TO END (a real CAM-shaped job: arcs, no spaces, spindle after the firs
   const env = makeEnv({ text });
   env.ctx.recoverJob(info({ resumeLine: 32, totalLines: 33 }));
   assert.equal(env.prefill().start, 16, 'ring 4 + ring 3 (7.74 mm each) + arcs 18, 17, 16 = 20.2 mm back from line 32');
-  assert.ok(env.clickStart());
-  const out = lines(env.job().body);
+  assert.ok(env.startAll());
+  const out = lines(env.prep().data).concat(lines(env.job().body));
   // the raise, the opening lines, Z up again, spindle ON (it is written after the first moves in this file), the rapid to
   // where line 16 begins (the end of line 15, ring 2), the plunge at the slowest feed, the cutting feed - and only then the arc
-  assert.deepEqual(out.slice(0, 10), ['G21 G90 G0 Z30', 'T1', 'G17', 'G21', 'G90', 'G0 Z30', 'M3 S16000', 'G0 X11.263 Y10.576', 'G1 Z-2.910 F150.0', 'F800.0']);
-  assert.equal(out[10], 'G3X10.263Y11.576I-1.000J0.000');
-  assert.ok(!/^G[23]/.test(out[5]) && !/^G[23]/.test(out[6]), 'nothing before the entry is a motion');
+  assert.deepEqual(out.slice(0, 14), ['G21 G90 G0 Z30', 'T1', 'G17', 'G21', 'G90', 'G21 G90 G17', 'T1', 'G0 Z30', 'G0 X11.263 Y10.576', 'M3 S16000', 'G4 P2', 'G1 Z-2.910 F150.0', 'F800.0', 'G3X10.263Y11.576I-1.000J0.000']);
+  assert.ok(out.slice(0, 13).every((l) => !/^G0*[23](?![\d.])/.test(l)), 'no arc before the start line (G21 is not G2)');
 });
 
 // --- the automatic notifications cannot start any of this
@@ -129,8 +138,8 @@ test('the ribbon Start from Line button is the deliberate way in - it still work
   env.handlers['#recoveryBannerClose'].click();
   env.ctx.recoverCrashedJob();
   assert.equal(env.prefill().start, START);
-  env.clickStart();
-  assertJobStartsAt(env.job(), START);
+  env.startAll();
+  assertJobStartsAt(env, START);
 });
 
 test('the control: the old behaviour (only scroll the editor) would make Run start from line 1', () => {
@@ -150,7 +159,7 @@ test('the ribbon button sends nothing until the final button is clicked - at eve
     assert.equal(env.posted.length, 0, 'nothing POSTed to /runjob before the click (loaded=' + loaded + ')');
     assert.deepEqual(env.gcodeSent, []);
     assert.ok(!env.emits.some((e) => /runJob|runCommand|stop|pause|resume/i.test(e)), env.emits.join());
-    env.clickStart();
+    env.startAll();
     assert.equal(env.posted.length, 1);
   }
 });
@@ -181,8 +190,8 @@ test('ribbon: the dialog then works normally - the user types a line and ONE cli
   const env = makeEnv({ loadedName: 'other.nc', ack: info() });
   env.ctx.recoverCrashedJob();
   env.type(40, 12);
-  assert.ok(env.clickStart());
-  assertJobStartsAt(env.job(), 40, 17);
+  assert.ok(env.startAll());
+  assertJobStartsAt(env, 40, 17);
 });
 
 test('ribbon: a saved job for the LOADED file is used (20 mm of path back), with no "other file" note', () => {
@@ -300,10 +309,10 @@ test('ribbon, NO saved job: the user can type ANY line and press Start - the job
   const env = makeEnv({ ack: null });
   env.ctx.recoverCrashedJob();
   env.type(40, 12);
-  assert.ok(env.clickStart());
+  assert.ok(env.startAll());
   assert.deepEqual(env.gcodeSent, [], 'no separate Z command');
-  assert.equal(env.posted.length, 1, 'the one click started the job');
-  assertJobStartsAt(env.job(), 40, 17);
+  assert.equal(env.posted.length, 1, 'the one click (and Lanjutkan at the pause) started the job');
+  assertJobStartsAt(env, 40, 17);
 });
 
 test('ribbon, NO saved job: an invalid or empty line keeps the button disabled, like every other path', () => {

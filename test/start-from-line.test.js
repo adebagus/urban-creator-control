@@ -153,7 +153,7 @@ const enabled = (env) => env.disabled['.recovery-start-button'] === false;
 test('validation: with the pre-filled values and a connected, idle machine the button is enabled, and it shows where Z goes', () => {
   const env = open();
   assert.ok(enabled(env));
-  assert.match(env.htmlOf['#recoveryStartMessages'], /Urutan \(mm\): <b>Z15<\/b>.*&rarr; baris <b>112<\/b>/);
+  assert.match(env.htmlOf['#recoveryStartMessages'], /Urutan \(mm\): <b>G21 G90 G54<\/b> &rarr; <b>Z15<\/b>.*&rarr; <b>JEDA<\/b>.*&rarr; baris <b>112<\/b>/);
 });
 
 test('validation: an invalid start line disables the button and says why; fixing it re-enables', () => {
@@ -294,34 +294,37 @@ test('header: harmless lines are kept', () => {
 const SAFE = 15; // PROGRAM's highest Z is 5, plus the default Safe Height 10
 const payloadOf = (start) => makeEnv().ctx.recoveryRunPayload(PROGRAM.join('\n'), start, SAFE);
 
-test('payload: the file\'s opening lines, then the entry lines, then the file from the start line - in that order', () => {
+test('payload: the file\'s opening lines, then the entry lines, then the file from the start line - in that order; prep and cut apart (2e)', () => {
   const p = payloadOf(110);
   const out = lines(p.text);
   assert.equal(p.headerLines, 2);
-  assert.equal(p.entryLines, 5);
-  assert.deepEqual(out.slice(0, 2), ['G21 G90 G54', 'M3 S12000'], 'opening lines: verbatim');
-  assert.deepEqual(out.slice(2, 7), expectedEntry(110, SAFE), 'entry lines');
-  assert.equal(out[7], lineText(110), 'then the start line, untouched');
+  assert.equal(p.entryLines, 7);
+  assert.deepEqual(out.slice(0, 1), ['G21 G90 G54'], 'opening lines - without their spindle line (it comes back over the start point, 2e)');
+  assert.deepEqual(out.slice(1, 8), expectedEntry(110, SAFE), 'entry lines');
+  assert.equal(out[8], lineText(110), 'then the start line, untouched');
   assert.equal(out[out.length - 1], lineText(200));
-  assert.equal(out.length, 2 + 5 + (200 - 110 + 1));
-  assert.equal(p.lineOffset, 102, '110 - 2 opening - 5 entry - 1');
+  assert.equal(out.length, 1 + 7 + (200 - 110 + 1));
+  // the two jobs: prep = opening lines + up to the spin-up; cut = plunge, feed, the file from 110
+  assert.deepEqual(lines(p.prepText), ['G21 G90 G54', ...expectedEntry(110, SAFE).slice(0, 5)]);
+  assert.deepEqual(lines(p.goText).slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(110)]);
+  assert.equal(p.lineOffset, 107, 'the cut job: 110 - 2 entry lines - 1');
 });
 
-test('payload: every line past the inserted ones maps back to the SAME text at its original line (lineOffset math)', () => {
+test('payload: every line of the cut job past its 2 entry lines maps back to the SAME text at its original line (lineOffset math)', () => {
   for (const start of [8, 20, 85, 199, 200]) {
     const p = payloadOf(start);
-    const out = lines(p.text);
-    for (let i = p.headerLines + p.entryLines; i < out.length; i++) {
+    const out = lines(p.goText);
+    for (let i = 2; i < out.length; i++) {
       const originalLine = (i + 1) + p.lineOffset;
-      assert.equal(out[i], lineText(originalLine), 'start=' + start + ' payload line ' + (i + 1) + ' -> file line ' + originalLine);
+      assert.equal(out[i], lineText(originalLine), 'start=' + start + ' cut line ' + (i + 1) + ' -> file line ' + originalLine);
     }
   }
 });
 
-test('payload: the total the server records stays the ORIGINAL file length (lineOffset + payload lines)', () => {
+test('payload: the total the server records stays the ORIGINAL file length (lineOffset + cut job lines)', () => {
   for (const start of [8, 50, 200]) {
     const p = payloadOf(start);
-    assert.equal(p.lineOffset + lines(p.text).length, 200, 'start=' + start);
+    assert.equal(p.lineOffset + lines(p.goText).length, 200, 'start=' + start);
   }
 });
 
@@ -335,17 +338,18 @@ test('payload: a start line inside (or right after) the opening lines sends the 
   }
 });
 
-test('payload: near the top the offset is clamped at 0 (never negative), and the text is still right', () => {
-  const p = payloadOf(7); // 7 - 2 - 5 - 1 = -1
-  assert.equal(p.lineOffset, 0);
+test('payload: near the top the offset is never negative, and the text is still right', () => {
+  for (const start of [4, 5, 6, 7]) assert.ok(payloadOf(start).lineOffset >= 0, 'start=' + start);
+  const p = payloadOf(7);
   const out = lines(p.text);
-  assert.deepEqual(out.slice(2, 7), expectedEntry(7, SAFE));
-  assert.equal(out[7], lineText(7));
+  assert.deepEqual(out.slice(1, 8), expectedEntry(7, SAFE));
+  assert.equal(out[8], lineText(7));
+  assert.equal(p.lineOffset, 4);
 });
 
 test('payload: the last line', () => {
   const out = lines(payloadOf(200).text);
-  assert.deepEqual(out, ['G21 G90 G54', 'M3 S12000', ...expectedEntry(200, SAFE), lineText(200)]);
+  assert.deepEqual(out, ['G21 G90 G54', ...expectedEntry(200, SAFE), lineText(200)]);
 });
 
 test('payload: the source text is never modified', () => {
@@ -360,9 +364,11 @@ const ctxOf = () => makeEnv().ctx;
 const entryOf = (progLines, start, safe = 15, facts = { inch: false }) => ctxOf().recoveryEntryPlan(progLines, start, safe, facts);
 const arcs = () => require('./helpers/recovery-env').ARC_PROGRAM;
 
-test('entry, real-job shape: an arc start line WITHOUT F gets the spindle, position, plunge and feed it needs (this is what killed the job)', () => {
+test('entry, real-job shape: an arc start line WITHOUT F gets the modal state, position, spindle, plunge and feed it needs (this is what killed the job)', () => {
   const e = entryOf(arcs(), 22);
-  assert.deepEqual(Array.from(e.lines), ['G0 Z15', 'M3 S16000', 'G0 X10.263 Y11.576', 'G1 Z-4.365 F150.0', 'F800.0']);
+  assert.deepEqual(Array.from(e.lines), ['G21 G90 G17', 'T1', 'G0 Z15', 'G0 X10.263 Y11.576', 'M3 S16000', 'G4 P2', 'G1 Z-4.365 F150.0', 'F800.0']);
+  assert.deepEqual(Array.from(e.prep), ['G21 G90 G17', 'T1', 'G0 Z15', 'G0 X10.263 Y11.576', 'M3 S16000', 'G4 P2'], 'up to the pause');
+  assert.deepEqual(Array.from(e.go), ['G1 Z-4.365 F150.0', 'F800.0'], 'after the pause');
   assert.equal(e.error, '');
   assert.equal(e.prefix, null, 'the arc line already says G3');
 });
@@ -372,79 +378,99 @@ test('entry, real-job shape: the full payload for that start line', () => {
   const p = env.ctx.recoveryRunPayload(arcs().join('\n'), 22, 15, env.ctx.recoveryFileFacts(arcs()));
   const out = lines(p.text);
   assert.deepEqual(out.slice(0, 4), ['T1', 'G17', 'G21', 'G90'], 'opening lines (stop at G0Z20)');
-  assert.deepEqual(out.slice(4, 9), ['G0 Z15', 'M3 S16000', 'G0 X10.263 Y11.576', 'G1 Z-4.365 F150.0', 'F800.0']);
-  assert.equal(out[9], 'G3X9.263Y10.576I0.000J-1.000', 'file line 22, untouched');
-  assert.equal(p.lineOffset, 22 - 4 - 5 - 1);
+  assert.deepEqual(out.slice(4, 12), ['G21 G90 G17', 'T1', 'G0 Z15', 'G0 X10.263 Y11.576', 'M3 S16000', 'G4 P2', 'G1 Z-4.365 F150.0', 'F800.0']);
+  assert.equal(out[12], 'G3X9.263Y10.576I0.000J-1.000', 'file line 22, untouched');
+  assert.equal(lines(p.goText)[2], 'G3X9.263Y10.576I0.000J-1.000');
+  assert.equal(p.lineOffset, 22 - 2 - 1);
 });
 
-test('entry: the spindle command that sits AFTER the first moves ("S16000M3", no spaces) is restored - and only after Z is up', () => {
+test('entry: the spindle command that sits AFTER the first moves ("S16000M3", no spaces) is restored - only once Z is up AND the bit is over the start point', () => {
   const l = Array.from(entryOf(arcs(), 22).lines);
   assert.ok(l.includes('M3 S16000'));
-  assert.ok(l.indexOf('G0 Z15') < l.indexOf('M3 S16000'), 'Z up first, spindle second');
-  assert.ok(l.indexOf('M3 S16000') < l.indexOf('G0 X10.263 Y11.576'), 'spindle before it travels');
+  assert.ok(l.indexOf('G0 Z15') < l.indexOf('G0 X10.263 Y11.576'), 'Z up first');
+  assert.ok(l.indexOf('G0 X10.263 Y11.576') < l.indexOf('M3 S16000'), 'over the start point, then the spindle (2e)');
+  assert.ok(l.indexOf('M3 S16000') < l.indexOf('G1 Z-4.365 F150.0'), 'up to speed before it goes down');
 });
 
 test('entry: the rapid goes to where the start line begins (the END of the previous line), Z to the last Z, at the SLOWEST feed the file used', () => {
   const l = ['G21', 'M3 S1000', 'G0 X1 Y1 Z5', 'G1 Z-1 F100', 'G1 X10 Y10 F1200', 'G1 X20 Y5 Z-2 F600', 'G1 X30 Y30'];
   const e = entryOf(l, 7); // start at 'G1 X30 Y30'
-  assert.deepEqual(Array.from(e.lines), ['G0 Z15', 'M3 S1000', 'G0 X20 Y5', 'G1 Z-2 F100', 'F600']);
+  assert.deepEqual(Array.from(e.lines), ['G21 G90', 'G0 Z15', 'G0 X20 Y5', 'M3 S1000', 'G4 P2', 'G1 Z-2 F100', 'F600']);
   const first = entryOf(l, 5); // start at 'G1 X10 Y10 F1200': before it: X1 Y1 Z-1, F100 only
-  assert.deepEqual(Array.from(first.lines), ['G0 Z15', 'M3 S1000', 'G0 X1 Y1', 'G1 Z-1 F100', 'F100']);
+  assert.deepEqual(Array.from(first.lines), ['G21 G90', 'G0 Z15', 'G0 X1 Y1', 'M3 S1000', 'G4 P2', 'G1 Z-1 F100', 'F100']);
 });
 
 test('entry: G-code words written without spaces are read ("G0X10Y20Z5", "G1Z-1F150", "S8000M3")', () => {
   const l = ['G21G90', 'G0X10Y20Z5', 'S8000M3', 'G1Z-1F150', 'G1X30Y40F900', 'G1X50Y60'];
-  assert.deepEqual(Array.from(entryOf(l, 6).lines), ['G0 Z15', 'M3 S8000', 'G0 X30 Y40', 'G1 Z-1 F150', 'F900']);
+  assert.deepEqual(Array.from(entryOf(l, 6).lines), ['G21 G90', 'G0 Z15', 'G0 X30 Y40', 'M3 S8000', 'G4 P2', 'G1 Z-1 F150', 'F900']);
 });
 
 test('entry: only the lines BEFORE the start line count - later lines never influence it', () => {
   const l = ['G21', 'M3 S1000', 'G1 X1 Y1 Z-1 F100', 'G1 X2 Y2', 'G1 X999 Y999 Z-50 F50', 'M5'];
-  assert.deepEqual(Array.from(entryOf(l, 4).lines), ['G0 Z15', 'M3 S1000', 'G0 X1 Y1', 'G1 Z-1 F100', 'F100']);
+  assert.deepEqual(Array.from(entryOf(l, 4).lines), ['G21 G90', 'G0 Z15', 'G0 X1 Y1', 'M3 S1000', 'G4 P2', 'G1 Z-1 F100', 'F100']);
 });
 
 test('entry: spindle - M5 before the start line is replayed as M5; no spindle command means none; M4 and a lone S line work', () => {
   const off = ['G21', 'M3 S1000', 'G1 X1 F100', 'M5', 'G1 X2 F100', 'G1 X3'];
-  assert.equal(Array.from(entryOf(off, 6).lines)[1], 'M5');
+  assert.deepEqual(Array.from(entryOf(off, 6).lines), ['G21 G90', 'G0 Z15', 'G0 X2', 'M5', 'F100'], 'M5: no spin-up wait either');
   const none = ['G21', 'G1 X1 F100', 'G1 X2', 'G1 X3'];
-  assert.ok(!Array.from(entryOf(none, 4).lines).some((x) => /^M/.test(x)));
+  assert.ok(!Array.from(entryOf(none, 4).lines).some((x) => /^M|^G4/.test(x)));
   const four = ['G21', 'M4 S500', 'G1 X1 F100', 'G1 X2'];
-  assert.equal(Array.from(entryOf(four, 4).lines)[1], 'M4 S500');
+  assert.ok(Array.from(entryOf(four, 4).lines).includes('M4 S500'));
   const lone = ['G21', 'S12000', 'M3', 'G1 X1 F100', 'G1 X2'];
-  assert.equal(Array.from(entryOf(lone, 5).lines)[1], 'M3 S12000');
+  assert.ok(Array.from(entryOf(lone, 5).lines).includes('M3 S12000'));
   const bare = ['G21', 'M3', 'G1 X1 F100', 'G1 X2'];
-  assert.equal(Array.from(entryOf(bare, 4).lines)[1], 'M3', 'no S seen: just M3');
+  assert.ok(Array.from(entryOf(bare, 4).lines).includes('M3'), 'no S seen: just M3');
 });
 
-test('entry: a dwell right after the spindle start (the spin-up wait) is kept', () => {
+test('entry: a dwell right after the spindle start (the spin-up wait) is kept; otherwise G4 P2 (router), none for $394 > 0 or a laser', () => {
   const l = ['G21', 'M3 S12000', 'G4 P3', 'G1 X1 F100', 'G1 X2'];
-  assert.deepEqual(Array.from(entryOf(l, 5).lines).slice(0, 3), ['G0 Z15', 'M3 S12000', 'G4 P3']);
+  const got = Array.from(entryOf(l, 5).lines);
+  assert.equal(got[got.indexOf('M3 S12000') + 1], 'G4 P3');
   const notDwell = ['G21', 'M3 S12000', 'G1 X1 F100', 'G4 P3', 'G1 X2'];
-  assert.ok(!Array.from(entryOf(notDwell, 5).lines).some((x) => /^G4/.test(x)), 'a later dwell is not the spin-up wait');
+  const nd = Array.from(entryOf(notDwell, 5).lines);
+  assert.ok(!nd.includes('G4 P3'), 'a later dwell is not the spin-up wait');
+  assert.equal(nd[nd.indexOf('M3 S12000') + 1], 'G4 P2', 'the router default');
+  const c394 = makeEnv().ctx;
+  c394.grblParams = { $394: '4' };
+  assert.ok(!Array.from(c394.recoveryEntryPlan(notDwell, 5, 15, { inch: false }).lines).some((x) => /^G4/.test(x)), '$394 > 0: the controller waits itself');
+  const laser = makeEnv().ctx;
+  laser.grblParams = { $32: '1' };
+  assert.ok(!Array.from(laser.recoveryEntryPlan(notDwell, 5, 15, { inch: false }).lines).some((x) => /^G4/.test(x)), 'a laser does not wait');
 });
 
 test('entry: lines that use machine coordinates or change offsets say nothing about the work position', () => {
   const l = ['G21', 'G1 X5 Y6 Z-1 F100', 'G53 G0 Z0', 'G28 Z0', 'G30 X0 Y0', 'G92 X0 Y0 Z0', 'G10 L20 P1 X0 Y0 Z0', 'G53G0X-100Y-100', 'G1 X9'];
-  assert.deepEqual(Array.from(entryOf(l, 9).lines), ['G0 Z15', 'G0 X5 Y6', 'G1 Z-1 F100', 'F100']);
+  assert.deepEqual(Array.from(entryOf(l, 9).lines), ['G21 G90', 'G0 Z15', 'G0 X5 Y6', 'G1 Z-1 F100', 'F100']);
 });
 
 test('entry: no position yet -> no rapid; no Z yet -> no plunge', () => {
-  assert.deepEqual(Array.from(entryOf(['G21', 'M3 S1000', 'G0 F100', 'G1 X5'], 4).lines), ['G0 Z15', 'M3 S1000', 'F100']);
-  assert.deepEqual(Array.from(entryOf(['G21', 'G0 X1 Y2', 'G1 X5 F100'], 3).lines), ['G0 Z15', 'G0 X1 Y2']);
-  assert.deepEqual(Array.from(entryOf(['G21', 'G1 X5 F100', 'G1 X9'], 3).lines), ['G0 Z15', 'G0 X5', 'F100']);
+  assert.deepEqual(Array.from(entryOf(['G21', 'M3 S1000', 'G0 F100', 'G1 X5'], 4).lines), ['G21 G90', 'G0 Z15', 'M3 S1000', 'G4 P2', 'F100']);
+  assert.deepEqual(Array.from(entryOf(['G21', 'G0 X1 Y2', 'G1 X5 F100'], 3).lines), ['G21 G90', 'G0 Z15', 'G0 X1 Y2']);
+  assert.deepEqual(Array.from(entryOf(['G21', 'G1 X5 F100', 'G1 X9'], 3).lines), ['G21 G90', 'G0 Z15', 'G0 X5', 'F100']);
 });
 
 test('entry: the A axis is carried along', () => {
-  assert.deepEqual(Array.from(entryOf(['G21', 'G1 X1 Y2 A45 Z-1 F100', 'G1 X3'], 3).lines), ['G0 Z15', 'G0 X1 Y2 A45', 'G1 Z-1 F100', 'F100']);
+  assert.deepEqual(Array.from(entryOf(['G21', 'G1 X1 Y2 A45 Z-1 F100', 'G1 X3'], 3).lines), ['G21 G90', 'G0 Z15', 'G0 X1 Y2 A45', 'G1 Z-1 F100', 'F100']);
 });
 
 test('entry: comments are ignored', () => {
   const l = ['G21', '(M5 stop) M3 S1000 ; M5', 'G1 X1 Y1 (Z-99) Z-1 F100 ; F999', 'G1 X2'];
-  assert.deepEqual(Array.from(entryOf(l, 4).lines), ['G0 Z15', 'M3 S1000', 'G0 X1 Y1', 'G1 Z-1 F100', 'F100']);
+  assert.deepEqual(Array.from(entryOf(l, 4).lines), ['G21 G90', 'G0 Z15', 'G0 X1 Y1', 'M3 S1000', 'G4 P2', 'G1 Z-1 F100', 'F100']);
 });
 
-test('entry: an inch file - the safe height is converted, and rounded to 4 decimals', () => {
-  assert.equal(Array.from(entryOf(['G20', 'G1 X1 F10', 'G1 X2'], 3, 15, { inch: true }).lines)[0], 'G0 Z0.5906');
-  assert.equal(Array.from(entryOf(['G21', 'G1 X1 F10', 'G1 X2'], 3, 15, { inch: false }).lines)[0], 'G0 Z15');
+test('entry: an inch file - the safe height is converted, and rounded to 4 decimals; the units come back first', () => {
+  assert.deepEqual(Array.from(entryOf(['G20', 'G1 X1 F10', 'G1 X2'], 3, 15, { inch: true }).lines).slice(0, 2), ['G20 G90', 'G0 Z0.5906']);
+  assert.deepEqual(Array.from(entryOf(['G21', 'G1 X1 F10', 'G1 X2'], 3, 15, { inch: false }).lines).slice(0, 2), ['G21 G90', 'G0 Z15']);
+});
+
+test('2e: the whole modal state before K comes back - units, G90, coordinate system, plane, tool, coolant', () => {
+  const l = ['G20', 'G55 G18', 'T3 M6', 'M8', 'G21 G17', 'M7', 'M3 S9000', 'G1 X1 Y1 Z-1 F100', 'G1 X2'];
+  const e = entryOf(l, 9);
+  assert.deepEqual(Array.from(e.prep), ['G21 G90 G55 G17', 'T3', 'G0 Z15', 'G0 X1 Y1', 'M3 S9000', 'G4 P2', 'M7', 'M8']);
+  assert.deepEqual(Array.from(e.go), ['G1 Z-1 F100', 'F100']);
+  const off = entryOf(['G21', 'M8', 'M9', 'G1 X1 F100', 'G1 X2'], 5);
+  assert.ok(!Array.from(off.lines).some((x) => /^M[78]/.test(x)), 'M9 turned the coolant off before K');
 });
 
 test('entry: a first move that does not say which motion it is gets it restored - G0/G1 as a lone word, G2/G3 in front of the line', () => {
@@ -517,12 +543,9 @@ test('entry: the dialog shows what will be sent before the start line - so nothi
   env.type(22);
   const m = env.htmlOf['#recoveryStartMessages'];
   assert.match(m, /Urutan \(mm\):.*&rarr; baris <b>22<\/b>/);
-  assert.match(m, /<b>Z30<\/b>/); // the file's highest Z is 20 (G0Z20) + Safe Height 10
-  assert.match(m, /<b>M3 S16000<\/b>/);
-  assert.match(m, /<b>X10\.263 Y11\.576<\/b>/);
-  assert.match(m, /<b>Z-4\.365 \(F150\.0\)<\/b>/);
-  assert.match(m, /<b>F800\.0<\/b>/);
-  assert.ok(m.indexOf('Z30') < m.indexOf('M3 S16000') && m.indexOf('M3 S16000') < m.indexOf('X10.263'), 'in the order they are sent');
+  for (const w of ['G21 G90 G17 T1', 'Z30', 'X10.263 Y11.576', 'M3 S16000', 'G4 P2', 'JEDA', 'Z-4.365 (F150.0)', 'F800.0']) assert.ok(m.includes('<b>' + w + '</b>'), w);
+  const order = ['Z30', 'X10.263', 'M3 S16000', 'JEDA', 'Z-4.365'].map((w) => m.indexOf(w));
+  assert.deepEqual(order, order.slice().sort((a, b) => a - b), 'in the order they are sent');
 });
 
 test('entry: the scan is done once per set of numbers - the 500 ms refresh does not redo it', () => {
@@ -604,19 +627,21 @@ test('manual: an unreadable editor position falls back to line 1 (no crash)', ()
   assert.equal(makeEnv().ctx.recoveryEditorLine(), 1);
 });
 
-test('manual: everything after the dialog is identical - validation, one job with the raise first, 3D View', () => {
+test('manual: everything after the dialog is identical - validation, the prep job with the raise first, the pause, the cut, 3D View', () => {
   const env = openManual();
   assert.ok(enabled(env));
   env.type('0');
   assert.equal(env.disabled['.recovery-start-button'], true);
   env.type(75, 5);
-  assert.ok(env.clickStart());
+  assert.ok(env.startAll());
+  assert.equal(env.prepJobs.length, 1);
+  const prep = lines(env.prep().data);
+  assert.equal(prep[0], 'G21 G90 G0 Z10');
+  assert.deepEqual(prep.slice(2), expectedEntry(75, 10).slice(0, 5));
   assert.equal(env.posted.length, 1);
-  const out = lines(env.job().body);
-  assert.equal(out[0], 'G21 G90 G0 Z10');
-  assert.deepEqual(out.slice(3, 8), expectedEntry(75, 10));
-  assert.equal(out[8], lineText(75));
-  assert.equal(env.job().lineOffset, '66'); // 75 - 1 - 2 - 5 - 1
+  const cut = lines(env.job().body);
+  assert.deepEqual(cut.slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(75)]);
+  assert.equal(env.job().lineOffset, '72'); // 75 - 2 - 1
 });
 
 test('manual: the machine must still be connected and idle', () => {
@@ -686,29 +711,50 @@ test('plan: an invalid form produces no Z move at all', () => {
 const go = (x = 120, over) => { const env = open(x, over); assert.ok(env.clickStart(), 'the button must be enabled'); return env; };
 const PRE15 = 'G21 G90 G0 Z15'; // the raise: mm, absolute - the first line of the job
 
-test('button: ONE click sends ONE job - the Z raise is its first line - and nothing else is sent (no separate command, no second Run)', () => {
-  const env = go(120);
-  assert.equal(env.posted.length, 1, 'exactly one job');
-  assert.deepEqual(env.gcodeSent, [], 'no separate runCommand any more');
-  assert.ok(!env.emits.some((e) => /runJob|runCommand/i.test(e)));
+test('button: ONE click sends the prep job (the Z raise first, up to the spin-up) and NOTHING cuts until "Lanjutkan" (Pemulihan 2e)', () => {
+  const env = open(120);
+  assert.ok(env.clickStart());
+  assert.equal(env.posted.length, 0, 'no cut yet');
+  assert.deepEqual(env.gcodeSent, [], 'no separate runCommand');
+  assert.equal(env.prepJobs.length, 1, 'exactly one prep job');
+  assert.equal(env.prep().isJob, false, 'a short job: not tracked - the recovery note is left alone');
+  const prep = lines(env.prep().data);
+  assert.equal(prep[0], PRE15, 'the raise comes first');
+  assert.deepEqual(prep.slice(1, 2), ['G21 G90 G54'], 'then the file\'s opening lines - without their M3 S12000');
+  assert.deepEqual(prep.slice(2), expectedEntry(112, 15).slice(0, 5), 'modal state, Z up, over the start point, spindle, spin-up');
+  assert.equal(prep.filter((l) => /M3/.test(l)).length, 1, 'the spindle starts once - over the start point');
+  // the prep job ends -> the pause asks
+  env.prepDone();
+  assert.match(env.dlg().content, /Mata pisau di atas titik mulai\. Periksa posisi\. Lanjutkan\?/);
+  assert.equal(env.dlg().closeButton, false, 'an answer is needed');
+  env.pauseGo();
+  assert.equal(env.posted.length, 1, 'now the cut');
   const job = env.job();
-  assert.equal(job.method, 'POST');
   assert.equal(job.url, '/runjob', 'the same endpoint as the ordinary Run button');
   assert.equal(job.fileName, 'part.nc');
-  assert.equal(job.lineOffset, '103'); // 112 - 1 raise - 2 opening - 5 entry - 1
+  assert.equal(job.lineOffset, '109'); // 112 - 2 entry lines - 1
   const out = lines(job.body);
-  assert.equal(out[0], PRE15, 'the raise comes first');
-  assert.deepEqual(out.slice(1, 3), ['G21 G90 G54', 'M3 S12000'], 'then the file\'s opening lines');
-  assert.deepEqual(out.slice(3, 8), expectedEntry(112, 15), 'then the entry: Z up, spindle, rapid to the start point, plunge, feed');
-  assert.equal(out[8], lineText(112), 'then the chosen start line');
-  assert.equal(out[out.length - 1], lineText(200), 'to the end of the file');
+  assert.deepEqual(out.slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(112)], 'down at the plunge feed, the feed, then the start line');
+  assert.equal(out[out.length - 1], lineText(200));
   for (const n of [6, 50, 100, 111]) assert.ok(!out.includes(lineText(n)), 'finished line ' + n + ' must not be sent');
 });
 
-test('button: no pause - the whole sequence is in that single job, and a later Run press is a separate ordinary job', () => {
-  const env = go(120);
-  assert.equal(env.posted.length, 1);
-  const later = env.run(); // (env.run resets and posts a NEW ordinary job)
+test('button: "Batal" at the pause is a safe stop - spindle and coolant off, Z stays up, no cut; a later Run is an ordinary job', () => {
+  const env = open(120);
+  assert.ok(env.clickStart());
+  env.prepDone();
+  env.pauseCancel();
+  assert.equal(env.posted.length, 0, 'nothing cut');
+  assert.deepEqual(env.gcodeSent, ['M5', 'M9']);
+  assert.ok(!env.gcodeSent.some((g) => /Z|\x18/.test(g)), 'Z is not moved, no reset');
+  // a prep job that did not finish (stopped / alarm): no pause dialog at all
+  const stopped = open(120);
+  stopped.clickStart();
+  const before = stopped.dialogs.length;
+  stopped.ctx.recoveryPrepStopped();
+  stopped.prepDone();
+  assert.equal(stopped.dialogs.length, before);
+  const later = env.run();
   assert.equal(later.body, PROGRAM.join('\n'), 'the ordinary Run still sends the whole file from line 1');
   assert.equal(later.lineOffset, undefined);
 });
@@ -716,12 +762,12 @@ test('button: no pause - the whole sequence is in that single job, and a later R
 test('button: uses what the user typed - another start line and another Safe Height', () => {
   const env = open(120);
   env.type(60, 20);
-  assert.ok(env.clickStart());
+  assert.ok(env.startAll());
+  assert.equal(lines(env.prep().data)[0], 'G21 G90 G0 Z25');
+  assert.deepEqual(lines(env.prep().data).slice(2), expectedEntry(60, 25).slice(0, 5));
   const out = lines(env.job().body);
-  assert.equal(out[0], 'G21 G90 G0 Z25');
-  assert.deepEqual(out.slice(3, 8), expectedEntry(60, 25));
-  assert.equal(out[8], lineText(60));
-  assert.equal(env.job().lineOffset, '51');
+  assert.deepEqual(out.slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(60)]);
+  assert.equal(env.job().lineOffset, '57');
   assert.equal(env.cursor, 60);
 });
 
@@ -768,7 +814,7 @@ test('3D View: no WebGL (no 3D View on this computer) -> the tab is left alone, 
   env.viewerVisible = false; env.viewerActive = false;
   assert.ok(env.clickStart());
   assert.deepEqual(env.tabs, []);
-  assert.equal(env.posted.length, 1, 'the job still starts');
+  assert.equal(env.prepJobs.length, 1, 'the job still starts');
 });
 
 test('3D View: it is shown AFTER the job was sent, and never before the checks pass (a refused start switches nothing)', () => {
@@ -834,11 +880,11 @@ test('button: a double click sends the job ONCE; a genuine second start (after 3
   const env = open(120);
   env.startButton().onclick();
   env.startButton().onclick();
-  assert.equal(env.posted.length, 1, 'the second click of a double click is ignored');
+  assert.equal(env.prepJobs.length, 1, 'the second click of a double click is ignored');
   assert.equal(env.timers[env.timers.length - 1].ms, 3000);
   env.flush();
   env.startButton().onclick();
-  assert.equal(env.posted.length, 2);
+  assert.equal(env.prepJobs.length, 2);
 });
 
 test('button: a refused start does not take the double-click lock', () => {
@@ -847,7 +893,7 @@ test('button: a refused start does not take the double-click lock', () => {
   env.startButton().onclick();
   env.setStatus(1);
   env.startButton().onclick();
-  assert.equal(env.posted.length, 1, 'the refused click did not block the real one');
+  assert.equal(env.prepJobs.length, 1, 'the refused click did not block the real one');
 });
 
 test('button: the start-inside-the-opening-lines case still gets the raise first, then the whole file', () => {
@@ -865,30 +911,30 @@ test('button: very large files (the global gcode holds the text) work the same w
   const env = makeEnv({ text: 'File part.nc is too large to load into the editor', gcode: big });
   env.ctx.showStartFromLine(120, 'recovery');
   assert.match(env.dlg().content, /total <b>200<\/b> baris/);
-  assert.ok(env.clickStart());
-  const out = lines(env.job().body);
-  assert.equal(out[0], PRE15);
-  assert.deepEqual(out.slice(3, 8), expectedEntry(112, 15));
-  assert.equal(out[8], lineText(112));
-  assert.equal(env.job().lineOffset, '103');
+  assert.ok(env.startAll());
+  const prep = lines(env.prep().data);
+  assert.equal(prep[0], PRE15);
+  assert.deepEqual(prep.slice(2), expectedEntry(112, 15).slice(0, 5));
+  assert.deepEqual(lines(env.job().body).slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(112)]);
+  assert.equal(env.job().lineOffset, '109');
 });
 
-test('button: on the real-job shape (arcs, no spaces, spindle after the first moves) the first thing after the opening lines is NOT an arc', () => {
+test('button: on the real-job shape (arcs, no spaces, spindle after the first moves) the cut never starts with a bare arc', () => {
   const text = arcs().join('\n');
   const env = makeEnv({ text });
   env.ctx.showStartFromLine(1, 'manual');
   env.type(22, 10);
-  assert.ok(env.clickStart());
+  assert.ok(env.startAll());
+  assert.deepEqual(lines(env.prep().data), ['G21 G90 G0 Z30', 'T1', 'G17', 'G21', 'G90', 'G21 G90 G17', 'T1', 'G0 Z30', 'G0 X10.263 Y11.576', 'M3 S16000', 'G4 P2']);
   const out = lines(env.job().body);
-  assert.deepEqual(out.slice(0, 10), ['G21 G90 G0 Z30', 'T1', 'G17', 'G21', 'G90', 'G0 Z30', 'M3 S16000', 'G0 X10.263 Y11.576', 'G1 Z-4.365 F150.0', 'F800.0']);
-  assert.equal(out[10], 'G3X9.263Y10.576I0.000J-1.000');
+  assert.deepEqual(out.slice(0, 3), ['G1 Z-4.365 F150.0', 'F800.0', 'G3X9.263Y10.576I0.000J-1.000']);
 });
 
 // --- what the dialog says before the final click
 
-test('dialog: a red-orange warning says the machine moves IMMEDIATELY - it sits above the button, with the safety note', () => {
+test('dialog: a red-orange warning says the machine moves IMMEDIATELY - and that it stops to ask before going down - above the button, with the safety note', () => {
   const html = open(120).dlg().content;
-  assert.match(html, /<div class="recovery-start-warn" role="alert"><b>Mesin akan LANGSUNG bergerak begitu tombol di bawah diklik:<\/b> Z naik, spindle menyala, gerak cepat ke titik awal, turun, lalu memotong dari baris yang dipilih\. Pantau di 3D View dan siap menekan Stop\.<\/div>/);
+  assert.match(html, /<div class="recovery-start-warn" role="alert"><b>Mesin akan LANGSUNG bergerak begitu tombol di bawah diklik:<\/b> Z naik, gerak cepat ke atas titik awal, spindle menyala, lalu BERHENTI dan bertanya sebelum turun dan memotong dari baris yang dipilih\. Pantau di 3D View dan siap menekan Stop\.<\/div>/);
   assert.ok(html.indexOf('recovery-start-warn') > html.indexOf('id="recoveryStartMessages"'), 'after the preview of what will run');
   assert.ok(html.indexOf('Pastikan mesin sudah di-Home dan Set Zero ulang') > html.indexOf('recovery-start-warn'));
   assert.ok(!/Run berikutnya|Run baris|tekan Run|klik Run/.test(html), 'no mention of a separate Run step');
@@ -897,7 +943,7 @@ test('dialog: a red-orange warning says the machine moves IMMEDIATELY - it sits 
 test('dialog: the preview of what will run is still shown (it must be reviewed BEFORE the final click)', () => {
   const env = open(120);
   const m = env.htmlOf['#recoveryStartMessages'];
-  assert.match(m, /Urutan \(mm\): <b>Z15<\/b> &rarr; <b>M3 S12000<\/b> &rarr; <b>X111 Y6<\/b> &rarr; <b>Z-1 \(F300\)<\/b> &rarr; <b>F800<\/b> &rarr; baris <b>112<\/b>/);
+  assert.match(m, /Urutan \(mm\): <b>G21 G90 G54<\/b> &rarr; <b>Z15<\/b> &rarr; <b>X111 Y6<\/b> &rarr; <b>M3 S12000<\/b> &rarr; <b>G4 P2<\/b> &rarr; <b>JEDA<\/b> &rarr; <b>Z-1 \(F300\)<\/b> &rarr; <b>F800<\/b> &rarr; baris <b>112<\/b>/);
 });
 
 // ============================================================ nothing is left armed - the mechanism is gone
@@ -925,15 +971,15 @@ test('server: /runjob accepts a validated lineOffset and passes it to runJob', (
   assert.match(INDEX_JS, /fileName: recoveryFileName,\s*lineOffset: recoveryLineOffset,\s*\}\s*runJob\(object\)/);
 });
 
-test('server: the payload with its raise line - the recorded resume line is a line of the ORIGINAL file (also through the inserted lines)', () => {
+test('server: the cut job - the recorded resume line is a line of the ORIGINAL file (also through its entry lines)', () => {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
   const { createJobRecovery, RECOVERY_FILENAME } = require('../jobRecovery');
-  const p = makeEnv().ctx.recoveryRunPayload(PROGRAM.join('\n'), 85, 15, { inch: false }, PRE15); // 1 raise + 2 opening + 5 entry + file lines 85..200
-  const payload = lines(p.text);
+  const p = makeEnv().ctx.recoveryRunPayload(PROGRAM.join('\n'), 85, 15, { inch: false }, PRE15); // cut = 2 entry + file lines 85..200
+  const payload = lines(p.goText);
   const n = payload.length;
-  assert.equal(p.preLines, 1);
+  assert.equal(n, 2 + 116);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uc-startline-'));
   const state = { q: 0, t: 1e6 };
   const rec = createJobRecovery({ getDir: () => dir, getFirstUnackedQ: () => state.q, getPlannerBlocks: () => 0, now: () => state.t, log() {}, autoTimer: false });
@@ -941,29 +987,29 @@ test('server: the payload with its raise line - the recorded resume line is a li
   const marks = Array.from({ length: n }, (_, i) => ({ q: i, line: i + 1 }));
   rec.begin({ fileName: 'part.nc', lineOffset: p.lineOffset, lineCount: n, marks });
   const saved = () => JSON.parse(fs.readFileSync(path.join(dir, RECOVERY_FILENAME), 'utf8'));
-  const firstFileLine = p.preLines + p.headerLines + p.entryLines;
-  for (const q of [firstFileLine, firstFileLine + 1, 40, n - 1]) {
+  for (const q of [2, 3, 40, n - 1]) {
     state.q = q;
     state.t += 5000; // past the write throttle
     rec.tick();
-    assert.equal(lineText(saved().resumeLine), payload[q], 'payload entry ' + q + ' -> file line ' + saved().resumeLine);
+    assert.equal(lineText(saved().resumeLine), payload[q], 'cut entry ' + q + ' -> file line ' + saved().resumeLine);
   }
-  for (const q of [0, 1, 2, 3, p.preLines + p.headerLines + 3]) { // interrupted inside the inserted lines: an EARLIER line, never a later one
+  for (const q of [0, 1]) { // interrupted in the plunge / feed lines: an EARLIER line, never a later one
     state.q = q;
     state.t += 5000;
     rec.tick();
-    assert.ok(saved().resumeLine <= 85, 'an interruption in the raise / opening / entry lines resumes at or before the start line (' + saved().resumeLine + ')');
+    assert.ok(saved().resumeLine <= 85, 'resumes at or before the start line (' + saved().resumeLine + ')');
   }
   assert.equal(saved().totalLines, 200, 'and the total stays the original file length');
 });
 
-test('payload: with a raise line the offset accounts for it; without one nothing changes', () => {
+test('payload: the raise line goes into the prep job only; the cut job (and its offset) does not change', () => {
   const ctx = makeEnv().ctx;
   const withPre = ctx.recoveryRunPayload(PROGRAM.join('\n'), 110, 15, { inch: false }, PRE15);
   const without = ctx.recoveryRunPayload(PROGRAM.join('\n'), 110, 15, { inch: false });
-  assert.equal(lines(withPre.text)[0], PRE15);
-  assert.equal(lines(withPre.text).length, lines(without.text).length + 1);
-  assert.equal(withPre.lineOffset, without.lineOffset - 1);
+  assert.equal(lines(withPre.prepText)[0], PRE15);
+  assert.equal(lines(withPre.prepText).length, lines(without.prepText).length + 1);
+  assert.equal(withPre.goText, without.goText);
+  assert.equal(withPre.lineOffset, without.lineOffset);
   assert.equal(withPre.preLines, 1);
   assert.equal(without.preLines, 0);
   const whole = ctx.recoveryRunPayload(PROGRAM.join('\n'), 2, 15, { inch: false }, PRE15);
@@ -1078,4 +1124,9 @@ test('2d: laser files start at the raster line itself (0 mm); a router file 20 m
   assert.match(laser.dlg().content, /recovery-rewind-mm active" data-mm="0"/);
   assert.ok(laser.dlg().content.includes('Mulai tepat di baris 120 (mundur 0 mm).'));
   for (const l of ['id', 'en']) for (const k of ['rewindLabel', 'rewindWhy', 'rewindZero', 'rewindShort']) assert.ok(JSON.parse(read('app/i18n/ui.' + l + '.json')).recovery[k], l + ' ' + k);
+});
+
+test('2e: the opening lines are replayed without their spindle / coolant words (they come back over the start point)', () => {
+  const ctx = makeEnv().ctx;
+  assert.deepEqual(Array.from(ctx.recoveryHeaderWithoutSpindle(['G21 G90 G54', 'M3 S12000', 'G17 M8', '(comment)', 'S8000M3', 'T1'])), ['G21 G90 G54', 'G17', '(comment)', 'T1']);
 });

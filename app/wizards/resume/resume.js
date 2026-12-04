@@ -828,7 +828,8 @@ function recoveryHeaderLength(lines) {
 // or change offsets (G53, G28, G30, G92, G10) say nothing about the work position
 // and are skipped for it.
 function recoveryModalState(lines, startLine) {
-  var st = { x: null, y: null, a: null, z: null, f: null, minF: null, mode: null, spindleM: null, spindleS: null, dwell: null };
+  var st = { x: null, y: null, a: null, z: null, f: null, minF: null, mode: null, spindleM: null, spindleS: null, dwell: null,
+    units: null, wcs: null, plane: null, tool: null, mist: false, flood: false }; // Pemulihan 2e: the modal state too
   var end = Math.min(startLine - 1, lines.length);
   var spindleAt = -1;
   var m;
@@ -861,6 +862,21 @@ function recoveryModalState(lines, startLine) {
       st.spindleM = parseInt(m[1], 10);
       spindleAt = i;
     }
+    // Pemulihan 2e: units, coordinate system, plane, tool, coolant
+    var ure = /G0*2([01])(?![\d.])/g;
+    while ((m = ure.exec(code)) !== null) st.units = 'G2' + m[1];
+    var wre = /G5([4-9])(?![\d.])/g;
+    while ((m = wre.exec(code)) !== null) st.wcs = 'G5' + m[1];
+    var pre = /G1([789])(?![\d.])/g;
+    while ((m = pre.exec(code)) !== null) st.plane = 'G1' + m[1];
+    var tre = /T\s*(\d+)/g;
+    while ((m = tre.exec(code)) !== null) st.tool = 'T' + parseInt(m[1], 10);
+    var cre = /M0*([789])(?!\d)/g;
+    while ((m = cre.exec(code)) !== null) {
+      if (m[1] === '7') st.mist = true;
+      if (m[1] === '8') st.flood = true;
+      if (m[1] === '9') st.mist = st.flood = false;
+    }
   }
   // a dwell right after the last spindle start is the spin-up wait: keep it
   if (spindleAt >= 0 && spindleAt + 1 < end && (st.spindleM === 3 || st.spindleM === 4)) {
@@ -876,35 +892,70 @@ function recoveryModalState(lines, startLine) {
 // Returns { lines, prefix, error, summary }: prefix = { index, word } asks for the motion
 // word of an arc mode to be put in front of the first move line of the slice (a lone
 // "G2"/"G3" is not a valid line); error explains why the start line cannot be resumed.
+// Pemulihan 2e - the safe order, in two parts with a pause between them:
+//   prep: the modal state (units, G90, coordinate system, plane, tool) ->
+//         Z up -> XY to where K begins -> spindle S + M3/M4 -> the spin-up
+//         wait ($394 > 0: the controller waits itself; else the file's own
+//         dwell or G4 P2 for a router; a laser does not wait) -> coolant
+//   PAUSE "Mata pisau di atas titik mulai. Periksa posisi. Lanjutkan?"
+//   go:   down at the file's plunge feed (never a rapid) -> F -> line K
+// prep runs as a short job of its own (not tracked: the note is left as it
+// is); go is the tracked job, started only by "Lanjutkan".
+function recoverySpinupLines(st) {
+  if (recoveryIsLaser()) return [];
+  if (st.dwell) return [st.dwell];
+  var d = typeof grblParams !== 'undefined' && grblParams ? parseFloat(grblParams.$394) : NaN;
+  return d > 0 ? [] : ['G4 P2'];
+}
+
 function recoveryEntryPlan(lines, startLine, safeMm, facts) {
   var st = recoveryModalState(lines, startLine);
-  var out = [];
-  var summary = { spindle: '', safeZ: '', xy: '', plunge: '', feed: '', mode: '' };
+  var prep = [];
+  var out = prep; // the lines before the plunge (prep), then the go part
+  var summary = { modal: '', spindle: '', spinup: '', coolant: '', safeZ: '', xy: '', plunge: '', feed: '', mode: '' };
   var error = '';
 
-  // Z up FIRST - even if the user moved Z after the dialog raised it - and only then
-  // the spindle starts, so it never spins up low in the material
+  // the modal state the file had at K (only what the file says)
+  var modal = [st.units, 'G90', st.wcs, st.plane].filter(function(w) { return !!w; }).join(' ');
+  summary.modal = modal + (st.tool ? ' ' + st.tool : '');
+  prep.push(modal);
+  if (st.tool) prep.push(st.tool);
+
+  // Z up FIRST - even if the user moved Z after the dialog raised it
   var safe = facts && facts.inch ? Math.round(safeMm / 25.4 * 10000) / 10000 : safeMm;
   summary.safeZ = 'G0 Z' + safe;
-  out.push(summary.safeZ);
+  prep.push(summary.safeZ);
 
-  if (st.spindleM === 3 || st.spindleM === 4) {
-    summary.spindle = 'M' + st.spindleM + (st.spindleS !== null ? ' S' + st.spindleS : '');
-    out.push(summary.spindle);
-    if (st.dwell) out.push(st.dwell);
-  } else if (st.spindleM === 5) {
-    summary.spindle = 'M5';
-    out.push('M5');
-  }
-
+  // then over the start point, still up high
   var xy = [];
   if (st.x !== null) xy.push('X' + st.x);
   if (st.y !== null) xy.push('Y' + st.y);
   if (st.a !== null) xy.push('A' + st.a);
   if (xy.length) {
     summary.xy = 'G0 ' + xy.join(' ');
-    out.push(summary.xy);
+    prep.push(summary.xy);
   }
+
+  // only there the spindle starts (never low in the material), then waits for its speed
+  if (st.spindleM === 3 || st.spindleM === 4) {
+    summary.spindle = 'M' + st.spindleM + (st.spindleS !== null ? ' S' + st.spindleS : '');
+    prep.push(summary.spindle);
+    var wait = recoverySpinupLines(st);
+    summary.spinup = wait.join(' ');
+    prep.push.apply(prep, wait);
+  } else if (st.spindleM === 5) {
+    summary.spindle = 'M5';
+    prep.push('M5');
+  }
+  var cool = [];
+  if (st.mist) cool.push('M7');
+  if (st.flood) cool.push('M8');
+  summary.coolant = cool.join(' ');
+  prep.push.apply(prep, cool);
+
+  // after the pause
+  var go = [];
+  out = go;
 
   if (st.z !== null) {
     if (st.minF === null) {
@@ -942,7 +993,7 @@ function recoveryEntryPlan(lines, startLine, safeMm, facts) {
     }
     break;
   }
-  return { lines: out, prefix: prefix, error: error, summary: summary };
+  return { lines: prep.concat(go), prep: prep, go: go, prefix: prefix, error: error, summary: summary };
 }
 
 // The text the job sends, and the lineOffset that keeps the server's
@@ -969,14 +1020,36 @@ function recoveryRunPayload(sourceText, startLine, safeMm, facts, preMove) {
     var at = entry.prefix.index - (startLine - 1);
     slice[at] = entry.prefix.word + ' ' + slice[at];
   }
+  // Pemulihan 2e: the opening lines are replayed WITHOUT their spindle / coolant
+  // words - those come back later, at the right moment (over the start point)
+  var header = recoveryHeaderWithoutSpindle(lines.slice(0, headerLen));
   return {
-    text: pre.concat(lines.slice(0, headerLen), entry.lines, slice).join('\n'),
-    lineOffset: Math.max(0, startLine - pre.length - headerLen - entry.lines.length - 1),
+    text: pre.concat(header, entry.lines, slice).join('\n'),
+    // Pemulihan 2e: two jobs - prep (up to the pause, not tracked) and go (tracked)
+    prepText: pre.concat(header, entry.prep).join('\n'),
+    goText: entry.go.concat(slice).join('\n'),
+    lineOffset: Math.max(0, startLine - entry.go.length - 1),
     headerLines: headerLen,
     entryLines: entry.lines.length,
     preLines: pre.length,
     entry: entry
   };
+}
+
+// Pemulihan 2e: an opening line without M3/M4/M5/M7/M8/M9 and S (a line left with
+// nothing but a comment is dropped); the units / mode / offset words stay as written
+function recoveryHeaderWithoutSpindle(header) {
+  var out = [];
+  header.forEach(function(line) {
+    var code = recoveryCodeOf(line);
+    if (!/M0*[345789](?!\d)|S\s*\d*\.?\d/.test(code)) {
+      out.push(line);
+      return;
+    }
+    var kept = code.replace(/M0*[345789](?!\d)/g, ' ').replace(/S\s*\d*\.?\d+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (kept) out.push(kept);
+  });
+  return out;
 }
 
 var RECOVERY_PREMOVE_RE = /^G21 G90 G0 Z-?\d+(\.\d+)?$/;
@@ -1063,8 +1136,8 @@ function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested, r
     (facts.maxZ === null ? '' : ' (Z' + facts.maxZ + (facts.inch ? ' inci' : '') + ')') +
     ', untuk satu gerakan naik sebelum mulai.</div>' +
     '<div id="recoveryStartMessages"></div>' +
-    '<div class="recovery-start-warn" role="alert"><b>Mesin akan LANGSUNG bergerak begitu tombol di bawah diklik:</b> Z naik, spindle menyala, ' +
-    'gerak cepat ke titik awal, turun, lalu memotong dari baris yang dipilih. Pantau di 3D View dan siap menekan Stop.</div>' +
+    '<div class="recovery-start-warn" role="alert"><b>Mesin akan LANGSUNG bergerak begitu tombol di bawah diklik:</b> Z naik, ' +
+    'gerak cepat ke atas titik awal, spindle menyala, lalu BERHENTI dan bertanya sebelum turun dan memotong dari baris yang dipilih. Pantau di 3D View dan siap menekan Stop.</div>' +
     '<div class="recovery-start-note"><b>Pastikan mesin sudah di-Home dan Set Zero ulang sebelum melanjutkan.</b></div>';
   return html;
 }
@@ -1078,9 +1151,12 @@ function recoveryStartMessagesHtml(plan) {
     if (plan.entry) {
       // one dense line, always visible: the whole entry sequence, then the start line
       var e = plan.entry.summary;
-      var steps = [recoveryEscapeHtml(e.safeZ.replace('G0 ', ''))];
-      if (e.spindle) steps.push(recoveryEscapeHtml(e.spindle));
+      var steps = [recoveryEscapeHtml(e.modal), recoveryEscapeHtml(e.safeZ.replace('G0 ', ''))];
       if (e.xy) steps.push(recoveryEscapeHtml(e.xy.replace('G0 ', '')));
+      if (e.spindle) steps.push(recoveryEscapeHtml(e.spindle));
+      if (e.spinup) steps.push(recoveryEscapeHtml(e.spinup));
+      if (e.coolant) steps.push(recoveryEscapeHtml(e.coolant));
+      steps.push(recoveryEscapeHtml(t('ui:recovery.pauseStep')));
       if (e.plunge) steps.push(recoveryEscapeHtml(e.plunge.replace('G1 ', '').replace(' F', ' (F')) + ')');
       if (e.feed) steps.push(recoveryEscapeHtml(e.feed));
       html += '<div class="text-small">Urutan (mm): <b>' + steps.join('</b> &rarr; <b>') + '</b> &rarr; baris <b>' + plan.start + '</b></div>';
@@ -1241,9 +1317,64 @@ function recoveryStartRun(session) {
     recoveryStartLocked = false;
   }, 3000);
   var payload = recoveryRunPayload(session.text, plan.start, plan.targetZ, session.facts, plan.preMove);
-  recoverySendJob(payload, plan.start, session.fileName);
   recoveryShowLine(plan.start);
   recoveryShow3DView();
+  if (!payload.entry) {
+    // nothing cut before the start line: the whole file from line 1, as one job
+    recoverySendJob(payload, plan.start, session.fileName);
+    return;
+  }
+  // Pemulihan 2e: the prep job (up, over the start point, spindle up to speed), then the pause
+  recoveryPrep = { payload: payload, start: plan.start, fileName: session.fileName, sent: Date.now() };
+  socket.emit('runJob', { data: payload.prepText, isJob: false });
+  if (typeof printLog === 'function') printLog('<span class="fg-red">[ Recover ]</span><span class="fg-darkGray"> ' + recoveryEscapeHtml(t('ui:recovery.prepSent', { k: plan.start })) + ' </span>');
+}
+
+// ---- Pemulihan 2e: the pause between the prep job and the cut ----
+var recoveryPrep = null;
+
+// websocket.js jobComplete: the prep job is done (a short job: no start time)
+function recoveryPrepDone(d) {
+  if (!recoveryPrep || !d || !d.completed || d.failed || d.jobStartTime) return;
+  var p = recoveryPrep;
+  recoveryPrep = null;
+  Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-pause-circle'></i> " + t('ui:recovery.pauseTitle'),
+    content: '<p>' + t('ui:recovery.pauseAsk') + '</p><p class="text-small">' + t('ui:recovery.pauseHint', { k: p.start }) + '</p>',
+    clsDialog: 'dark recovery-dialog',
+    closeButton: false,
+    removeOnClose: true,
+    actions: [{
+      caption: '<span class="fas fa-play"></span> ' + t('ui:recovery.pauseGo'),
+      cls: 'js-dialog-close warning',
+      onclick: function() {
+        recoveryGoCut(p);
+      }
+    }, {
+      caption: t('ui:recovery.pauseCancel'),
+      cls: 'js-dialog-close',
+      onclick: function() {
+        recoveryCancelSafe();
+      }
+    }]
+  });
+}
+
+// the prep job did not finish (stopped, alarm, port lost): nothing more happens
+function recoveryPrepStopped() {
+  recoveryPrep = null;
+}
+
+// "Lanjutkan": down at the plunge feed, then line K on - the tracked job
+function recoveryGoCut(p) {
+  recoverySendJob({ text: p.payload.goText, lineOffset: p.payload.lineOffset }, p.start, p.fileName);
+}
+
+// "Batal": a safe stop - spindle and coolant off, Z stays up, the note stays
+function recoveryCancelSafe() {
+  sendGcode('M5');
+  sendGcode('M9');
+  if (typeof printLog === 'function') printLog('<span class="fg-red">[ Recover ]</span><span class="fg-darkGray"> ' + recoveryEscapeHtml(t('ui:recovery.pauseCancelled')) + ' </span>');
 }
 
 // Right-click "Recover job from Line" in the GCODE Editor.

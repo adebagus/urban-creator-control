@@ -31,7 +31,10 @@ const lineText = (n) => PROGRAM[n - 1]; // 1-based, like the editor
 // What the entry lines for PROGRAM are, worked out by hand (independent of the code under test):
 // at start line n (n >= 7) the last X/Y are those of line n-1, Z is -1, the slowest F is 300 (the
 // plunge), the last F is 800, and the spindle command is line 2.
-const expectedEntry = (n, safeZ) => ['G0 Z' + safeZ, 'M3 S12000', 'G0 X' + (n - 1) + ' Y' + ((n - 1) % 7), 'G1 Z-1 F300', 'F800'];
+// Pemulihan 2e: the modal state first, Z up, over the start point, THEN the spindle and its
+// spin-up wait (G4 P2: no dwell in the file, $394 not set) - the pause - the plunge, the feed.
+// The first 5 are the prep job, the last 2 start the cut job.
+const expectedEntry = (n, safeZ) => ['G21 G90 G54', 'G0 Z' + safeZ, 'G0 X' + (n - 1) + ' Y' + ((n - 1) % 7), 'M3 S12000', 'G4 P2', 'G1 Z-1 F300', 'F800'];
 
 // A program shaped like a real CAM job (arcs, words written WITHOUT spaces, the spindle command
 // AFTER the first moves, the feed on the first arc of each ring only) - the kind of file that
@@ -57,6 +60,7 @@ const FUNCS = [
   'recoveryStartDialogHtml', 'recoveryStartMessagesHtml', 'showStartFromLine', 'recoveryInitStartForm', 'recoveryStartRun',
   'recoveryShow3DView', 'recoverySendJob', 'startFromHere',
   'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryRewindReason', // Pemulihan 2d
+  'recoverySpinupLines', 'recoveryPrepDone', 'recoveryPrepStopped', 'recoveryGoCut', 'recoveryCancelSafe', 'recoveryHeaderWithoutSpindle', // Pemulihan 2e
 ];
 const VARS = [
   'var RECOVERY_DEFAULT_REWIND',
@@ -64,6 +68,7 @@ const VARS = [
   'var RECOVERY_DEFAULT_SAFE_Z', 'var RECOVERY_MAX_SAFE_Z', 'var recoveryStartLocked', 'var RECOVERY_NOTICE_HINT', 'var RECOVERY_MODAL_HINT',
   'var RECOVERY_UNSAFE_HEADER_RE', 'var RECOVERY_PREMOVE_RE',
   'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM', // Pemulihan 2d
+  'var recoveryPrep', // Pemulihan 2e
 ];
 
 // opts: text (editor content, default PROGRAM), loadedName, status (connectionStatus, default 1), ack, storage, throwStorage
@@ -71,7 +76,7 @@ function makeEnv(opts = {}) {
   const env = {
     text: opts.text === undefined ? PROGRAM.join('\n') : opts.text,
     loadedName: opts.loadedName === undefined ? 'part.nc' : opts.loadedName,
-    created: [], gcodeSent: [], posted: [], cursor: null, tabs: [], picker: 0, dialogs: [], emits: [], logs: [], timers: [], intervals: [], cleared: [],
+    created: [], gcodeSent: [], posted: [], prepJobs: [], cursor: null, tabs: [], picker: 0, dialogs: [], emits: [], logs: [], timers: [], intervals: [], cleared: [],
     selRow: 0, topRow: 0, handlers: {}, vals: {}, disabled: {}, htmlOf: {}, viewerVisible: true, viewerActive: true, focused: 0, banner: null, formOpen: false, editorHandlers: [], now: 5_000_000,
     ack: opts.ack, storage: opts.storage || {},
   };
@@ -124,7 +129,7 @@ function makeEnv(opts = {}) {
     },
     Metro: { dialog: { create: (o) => { env.dialogs.push(o); env.formOpen = true; return {}; } } },
     sendGcode: (g) => env.gcodeSent.push(g),
-    socket: { emit(ev, cb) { env.emits.push(ev); if (typeof cb === 'function' && env.ack !== 'never') cb(env.ack); } },
+    socket: { emit(ev, cb) { env.emits.push(ev); if (ev === 'runJob') env.prepJobs.push(cb); if (typeof cb === 'function' && env.ack !== 'never') cb(env.ack); } },
     printLog: (m) => env.logs.push(m), parseGcodeInWebWorker() {},
     setTimeout: (fn, ms) => { env.timers.push({ fn, ms }); return env.timers.length; }, clearTimeout() {},
     setInterval: (fn) => { env.intervals.push(fn); return env.intervals.length; }, clearInterval: (id) => { env.cleared.push(id); },
@@ -169,6 +174,20 @@ function makeEnv(opts = {}) {
     return true;
   };
   env.tick = () => env.intervals[env.intervals.length - 1]();
+  // Pemulihan 2e: the prep job ends (the server's jobComplete for a short job), the pause dialog answers
+  env.prepDone = () => ctx.recoveryPrepDone({ completed: true, failed: false, jobStartTime: false });
+  env.pauseGo = () => env.dlg().actions[0].onclick();
+  env.pauseCancel = () => env.dlg().actions[1].onclick();
+  env.prep = () => env.prepJobs[env.prepJobs.length - 1];
+  // the whole start: click, the prep job ends, "Lanjutkan" - then env.job() is the cut
+  env.startAll = () => {
+    if (!env.clickStart()) return false;
+    if (env.prepJobs.length) {
+      env.prepDone();
+      env.pauseGo();
+    }
+    return true;
+  };
   // the job the final button sent (there is exactly one, or none)
   env.job = () => env.posted[env.posted.length - 1];
   // the user edits the program
