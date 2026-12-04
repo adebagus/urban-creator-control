@@ -99,7 +99,11 @@ Sudah diuji di board UC-100 (GRBL Mythos 4A-AS).
   belum siap, mesin ALARM, atau job sedang pause.
 - Saat job berjalan atau pause, kotak konsol berwarna abu-abu dengan keterangan apa yang harus dilakukan.
   Tombol Send ikut nonaktif.
-- Tombol Esc (Abort) menulis `Reset (Esc)` di log.
+- **Jog berhenti selalu dengan jog cancel (0x85)**: tombol jog dilepas, ■ Stop Jog, dan Esc. Spindle / laser / coolant
+  tetap menyala, seperti perilaku grbl. Bug lapangan: setelah perintah modal (M3 S…, M8, mm/inch), jog dilepas
+  mengirim reset (ALARM:3). Selama mesin Jog, Hentikan juga 0x85; hanya tombol Abort (dan pin reset) yang me-reset.
+- **Esc tidak lagi Abort/reset**: Esc = Stop Jog. Saat diam atau saat job, Esc tidak mengirim apa pun.
+- serial.log mencatat setiap 0x18 / 0x85 / ! / ~ beserta sumbernya (mis. `[RT 0x85] sumber=jog lepas`); `?` hanya dihitung.
 - Label **Homing** dan **Hard Limit** langsung ikut berubah saat `$22` / `$21` diubah dari konsol.
 
 ## Perilaku aplikasi

@@ -275,7 +275,7 @@ function probePanelBind() {
   panel.on('click', '#probePanelStart', probePanelStart);
   panel.on('click', '#probePanelStop', function() {
     if (probePanel.runner) probePanel.runner.abort();
-    socket.emit('stop', { stop: true, jog: false, abort: false });
+    socket.emit('stop', { stop: true, jog: false, abort: false, source: 'Hentikan (panel Probe)' });
   });
   probePanelBindSocket();
 }

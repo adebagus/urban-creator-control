@@ -218,7 +218,7 @@ test('a normal "Port closed" (stopPort) also clears it', () => {
 
 // --------------------------------------------------------------- Esc
 
-test('the keyboard Abort shortcut (Esc) soft-resets as before, and now says so in the log: "Reset (Esc)"', () => {
+test('a stop with abort + key (an older client Esc; Esc itself is a jog cancel since 4 Dec) soft-resets and says so in the log: "Reset (Esc)"', () => {
   const sim = connectedAndPolling();
   sim.ctx.stop({ stop: false, jog: false, abort: true, key: 'esc' });
   sim.advance(300);

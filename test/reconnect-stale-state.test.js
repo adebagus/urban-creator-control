@@ -80,7 +80,7 @@ function harness() {
   });
   vm.createContext(ctx);
   vm.runInContext(
-    MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'send1Q', 'BufferSpace', 'machineSend', 'addQRealtime', 'runJob', 'announceJobStopped', 'resetSenderState', 'dropUnsentLines', 'resetController', 'isRealtimeCommand', 'stopPort', 'stop', 'finishJobAtIdle']
+    MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'send1Q', 'BufferSpace', 'machineSend', 'addQRealtime', 'rtLog', 'stopSource', 'runJob', 'announceJobStopped', 'resetSenderState', 'dropUnsentLines', 'resetController', 'isRealtimeCommand', 'stopPort', 'stop', 'finishJobAtIdle']
       .map(grabFunction).join('\n'),
     ctx
   );

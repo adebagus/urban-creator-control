@@ -1861,7 +1861,7 @@ io.on("connection", function(socket) {
               'type': 'info'
             }
             io.sockets.emit('data', output);
-            addQRealtime(String.fromCharCode(0x18)); // ctrl-x (needed for rx/tx connection)
+            addQRealtime(String.fromCharCode(0x18), 'sambung port: deteksi firmware'); // ctrl-x (needed for rx/tx connection)
             debug_log("Sent: Ctrl+x");
           }
         }, config.grblWaitTime * 1000);
@@ -1902,10 +1902,10 @@ io.on("connection", function(socket) {
             setTimeout(function() {
 
               setTimeout(function() {
-                addQRealtime(String.fromCharCode(0x18)); // ctrl-x (needed for rx/tx connection)
+                addQRealtime(String.fromCharCode(0x18), 'sambung port: deteksi firmware (DTR)'); // ctrl-x (needed for rx/tx connection)
               }, 100);
 
-              addQRealtime(String.fromCharCode(0x18)); // ctrl-x (needed for rx/tx connection)
+              addQRealtime(String.fromCharCode(0x18), 'sambung port: deteksi firmware (DTR)'); // ctrl-x (needed for rx/tx connection)
               debug_log("Sent: Ctrl+x after DTR toggle");
 
               // port.set({
@@ -2040,7 +2040,7 @@ io.on("connection", function(socket) {
               if (tosend === '?') {
                 echoNextStatusReport = true; // it used to print because "?" sat in sentBuffer
               }
-              addQRealtime(tosend);
+              addQRealtime(tosend, 'perintah dari konsol / tombol');
             }
           } else {
             var why = commandRejection(tosend);
@@ -2468,7 +2468,7 @@ io.on("connection", function(socket) {
               // sentBuffer: written before the banner the reset could wipe it,
               // and its "ok" was taken by whatever was sent next.
               unlockAfterBanner = true;
-              addQRealtime(String.fromCharCode(0x18)); // ctrl-x
+              addQRealtime(String.fromCharCode(0x18), 'Buka Kunci (clear alarm)'); // ctrl-x
               break;
           }
           var output = {
@@ -2628,7 +2628,9 @@ function onPortLost(reason) {
   // board that is really gone just never gets them.
   try {
     if (status.comms.interfaces.type == 'usb' && portIsOpen()) {
+      rtLog('!', 'port hilang (' + reason + ')');
       port.write('!');
+      rtLog(String.fromCharCode(0x18), 'port hilang (' + reason + ')');
       port.write(String.fromCharCode(0x18));
       serialLog('info', 'Port lost: feed hold (!) + soft reset (0x18) written before the close (best effort)');
     }
@@ -2933,7 +2935,7 @@ function resetController(recoveryState, reason) {
     status.comms.connectionStatus = 2;
   }
   controllerReady = false; // until its banner
-  addQRealtime(String.fromCharCode(0x18)); // ctrl-x
+  addQRealtime(String.fromCharCode(0x18), 'Restart (' + reason + ')'); // ctrl-x
   debug_log('Sent: Code(0x18)');
 }
 
@@ -3359,10 +3361,10 @@ function stopMachineBeforeQuit(done) {
 
   try {
     serialLog('info', 'Quit with machine connected - sending feed hold (!) then soft reset (0x18) before closing port');
-    addQRealtime('!'); // hold - decelerate under control
+    addQRealtime('!', 'tutup app'); // hold - decelerate under control
     setTimeout(function() {
       try {
-        addQRealtime(String.fromCharCode(0x18)); // ctrl-x soft reset
+        addQRealtime(String.fromCharCode(0x18), 'tutup app'); // ctrl-x soft reset
       } catch (e) {
         serialLog('error', 'Soft reset on quit failed: ' + e.message);
       }
@@ -4071,10 +4073,15 @@ function send1Q() {
       // acknowledged (see parseFeedback). Must run before the queue is dumped
       // below: it reads the live queue. No-op when no tracked job is active.
       jobRecovery.markFullySent();
-      if (gcodeQueue.length > 1) {
+      if (gcodeQueue.length > 1 && status.comms.connectionStatus == 3) {
         // Bench 2.1.0: SENT is not DONE - "complete" (and "connected", the
         // Run button) only once the controller reports Idle with every line
         // answered: finishJobAtIdle (parseFeedback).
+        // Field bug 2.1.0 (4 Dec): only for a job (runJob, status 3). A
+        // manual modal line ("M3 S1000" + the sender's "$G") is 2 lines too:
+        // it set this at status 2, where finishJobAtIdle never clears it, and
+        // every later jog release was taken for "job running" -> ! + 0x18 ->
+        // ALARM:3 (reset while in motion).
         jobFinishing = { idle: 0 };
       } else if (!jobFinishing) {
         var data = {
@@ -4168,9 +4175,31 @@ function addQToStart(gcode) {
   gcodeQueue.unshift(gcode);
 }
 
-function addQRealtime(gcode) {
+function addQRealtime(gcode, source) {
+  rtLog(gcode, source);
   // realtime command skip the send1Q as it doesnt respond with an ok
   machineSend(gcode, true);
+}
+
+// Field bug 2.1.0 (4 Dec): every realtime byte that can stop the machine goes
+// to serial.log with where it came from - "[RT 0x18] sumber=tombol Abort".
+// '?' (5 a second) is only counted, and the count rides on the next line.
+function rtLog(ch, source) {
+  if (ch === '?') {
+    rtLog.statusCount = (rtLog.statusCount || 0) + 1;
+    return;
+  }
+  var name = ch === String.fromCharCode(0x18) ? '0x18' : ch === String.fromCharCode(0x85) ? '0x85' : ch === '!' ? '!' : ch === '~' ? '~' : null;
+  if (!name) return;
+  var polls = rtLog.statusCount || 0;
+  rtLog.statusCount = 0;
+  serialLog('info', '[RT ' + name + '] sumber=' + (source || 'tidak disebut') + (polls ? ' (? x' + polls + ' sejak catatan RT sebelumnya)' : ''));
+}
+
+// The "source" a client names for a stop (a label for the log, never trusted further)
+function stopSource(data, fallback) {
+  var src = data && typeof data.source === 'string' ? data.source.replace(/[^\w\s.,:()/+\-■]/g, '').slice(0, 60).trim() : '';
+  return src || fallback;
 }
 
 // Up to 2.0.0 every run called setLoginItemSettings with openAtLogin on, writing
@@ -4521,9 +4550,22 @@ function stop(data) {
     //   3 / 4          streaming / paused job (only runJob sets these)
     //   isTracking()   every line sent but the controller has not reported Idle yet
     //   jobStartTime   a stamped real job with lines still queued
+    //   (jobFinishing is set only at 3 now - field bug 4 Dec: a stale one from
+    //   a manual "M3 S1000" + "$G" turned every jog release into ! + 0x18)
     var jobRunning = status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4 ||
-      jobRecovery.isTracking() || (!!jobStartTime && gcodeQueue.length > 0) || !!jobFinishing;
-    var jogOnly = !!(data && data.jog) && !jobRunning;
+      jobRecovery.isTracking() || (!!jobStartTime && gcodeQueue.length > 0);
+    // Field bug 4 Dec: while the controller says Jog, every stop is a jog
+    // cancel (0x85) - only an explicit Abort / E-stop (data.abort, the
+    // hardware reset pin: data === true) resets. Esc (data.escOnly) is a jog
+    // cancel and never anything more: not during a job, not when idle.
+    var explicitAbort = data === true || !!(data && data.abort);
+    var jogging = /^Jog/.test(String(status.comms.runStatus || ''));
+    var source = data === true ? 'pin reset (R) hardware' : stopSource(data, data && data.abort ? 'tombol Abort' : data && data.jog ? 'jog lepas / Stop Jog' : data && data.stop ? 'tombol Hentikan' : 'stop');
+    if (data && data.escOnly && (jobRunning || !jogging)) {
+      serialLog('info', 'Esc (' + source + '): ' + (jobRunning ? 'job berjalan' : 'tidak sedang jog') + ' - tidak ada yang dikirim (Esc = jog cancel saja, bukan Abort)');
+      return;
+    }
+    var jogOnly = !jobRunning && ((!!(data && data.jog)) || (jogging && !explicitAbort));
     // P9: snapshot where the job had got to BEFORE the queue is dumped below.
     // The record is deliberately KEPT (state "stopped"): "Recover a stopped
     // job" is exactly what the ribbon button is for (tool broke -> Stop ->
@@ -4550,13 +4592,13 @@ function stop(data) {
       case 'grbl':
 
         if (jogOnly) {
-          addQRealtime(String.fromCharCode(0x85)); // canceljog
+          addQRealtime(String.fromCharCode(0x85), source); // canceljog
           debug_log('Sent: 0x85 Jog Cancel');
           debug_log(queuePointer, gcodeQueue)
         }
 
-        if (!data.abort && !jogOnly) { // pause motion first.
-          addQRealtime('!'); // hold
+        if (!(data && data.abort) && !jogOnly) { // pause motion first (also the reset pin, as before)
+          addQRealtime('!', source); // hold
           debug_log('Sent: !');
         }
 
@@ -4569,7 +4611,7 @@ function stop(data) {
         if (!jogOnly) {
           controllerReady = false; // the ctrl-x below resets it - until its banner
           setTimeout(function() {
-            addQRealtime(String.fromCharCode(0x18)); // ctrl-x
+            addQRealtime(String.fromCharCode(0x18), source); // ctrl-x
             debug_log('Sent: Code(0x18)');
           }, 200);
         }
@@ -4596,7 +4638,7 @@ function pause() {
     debug_log('PAUSE');
     switch (status.machine.firmware.type) {
       case 'grbl':
-        addQRealtime('!'); // Send hold command
+        addQRealtime('!', 'Jeda (pause)'); // Send hold command
         debug_log('Sent: !');
         if (status.machine.firmware.version === '1.1d') {
           addQRealtime(String.fromCharCode(0x9E)); // Stop Spindle/Laser
@@ -4616,7 +4658,7 @@ function unpause() {
     debug_log('UNPAUSE');
     switch (status.machine.firmware.type) {
       case 'grbl':
-        addQRealtime('~'); // Send resume command
+        addQRealtime('~', 'Lanjut (resume)'); // Send resume command
         debug_log('Sent: ~');
         break;
     }
