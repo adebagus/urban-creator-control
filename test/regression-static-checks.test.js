@@ -221,7 +221,7 @@ test('P7: the Stop Jog button exists and calls cancelJog()', () => {
   const html = read('app/index.html');
   assert.match(html, /id="stopJog"/);
   const jsSrc = read('app/js/jog.js');
-  assert.match(jsSrc, /\$\('#stopJog'\)\.on\('click', function\(ev\) \{\s*cancelJog\(\);/);
+  assert.match(jsSrc, /\$\('#stopJog'\)\.on\('click', function\(ev\) \{\s*cancelJog\('tombol Stop Jog'\);/);
 });
 
 test('P7: the 5-way distance/mode row (0.1/1/10/100/CONT) exists in both desktop and mobile HTML', () => {

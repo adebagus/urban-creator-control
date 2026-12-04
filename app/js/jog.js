@@ -198,11 +198,14 @@ function inMode() {
 
 }
 
-function cancelJog() {
+// A jog cancel: 0x85 only (never a reset - field bug 4 Dec). "source" names
+// it in serial.log: "[RT 0x85] sumber=jog lepas".
+function cancelJog(source) {
   socket.emit('stop', {
     stop: false,
     jog: true,
-    abort: false
+    abort: false,
+    source: source || 'jog lepas'
   })
   continuousJogRunning = false;
 }
@@ -235,7 +238,7 @@ $(document).ready(function() {
     // Added to cancel Jog moves even when user moved the mouse off the button before releasing
     if (allowContinuousJog) {
       if (continuousJogRunning) {
-        cancelJog()
+        cancelJog('jog lepas (mouse di luar tombol)')
       }
     }
   }).mouseleave(function(e) {
@@ -873,7 +876,7 @@ $(document).ready(function() {
   // existing cancelJog()) without a full E-Stop/reset. Works regardless of
   // Incremental/Continuous mode.
   $('#stopJog').on('click', function(ev) {
-    cancelJog();
+    cancelJog('tombol Stop Jog');
   })
 
   // C10: safe Z, the box, back to the start, Z back (check-size.js)

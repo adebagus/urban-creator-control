@@ -185,6 +185,15 @@ Lubang:
 - [ ] E5.5 Mode gelap: panel, tab, gambar terbaca.
 - [ ] E5.6 (bench 30 Nov, ALARM:4) Tiap sentuhan: setelah mundur ada **G4 P0.3** di konsol, lalu G38 lambat baru dikirim setelah PROBE padam. Tahan klip menempel setelah sentuhan cepat ~1 s lalu lepas → tunggu, lanjut normal. Tahan terus → setelah ±2 s "Probe masih tersentuh setelah mundur – perbesar Jarak mundur / periksa klip.", **tanpa** ALARM:4, nol tidak berubah.
 
+## J. Jog berhenti = 0x85 (bug lapangan 4 Des, ALARM:3)
+
+- [ ] J1 Tool Nyala (M3 S1000) → jog kontinu X+ → lepas → **Idle**, spindle tetap berputar, tanpa ALARM:3. Ulangi dengan M4, M8, sesudah klik mm/inch, sesudah Tool Mati.
+- [ ] J2 Jog bertahap 10 / 100 mm, klik tombol ■ Stop Jog di tengah jalan → Idle. Klik jog baru saat jog berjalan → jog berikutnya mengantre, tanpa alarm.
+- [ ] J3 Esc saat jog kontinu → berhenti (0x85), Idle. Esc saat diam / saat job → tidak terjadi apa-apa (log: "tidak ada yang dikirim").
+- [ ] J4 Saat jog: Hentikan di ribbon → berhenti tanpa reset. Tombol Abort (tangan merah) → reset (ALARM:3 wajar di sini).
+- [ ] J5 serial.log: "[RT 0x85] sumber=jog lepas", "[RT 0x85] sumber=tombol Stop Jog", "[RT 0x18] sumber=tombol Abort"; "?" hanya sebagai "(? xN …)".
+- [ ] J6 `tools\bench_jog_cancel.py COM8` (app ditutup): A1–A4 Idle; B (opsional) ALARM.
+
 ## D. Penutup
 
 - [ ] D1 Tutup app saat Idle → langsung keluar; port lepas bersih.

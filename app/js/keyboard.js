@@ -55,7 +55,7 @@ $(document).ready(function() {
       aM: "1", //A-
       stepP: "+", // Increase Step Size
       stepM: "-", // Decrease Step Size
-      estop: "esc", // Abort / Emergency
+      estop: "esc", // Stop Jog (0x85) - field bug 4 Dec: no longer Abort / reset
       playpause: "space", // Start, Pause, Resume
       unlockAlarm: "end", // Clear Alarm
       home: "home", // Home All
@@ -314,11 +314,15 @@ function bindKeys() {
     if (keyboardShortcuts.estop.length) {
       $(document).bind('keydown', keyboardShortcuts.estop, function(e) {
         e.preventDefault();
+        // Field bug 4 Dec: Esc used to Abort (soft reset) - during a jog that
+        // is ALARM:3. Now a jog cancel only (0x85): the server sends nothing
+        // when no jog is running, and never resets for it.
         socket.emit('stop', {
           stop: false,
-          jog: false,
-          abort: true,
-          key: keyboardShortcuts.estop // so the log says why the controller just reset
+          jog: true,
+          abort: false,
+          escOnly: true,
+          source: 'tombol ' + keyboardShortcuts.estop
         })
       });
     }
@@ -461,7 +465,7 @@ function keyboardShortcutsEditor() {
         </div>
       </div>
       <div class="row mb-1 ml-1 mr-1">
-        <label class="cell-sm-6"><i class="fas fa-stop fg-openbuilds fa-fw"></i> Stop / Abort</label>
+        <label class="cell-sm-6"><i class="fas fa-stop fg-openbuilds fa-fw"></i> Stop Jog (0x85)</label>
         <div class="cell-sm-6">
           <input type="text" class="keyboardshortcutinput" readonly id="stopnewKey" value="` + keyboardShortcuts.estop + `" onclick="$('.keyboardshortcutinput').removeClass('primary').removeClass('newKeyAssignment'); $('#stopnewKey').addClass('primary').addClass('newKeyAssignment')">
         </div>

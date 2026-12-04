@@ -55,7 +55,7 @@ function harness() {
     getPlannerBlocks: () => 35,
   });
   vm.createContext(ctx);
-  vm.runInContext(MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'addQRealtime', 'send1Q', 'BufferSpace', 'machineSend', 'runJob', 'announceJobStopped', 'resetSenderState', 'dropUnsentLines', 'stop'].map(grabFunction).join('\n'), ctx);
+  vm.runInContext(MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'addQRealtime', 'rtLog', 'stopSource', 'send1Q', 'BufferSpace', 'machineSend', 'runJob', 'announceJobStopped', 'resetSenderState', 'dropUnsentLines', 'stop'].map(grabFunction).join('\n'), ctx);
   const h = {
     ctx, written, emitted,
     // "ok" for the oldest line in flight
@@ -211,12 +211,14 @@ test('structure: "running" is judged BEFORE the queue is dumped, and the jog-onl
   const decide = src.indexOf('var jobRunning');
   assert.ok(decide !== -1 && decide < src.indexOf('resetSenderState('), 'decided before the dump (resetSenderState)');
   assert.ok(decide < src.indexOf('jobRecovery.finish'), 'and before the recovery snapshot');
-  assert.match(src, /var jogOnly = !!\(data && data\.jog\) && !jobRunning;/);
-  assert.match(src, /if \(jogOnly\) \{\s*addQRealtime\(String\.fromCharCode\(0x85\)\)/);
-  assert.match(src, /if \(!data\.abort && !jogOnly\)/);
+  // field bug 4 Dec: while the controller says Jog every stop but an explicit Abort is a jog cancel
+  assert.match(src, /var jogOnly = !jobRunning && \(\(!!\(data && data\.jog\)\) \|\| \(jogging && !explicitAbort\)\);/);
+  assert.match(src, /if \(jogOnly\) \{\s*addQRealtime\(String\.fromCharCode\(0x85\), source\)/);
+  assert.match(src, /if \(!\(data && data\.abort\) && !jogOnly\)/);
   assert.match(src, /if \(!jogOnly\) \{\s*controllerReady = false;[^\n]*\n\s*setTimeout/);
   assert.ok(!/[^.]data\.jog\)\s*\{/.test(src.replace('!!(data && data.jog)', '')), 'no other raw data.jog branch is left');
   assert.match(src, /connectionStatus == 3 \|\| status\.comms\.connectionStatus == 4/);
   assert.match(src, /jobRecovery\.isTracking\(\)/);
-  assert.match(src, /\(!!jobStartTime && gcodeQueue\.length > 0\)/);
+  assert.match(src, /\(!!jobStartTime && gcodeQueue\.length > 0\);/);
+  assert.doesNotMatch(src.replace(/\/\/.*$/gm, ''), /!!jobFinishing/, 'a stale jobFinishing never makes a jog release a reset');
 });

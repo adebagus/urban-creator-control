@@ -150,7 +150,7 @@
                   </span>
                   <span class="caption" data-i18n-html="ui:estop.unlock">Buka<br>Kunci</span>
                 </button>
-                <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true});">
+                <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true, source: 'tombol Abort' });">
                   <span class="icon">
                     <span class="fa-layers fa-fw">
                       <i class="fas fa-circle fg-red" data-fa-transform="grow-8"></i>
@@ -252,7 +252,7 @@
                   </span>
                   <span class="caption" data-i18n-html="ui:estop.unlock">Buka<br>Kunci</span>
                 </button>
-                <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true});">
+                <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true, source: 'tombol Abort' });">
                   <span class="icon">
                     <span class="fa-layers fa-fw">
                       <i class="fas fa-circle fg-red" data-fa-transform="grow-8"></i>
@@ -359,7 +359,7 @@
                   </span>
                   <span class="caption" data-i18n-html="ui:job.pause">Jeda<br>Job</span>
                 </button>
-                <button id="stopBtn" class="ribbon-button" onclick="socket.emit('stop', { stop: true, jog: false, abort: false});">
+                <button id="stopBtn" class="ribbon-button" onclick="socket.emit('stop', { stop: true, jog: false, abort: false, source: 'tombol Hentikan' });">
                   <span class="icon">
                     <i class="fas fa-stop"></i>
                   </span>
@@ -517,7 +517,7 @@
                   </span>
                   <span class="caption" data-i18n-html="ui:estop.unlock">Buka<br>Kunci</span>
                 </button>
-                <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true});">
+                <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true, source: 'tombol Abort' });">
                   <span class="icon">
                     <span class="fa-layers fa-fw">
                       <i class="fas fa-circle fg-red" data-fa-transform="grow-8"></i>
@@ -654,7 +654,7 @@
                   </span>
                   <span class="caption" data-i18n-html="ui:estop.unlock">Buka<br>Kunci</span>
                 </button>
-                <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true})">
+                <button class="ribbon-button" onclick="socket.emit('stop', { stop: false, jog: false, abort: true, source: 'tombol Abort' })">
                   <span class="icon">
                     <span class="fa-layers fa-fw">
                       <i class="fas fa-circle fg-red" data-fa-transform="grow-8"></i>
