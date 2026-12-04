@@ -194,6 +194,46 @@ Lubang:
 - [ ] J5 serial.log: "[RT 0x85] sumber=jog lepas", "[RT 0x85] sumber=tombol Stop Jog", "[RT 0x18] sumber=tombol Abort"; "?" hanya sebagai "(? xN …)".
 - [ ] J6 `tools\bench_jog_cancel.py COM8` (app ditutup): A1–A4 Idle; B (opsional) ALARM.
 
+## U. Usulan UI (Des 2026)
+
+- [ ] U1 Bar tab kanan atas: **Indonesia | English**, yang aktif oranye gelap. Terhubung ke mesin, buka file, ganti
+      bahasa → tetap terhubung (status bar), file + isi editor (termasuk suntingan) tetap ada, judul jendela tetap.
+- [ ] U2 Kolom tengah 1366×768: tombol jog ±76 px, kolom 0.1/1/10/100 mm + JOG KONTINU di kanan pad, **tanpa scroll**.
+      Jog bertahap & kontinu, Stop Jog ■, pilihan langkah tetap berfungsi.
+- [ ] U3 Panel Probe satu gambar: Z & X/Y Pinggir tampak samping (angka tidak terbalik untuk sisi +), XYZ Pojok &
+      Tengah tampak atas + label kecil (tebal plat / turun / Ø). Nomor langkah = dialog konfirmasi.
+- [ ] U4 3D View: tarik kiri putar, tarik kanan/tengah geser, roda zoom ke arah kursor; layar sentuh 1 jari putar,
+      2 jari geser/zoom. Atas / Depan / Kanan / Iso; Reset Tampilan = pas ke file (sudut tetap). Tutup & buka app →
+      sudut terakhir kembali. Preview laser tetap berwarna, jalur rencana probe tetap tergambar, file raster besar lancar.
+- [ ] U5 Buka G-CODE: maks 5 file terakhir, yang sudah dihapus dari disk tidak muncul, satu baris (folder dipotong
+      "…" di tengah, path lengkap di tooltip), **Bersihkan daftar**. Dialog tidak melebihi layar 1366×768.
+
+## P. Pemulihan job terputus (Des 2026)
+
+- [ ] P1 Jalankan job, tutup paksa app (Task Manager) / cabut listrik PC di tengah job → buka lagi: tombol
+      **Pemulihan** oranye + titik; dialog otomatis sekali: file, waktu, penyebab "mati lampu / crash", terhenti di baris
+      N dari M, disarankan mulai K, posisi kerja, sistem koordinat (G54…), modal terakhir. Tutup → buka lagi lewat tombol →
+      data sama. Restart app → dialog otomatis tidak muncul lagi, tombol tetap menyala.
+- [ ] P2 Cabut USB di tengah job → penyebab "Koneksi terputus"; ALARM (hard limit) → "ALARM"; Hentikan Job → catatan
+      ada tapi tombol tidak menyala (redup, bisa dibuka).
+- [ ] P3 Catatan hilang hanya lewat **Hapus catatan** (ada konfirmasi) atau job file yang sama selesai sampai JOB COMPLETE.
+      Menjalankan file lain sampai selesai → catatan tetap.
+- [ ] P4 UC-100 ($22=1): langkah 1 Homing (tombol) → ✓ setelah homing selesai, panel muncul lagi; 2 Probe Z (opsional);
+      Lanjut aktif. Mesin $22=0: langkah Probe XYZ pojok yang sama + penjelasan; Lanjut sebelum ✓ → "Saya sudah set nol
+      sendiri".
+- [ ] P5 Set Zero X di DRO → notifikasi ±10 s "Nol X (G54) diubah — **Urungkan**" → Urungkan → G10 L2 P1 X<lama> di log,
+      DRO kembali. Selama ada catatan aktif, Set Zero (tombol / Shift+Enter / shortcut) minta konfirmasi "Ada job terputus…".
+- [ ] P6 Dialog Pemulihan: G54 sama → ✅ "Nol kerja masih sama"; ubah G54 → ⚠️ "Nol berubah (X +…)" + **Pulihkan nol dari
+      catatan job** (hanya $22=1 dan sudah homing di sesi ini; $22=0 → "Tidak bisa dipulihkan tanpa homing — probe ulang XYZ").
+      Troubleshooting → **Riwayat Nol**: 10 terakhir + Pulihkan (aturan sama). Tidak ada tulisan ke G55–G59.
+- [ ] P7 Mulai dari Baris (pemulihan): K = ±20 mm jalur sebelum N (pilihan 0/10/20/50, alasannya tertulis); file laser → 0 mm.
+      3D View: sebelum K abu-abu, K..N kuning, titik mulai ditandai.
+- [ ] P8 Klik Mulai: Z naik → modal (unit/G90/G54/plane/T) → ke atas titik awal → spindle + S → tunggu spin-up (G4 P2 bila
+      $394=0) → coolant → **dialog jeda** "Mata pisau di atas titik mulai…". Lanjutkan → turun dengan F plunge (bukan G0)
+      → baris K. Batal → M5 + M9 saja, Z tetap di atas, tanpa reset/ALARM, catatan tetap.
+- [ ] P9 Feed override 50% saat potong mulai (slider Feed), naik +10%/detik ke 100% setelah lewat baris N; geser slider
+      sendiri → otomatis berhenti. Pilihan 75% / 100% di dialog.
+
 ## D. Penutup
 
 - [ ] D1 Tutup app saat Idle → langsung keluar; port lepas bersih.
