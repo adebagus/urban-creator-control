@@ -233,6 +233,22 @@ Lubang:
       → baris K. Batal → M5 + M9 saja, Z tetap di atas, tanpa reset/ALARM, catatan tetap.
 - [ ] P9 Feed override 50% saat potong mulai (slider Feed), naik +10%/detik ke 100% setelah lewat baris N; geser slider
       sendiri → otomatis berhenti. Pilihan 75% / 100% di dialog.
+- [ ] P10 Dialog Pemulihan, baris **Alasan**: file pendek-pendek → "Mundur ±20,x mm jalur dari baris N → mulai dari awal
+      baris K" (K beberapa baris sebelum N); garis panjang (mis. 85 mm) → "Baris N panjang 85 mm → mulai dari awal baris N".
+      K tidak pernah sama dengan N kecuali baris N sendiri ≥ 20 mm. File belum dibuka → "Perkiraan 10 baris sebelum…".
+- [ ] P11 Mesin tanpa homing ($22=0): tombol **Ya, lanjutkan** di langkah Probe XYZ → konfirmasi "Nol kerja sudah di-set
+      sendiri?" → Ya → langkah ✓ "(nol di-set sendiri)", **Lanjut** aktif tanpa probe.
+
+## S. Simulasi 3D View & GRBL Settings (Des 2026)
+
+- [ ] S1 File router & file laser: Simulasi → mata bit berjalan dari awal ke akhir; G0 secepat $110–$112 (tidak merayap).
+      1x/2x/5x/10x, **Jeda**/Lanjut, Stop. Putar/zoom saat simulasi, preview laser menyala → tetap jalan. Konsol: tidak
+      ada perintah terkirim ke controller. Ganti tema saat simulasi → satu penanda saja.
+- [ ] S2 GRBL Settings (UC-100): tiap setting ber-keterangan punya tombol **Info** di bawah nama parameter (bukan ikon (i)
+      di samping $); klik → dialog bantuan (+ kalkulator untuk $100–$103, $110–$113, $2/$3/$23/$44–$46). $16, $44–$46,
+      $342–$345 kini ada keterangannya. Bahasa English → teks bantuan English. Mode gelap: kotak kalkulator terbaca.
+- [ ] S3 UC-200 (grblHAL): setting yang hanya dijelaskan controller ($ES) juga punya **Info** (nama, satuan, rentang,
+      pilihan); setting khusus Mythos ($16, $341–$347, $394, $44–$46) tidak memakai teks Mythos.
 
 ## D. Penutup
 
