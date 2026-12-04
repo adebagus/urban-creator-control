@@ -634,7 +634,7 @@
     "modals": "Modal terakhir",
     "flowHoming": "Langkah melanjutkan (mesin dengan homing)",
     "flowNoHoming": "Langkah melanjutkan (mesin tanpa homing)",
-    "noHomingWhy": "Tanpa homing, posisi nol hilang setelah mati listrik; probe ulang di pojok yang sama.",
+    "noHomingWhy": "Tanpa homing, X, Y dan Z kehilangan acuan setelah mati listrik — set ulang ketiganya di titik nol yang sama seperti awal job.",
     "stepHome": "Homing",
     "doHome": "Homing",
     "stepProbeZ": "Probe Z (bila bit diganti / dilepas)",
@@ -673,7 +673,16 @@
     "modalsUnknown": "tidak diketahui - buka file-nya",
     "copyLabel": "Salinan G-code",
     "copyTooBig": "tidak disimpan (lebih dari 50 MB) - file asli di disk dibutuhkan untuk melanjutkan",
-    "fileMissingBig": "Job ini lebih dari 50 MB, jadi salinannya tidak disimpan, dan file aslinya tidak ditemukan lagi di disk. Buka file-nya lewat Buka G-CODE, lalu Mulai dari Baris {k}."
+    "fileMissingBig": "Job ini lebih dari 50 MB, jadi salinannya tidak disimpan, dan file aslinya tidak ditemukan lagi di disk. Buka file-nya lewat Buka G-CODE, lalu Mulai dari Baris {k}.",
+    "stepZeroAll": "Set ulang nol X, Y dan Z — pilih cara sesuai letak nol awal job:",
+    "wayCorner": "Nol di pojok benda kerja",
+    "doWayCorner": "Probe XYZ Pojok",
+    "wayCenter": "Nol di tengah (lubang / boss)",
+    "doProbeCenter": "Probe Tengah",
+    "doProbeZShort": "Probe Z",
+    "wayManual": "Nol di titik lain",
+    "doManualXY": "Set nol manual (jog ke titik lama)",
+    "manualXYHint": "Jog ke titik nol lama, lalu Set Zero X dan Y. Panel Pemulihan muncul lagi setelah keduanya di-set; lalu Probe Z."
   },
   "zero": {
     "caption": "Riwayat<br>Nol",

@@ -378,7 +378,9 @@ function recoveryHomedNow() {
 
 function recoveryFlowFor(n) {
   var key = recoveryOfferKey(n);
-  if (recoveryFlow.key !== key) recoveryFlow = { key: key, probedZ: false, probedXYZ: false, selfZero: false, wait: '' };
+  if (recoveryFlow.key !== key) {
+    recoveryFlow = { key: key, probedZ: false, probedXYZ: false, probedCenter: false, zeroX: false, zeroY: false, zeroZ: false, selfZero: false, wait: '' };
+  }
   return recoveryFlow;
 }
 
@@ -391,8 +393,40 @@ function recoverySteps(n) {
       { id: 'probeZ', label: t('ui:recovery.stepProbeZ'), button: t('ui:recovery.doProbeZ'), required: false, done: f.probedZ }
     ];
   }
-  // bench Des 2026 (9): or "Saya sudah set nol sendiri" (asked first)
-  return [{ id: 'probeXYZ', label: t('ui:recovery.stepProbeXYZ') + (f.selfZero && !f.probedXYZ ? ' <small>(' + t('ui:recovery.selfZeroDone') + ')</small>' : ''), button: t('ui:recovery.doProbeXYZ'), required: true, done: f.probedXYZ || f.selfZero, selfZero: true }];
+  // bench penutup Des 2026 (5): without homing X, Y AND Z lost their reference -
+  // set all three again at the job's zero, the way that fits where it was:
+  // XYZ Pojok / Probe Tengah + Probe Z / Set Zero X/Y by hand (jog to the old
+  // point) + Probe Z - or "Saya sudah set nol sendiri" (asked first, 9)
+  var z = f.probedZ || f.zeroZ;
+  var ways = recoveryZeroWays(f);
+  var done = ways.some(function(w) { return w.done; }) || f.selfZero;
+  var by = f.selfZero && !ways.some(function(w) { return w.done; }) ? ' <small>(' + t('ui:recovery.selfZeroDone') + ')</small>' : '';
+  return [{ id: 'zero', label: t('ui:recovery.stepZeroAll') + by, required: true, done: done, selfZero: true, ways: ways, zDone: z }];
+}
+
+// the three ways back to the job's zero (no homing) and how far each one is
+function recoveryZeroWays(f) {
+  var z = f.probedZ || f.zeroZ;
+  return [
+    { id: 'corner', label: t('ui:recovery.wayCorner'), done: f.probedXYZ, parts: [{ step: 'probeXYZ', label: t('ui:recovery.doWayCorner'), done: f.probedXYZ }] },
+    { id: 'center', label: t('ui:recovery.wayCenter'), done: f.probedCenter && z, parts: [{ step: 'probeCenter', label: t('ui:recovery.doProbeCenter'), done: f.probedCenter }, { step: 'probeZ', label: t('ui:recovery.doProbeZShort'), done: z }] },
+    { id: 'manual', label: t('ui:recovery.wayManual'), done: f.zeroX && f.zeroY && z, parts: [{ step: 'manualXY', label: t('ui:recovery.doManualXY'), done: f.zeroX && f.zeroY }, { step: 'probeZ', label: t('ui:recovery.doProbeZShort'), done: z }] }
+  ];
+}
+
+// the zero changed (websocket.js wcsChanged): Set Zero / G10 / G92 by hand
+// count for the manual way; the panel comes back once X and Y are both set
+function recoveryZeroChanged(e) {
+  if (!e || !recoveryNote || recoveryFlow.key !== recoveryOfferKey(recoveryNote)) return;
+  if (['setzero', 'g10', 'g92'].indexOf(e.source) === -1) return;
+  var axes = e.axes && e.axes.length ? e.axes : ['X', 'Y', 'Z'];
+  if (axes.indexOf('X') !== -1) recoveryFlow.zeroX = true;
+  if (axes.indexOf('Y') !== -1) recoveryFlow.zeroY = true;
+  if (axes.indexOf('Z') !== -1) recoveryFlow.zeroZ = true;
+  if (recoveryFlow.wait === 'manualXY' && recoveryFlow.zeroX && recoveryFlow.zeroY) {
+    recoveryFlow.wait = '';
+    setTimeout(function() { showRecoveryPanel(); }, 600);
+  }
 }
 
 function recoveryReady(n) {
@@ -406,6 +440,20 @@ function recoveryStepsHtml(n) {
   var html = '<div class="recovery-steps"><div class="recovery-steps-h">' + t(recoveryHomingOn() ? 'ui:recovery.flowHoming' : 'ui:recovery.flowNoHoming') + '</div>';
   if (!recoveryHomingOn()) html += '<p class="recovery-why">' + t('ui:recovery.noHomingWhy') + '</p>';
   steps.forEach(function(st, i) {
+    if (st.ways) {
+      // bench penutup Des 2026 (5): one step, a choice of ways
+      html += '<div class="recovery-step' + (st.done ? ' done' : '') + '"><span class="recovery-step-n">' + (st.done ? '✓' : i + 1) + '</span> ' +
+        '<span class="recovery-step-l">' + st.label + '</span></div><div class="recovery-ways">';
+      st.ways.forEach(function(w) {
+        html += '<div class="recovery-way' + (w.done ? ' done' : '') + '" data-way="' + w.id + '"><span class="recovery-way-l">' + (w.done ? '✓ ' : '') + w.label + '</span>' +
+          w.parts.map(function(p) {
+            return '<button type="button" class="button small recovery-step-btn' + (p.done ? ' recovery-part-done' : '') + '" data-step="' + p.step + '">' + (p.done ? '✓ ' : '') + p.label + '</button>';
+          }).join('') + '</div>';
+      });
+      if (!st.done) html += '<div class="recovery-way recovery-way-self"><button type="button" class="button small recovery-self-zero">' + t('ui:recovery.skipYes') + '</button></div>';
+      html += '</div>';
+      return;
+    }
     html += '<div class="recovery-step' + (st.done ? ' done' : '') + '"><span class="recovery-step-n">' + (st.done ? '✓' : i + 1) + '</span> ' +
       '<span class="recovery-step-l">' + st.label + (st.required ? '' : ' <small>(' + t('ui:recovery.optional') + ')</small>') + '</span>' +
       '<button type="button" class="button small recovery-step-btn" data-step="' + st.id + '">' + st.button + '</button>' +
@@ -424,7 +472,12 @@ function recoveryDoStep(id, n) {
     return;
   }
   f.wait = id;
-  if (typeof probePanelOpen === 'function') probePanelOpen(id === 'probeZ' ? 'z' : 'xyz');
+  if (id === 'manualXY') {
+    // jog to the old zero and Set Zero X / Y; the panel comes back by itself (recoveryZeroChanged)
+    if (typeof Metro !== 'undefined' && Metro.toast && Metro.toast.create) Metro.toast.create(t('ui:recovery.manualXYHint'), null, 8000);
+    return;
+  }
+  if (typeof probePanelOpen === 'function') probePanelOpen(id === 'probeZ' ? 'z' : id === 'probeCenter' ? 'center' : 'xyz');
 }
 
 // Pemulihan 2c: the zero now vs the zero the job ran with (wcs-zero.js)
@@ -439,7 +492,8 @@ function recoveryProbeDone(tab) {
   if (!recoveryNote || recoveryFlow.key !== recoveryOfferKey(recoveryNote)) return;
   if (tab === 'z') recoveryFlow.probedZ = true;
   if (tab === 'xyz') recoveryFlow.probedXYZ = true;
-  if (recoveryFlow.wait === 'probeZ' || recoveryFlow.wait === 'probeXYZ') {
+  if (tab === 'center') recoveryFlow.probedCenter = true;
+  if (recoveryFlow.wait === 'probeZ' || recoveryFlow.wait === 'probeXYZ' || recoveryFlow.wait === 'probeCenter') {
     recoveryFlow.wait = '';
     setTimeout(function() { showRecoveryPanel(); }, 600);
   }

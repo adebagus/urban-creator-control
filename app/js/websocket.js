@@ -508,6 +508,7 @@ function initSocket() {
   // Pemulihan 2c: the zero changed - Urungkan for ~10 s
   socket.on('wcsChanged', function(e) {
     if (typeof wcsChangedNotice === 'function') wcsChangedNotice(e);
+    if (typeof recoveryZeroChanged === 'function') recoveryZeroChanged(e); // bench penutup Des 2026 (5): the manual way
   });
 
   // usulan UI 2: the Pemulihan button follows the note (sent on connect and whenever it changes)
