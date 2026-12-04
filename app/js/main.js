@@ -186,8 +186,15 @@ $(document).ready(function() {
   }
 
 
+  // Usulan UI 1: back from a language switch - the open file as it was
+  var kept = i18nTakeOpenFile();
+  if (kept) {
+    loadedFileName = kept.name;
+    setWindowTitle();
+  }
   $.get("/gcode").done(function(data) {
     // console.log(data.length)
+    if (kept && kept.text) data = kept.text; // the editor's text, edits included
     if (data.length > 2) {
       if (data.length > 10000000) {
         gcode = this.result

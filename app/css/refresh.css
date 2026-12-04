@@ -177,3 +177,41 @@ body.theme_dark #c5main {
 #atcTlsTczRow .button {
   font-size: 13px;
 }
+
+/* ---- Usulan UI 1: language (and, later, Pemulihan) at the right of the tab bar ---- */
+.tabbar-extra {
+  position: absolute;
+  top: 3px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 5;
+}
+
+.tabbar-lang {
+  display: inline-flex;
+  border: 1px solid var(--uc-border);
+  border-radius: var(--uc-radius);
+  overflow: hidden;
+}
+
+.tabbar-btn {
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 9px;
+  border: 0;
+  cursor: pointer;
+  color: var(--uc-text);
+  background-color: var(--uc-soft);
+}
+
+.tabbar-btn:hover {
+  background-color: var(--uc-soft-hover);
+}
+
+.tabbar-btn.toggle-btn-on {
+  color: #ffffff !important;
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}

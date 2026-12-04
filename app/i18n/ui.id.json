@@ -578,5 +578,8 @@
     "powerFullAsk": "Spindle akan berputar penuh (M3 S{s}). Lanjutkan?",
     "powerYes": "Ya, nyalakan",
     "powerLaserMsg": "Di mode Laser, GRBL hanya menyalakan laser saat bergerak. Untuk cek PWM, pindah ke Router dulu."
+  },
+  "tabbar": {
+    "langTip": "Bahasa tampilan (koneksi mesin tidak terputus)"
   }
 }

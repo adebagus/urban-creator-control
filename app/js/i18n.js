@@ -42,7 +42,31 @@ function i18nSetLang(lang) {
   try {
     localStorage.setItem('uiLanguage', lang);
   } catch (e) {}
+  i18nKeepOpenFile();
   if (typeof location !== 'undefined' && location.reload) location.reload();
+}
+
+// Usulan UI 1: the reload keeps the machine connection (the server holds the
+// port) - and now the open file too: its name and the editor text (edits
+// included) ride over the reload in sessionStorage; main.js takes them back.
+// A very large file keeps its name only (the server's copy comes back).
+function i18nKeepOpenFile() {
+  try {
+    if (typeof loadedFileName === 'undefined' || !loadedFileName) return;
+    var text = typeof editor !== 'undefined' && editor && editor.getValue ? editor.getValue() : '';
+    sessionStorage.setItem('i18nOpenFile', JSON.stringify({ name: loadedFileName, text: text.length <= 3000000 ? text : '' }));
+  } catch (e) {}
+}
+
+function i18nTakeOpenFile() {
+  try {
+    var v = sessionStorage.getItem('i18nOpenFile');
+    sessionStorage.removeItem('i18nOpenFile');
+    var o = v ? JSON.parse(v) : null;
+    return o && typeof o.name === 'string' ? o : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 function i18nLookup(lang, key) {

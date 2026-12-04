@@ -52,6 +52,13 @@
             <li id="fluidncSettings" style="display: none;"><a id="fluidncTab" href="#section-fluidnc" onclick="fluidncPanel();"><i class="fas fa-fw fa-sliders-h"></i> <span data-i18n="ui:tab.fluidnc">Pengaturan FluidNC</span></a></li>
             <li><a href="#section-troubleshooting" id="troubleshootingTab" onclick="troubleshootingPanel();"><i class="fas fa-fw fa-file-medical-alt"></i> <span data-i18n="ui:tab.troubleshooting">Troubleshooting</span></a></li>
           </ul>
+          <!-- Usulan UI 1: the language at hand, right of the tabs (the same buttons as
+               Troubleshooting > Bahasa; switching reloads the page, the server keeps the port) -->
+          <div class="tabbar-extra" id="tabbarExtra">
+            <span class="tabbar-lang" title="Bahasa tampilan (koneksi mesin tidak terputus)" data-i18n-title="ui:tabbar.langTip">
+              <button type="button" class="tabbar-btn i18n-lang-item" data-lang="id" onclick="i18nSetLang('id')">Indonesia</button><button type="button" class="tabbar-btn i18n-lang-item" data-lang="en" onclick="i18nSetLang('en')">English</button>
+            </span>
+          </div>
           <div class="content-holder">
 
             <!-- Start Grbl Settings -->
