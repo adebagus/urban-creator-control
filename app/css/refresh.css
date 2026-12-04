@@ -177,3 +177,327 @@ body.theme_dark #c5main {
 #atcTlsTczRow .button {
   font-size: 13px;
 }
+
+/* ---- Usulan UI 1: language (and, later, Pemulihan) at the right of the tab bar ---- */
+.tabbar-extra {
+  position: absolute;
+  top: 3px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 5;
+}
+
+.tabbar-lang {
+  display: inline-flex;
+  border: 1px solid var(--uc-border);
+  border-radius: var(--uc-radius);
+  overflow: hidden;
+}
+
+.tabbar-btn {
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 9px;
+  border: 0;
+  cursor: pointer;
+  color: var(--uc-text);
+  background-color: var(--uc-soft);
+}
+
+.tabbar-btn:hover {
+  background-color: var(--uc-soft-hover);
+}
+
+.tabbar-btn.toggle-btn-on {
+  color: #ffffff !important;
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}
+
+/* ---- Usulan UI 2: Pemulihan (dim; orange + dot with an unfinished job) ---- */
+.tabbar-recovery {
+  position: relative;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 10px;
+  border: 1px solid var(--uc-border);
+  border-radius: var(--uc-radius);
+  cursor: pointer;
+  color: var(--uc-muted);
+  background-color: var(--uc-soft);
+}
+
+.tabbar-recovery .tabbar-dot {
+  display: none;
+}
+
+.tabbar-recovery.recovery-has {
+  color: var(--uc-text);
+}
+
+.tabbar-recovery.recovery-on {
+  color: #ffffff !important;
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}
+
+.tabbar-recovery.recovery-on .tabbar-dot {
+  display: block;
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #ffd400;
+  border: 2px solid #c2410c;
+}
+
+.recovery-dialog .recovery-facts th {
+  text-align: left;
+  padding: 2px 14px 2px 0;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.recovery-dialog .recovery-facts td {
+  padding: 2px 0;
+  word-break: break-word;
+}
+
+.dialog.recovery-dialog {
+  width: 720px !important;
+  max-width: calc(100vw - 32px) !important;
+}
+
+.recovery-dialog .dialog-actions .button {
+  white-space: nowrap;
+}
+
+.recovery-dialog .recovery-k {
+  font-weight: 700;
+  color: #c2410c;
+}
+
+.recovery-dialog .recovery-path {
+  font-size: 11px;
+  color: #5f6670;
+  margin-top: 6px;
+  word-break: break-all;
+}
+
+.recovery-dialog .recovery-copied {
+  color: #166534;
+  min-height: 1em;
+}
+
+body.theme_dark .recovery-dialog .recovery-k {
+  color: #ffb36b;
+}
+
+body.theme_dark .recovery-dialog .recovery-path {
+  color: #b4bac1;
+}
+
+body.theme_dark .recovery-dialog .recovery-copied {
+  color: #8ee59a;
+}
+
+/* ---- Usulan UI 4: the 3D View's camera angles, top right of the view ---- */
+.view-presets {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  border: 1px solid var(--uc-border);
+  border-radius: var(--uc-radius);
+  overflow: hidden;
+  box-shadow: var(--uc-shadow);
+}
+
+.view-preset {
+  font-size: 12px;
+  line-height: 24px;
+  padding: 0 10px;
+  border: 0;
+  cursor: pointer;
+  color: var(--uc-text);
+  background-color: var(--uc-panel);
+}
+
+.view-preset + .view-preset {
+  border-left: 1px solid var(--uc-border);
+}
+
+.view-preset:hover {
+  background-color: var(--uc-soft-hover);
+}
+
+.view-preset.active {
+  color: #ffffff;
+  background-color: #c2410c;
+}
+
+/* ---- Pemulihan 2b: the steps back ---- */
+.recovery-dialog .recovery-steps {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--uc-border);
+  border-left: 4px solid #fa6800;
+  border-radius: var(--uc-radius);
+}
+
+.recovery-dialog .recovery-steps-h {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.recovery-dialog .recovery-why {
+  font-size: 12px;
+  margin: 0 0 6px;
+}
+
+.recovery-dialog .recovery-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.recovery-dialog .recovery-step-n {
+  flex: 0 0 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 50%;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: #5f6670;
+}
+
+.recovery-dialog .recovery-step.done .recovery-step-n {
+  background-color: #166534;
+}
+
+.recovery-dialog .recovery-step-l {
+  flex: 1 1 auto;
+}
+
+.recovery-dialog .recovery-go-later {
+  opacity: 0.75;
+}
+
+/* ---- Pemulihan 2c: the work zero ---- */
+.wcs-notice {
+  position: fixed;
+  right: 16px;
+  bottom: 44px;
+  z-index: 1600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--uc-radius-lg);
+  border-left: 4px solid #fa6800;
+  background-color: #2b2f33;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.wcs-notice-undo {
+  border: 0;
+  border-radius: var(--uc-radius);
+  padding: 2px 10px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #ffffff;
+  background-color: #c2410c;
+}
+
+.recovery-dialog .wcs-check {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--uc-radius);
+}
+
+.recovery-dialog .wcs-same {
+  background-color: #e8f5e9;
+  color: #14532d;
+}
+
+.recovery-dialog .wcs-changed {
+  background-color: #fff4e5;
+  color: #7c2d12;
+}
+
+.recovery-dialog .wcs-unknown {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.recovery-dialog .wcs-check-note {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+body.theme_dark .recovery-dialog .wcs-same {
+  background-color: #14301c;
+  color: #b7f0c4;
+}
+
+body.theme_dark .recovery-dialog .wcs-changed {
+  background-color: #3a2410;
+  color: #ffd2a8;
+}
+
+body.theme_dark .recovery-dialog .wcs-unknown {
+  background-color: #2a2d31;
+  color: #d5d8dc;
+}
+
+.wcs-history td {
+  vertical-align: top;
+  font-size: 12px;
+}
+
+.wcs-history .wcs-vals small {
+  color: #5f6670;
+}
+
+body.theme_dark .wcs-history .wcs-vals small {
+  color: #b4bac1;
+}
+
+/* ---- Pemulihan 2d: how far back along the path ---- */
+.recovery-rewind {
+  margin: 4px 0 8px;
+}
+
+.recovery-rewind .recovery-rewind-mm {
+  margin-left: 4px;
+}
+
+.recovery-rewind .recovery-rewind-mm.active {
+  color: #ffffff !important;
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}
+
+/* ---- Pemulihan 2f: the starting feed ---- */
+.recovery-feed {
+  margin: 4px 0 8px;
+}
+
+.recovery-feed .recovery-feed-pct {
+  margin-left: 4px;
+}
+
+.recovery-feed .recovery-feed-pct.active {
+  color: #ffffff !important;
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}

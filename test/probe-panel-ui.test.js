@@ -41,7 +41,7 @@ test('C2: sized to the room left - the zoom from the middle column, then the rig
   assert.ok(fit.indexOf('probePanelFill(z)') > fit.indexOf("content.style.zoom = z === 1 ? '' : String(z);"), 'filled after');
   const css = read('app/css/layout.css');
   assert.match(css, /\.probe-body \{[^}]*overflow-y: auto;/);
-  assert.match(css, /#c5colB \{\s*width: 440px;/, 'a fixed-width right column - the form never widens it');
+  assert.match(css, /#c5colB \{\s*width: 350px;/, 'a fixed-width right column - the form never widens it (usulan UI 3: 440 -> 350)');
   assert.match(PANEL, /colB\.style\.height = Math\.floor\(Math\.max\(200, room \/ z\)\) \+ 'px';/);
   assert.match(css, /\.probe-panel \{\s*display: flex;\s*flex-direction: column;\s*flex: 1 1 auto;/);
 });

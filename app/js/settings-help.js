@@ -1,9 +1,9 @@
 // C12 (2.1.0): help for the Grbl settings (Grbl Settings > Advanced).
 //
-// The text lives in app/settings-help.<lang>.json (now only "id"; an
-// "en" file can be added later - nothing here is tied to Indonesian except the
-// few labels in SETTINGS_HELP_UI). Per settings row:
-//  - an (i) icon next to the key: hover shows "ringkas", click opens a panel
+// The text lives in app/settings-help.<lang>.json ("id" and "en", with the
+// labels in SETTINGS_HELP_UI). Per settings row:
+//  - an "Info" button under the parameter name (bench Des 2026, 10 - it was a
+//    small (i) next to the key): hover shows "ringkas", click opens a panel
 //    with penjelasan / satuan / saran / gejala and, if the entry names one, a
 //    calculator whose "Terapkan" only fills the value field (saving to the
 //    firmware stays with "Save to Firmware");
@@ -50,7 +50,53 @@ var SETTINGS_HELP_UI = {
     applyLimit: 'Terapkan batas',
     axes: 'Sumbu',
     maskValue: 'Nilai mask',
-    noSteps: 'isi dulu langkah per satuan sumbu ini'
+    noSteps: 'isi dulu langkah per satuan sumbu ini',
+    info: 'Info',
+    infoTip: 'Keterangan setting ini',
+    fromController: 'Keterangan dari controller ($ES)',
+    options: 'Pilihan',
+    restart: 'Restart controller setelah menyimpan'
+  },
+  en: {
+    help: 'Help',
+    unit: 'Unit',
+    tips: 'Suggestions',
+    tooHigh: 'If too high',
+    tooLow: 'If too low',
+    range: 'Reasonable range',
+    rangeNote: 'yellow warning when outside the range - the value can still be saved',
+    outOfRange: 'Outside the reasonable range',
+    calculator: 'Calculator',
+    apply: 'Apply',
+    applyNote: 'Apply only fills the value field. Save to the controller with "Save to Firmware".',
+    close: 'Close',
+    drive: 'Drive',
+    teeth: 'Pulley teeth',
+    teethHint: 'e.g. 15 / 20 / 30',
+    lead: 'Lead (mm per turn)',
+    leadNote: 'T8 lead 8 has a 2 mm thread pitch but 4 starts — the lead 8 is what counts.',
+    motorSteps: 'Motor steps per turn',
+    microstep: 'Microstep',
+    distPerRev: 'Distance per turn',
+    gearRatio: 'Gear ratio (motor turns per axis turn)',
+    result: 'Result',
+    belt: 'Belt (belt pitch × pulley teeth)',
+    leadScrew: 'Lead screw (lead, mm per turn)',
+    ballScrew: 'Ballscrew (lead, mm per turn)',
+    custom: 'Custom — enter the lead (mm per turn)',
+    mythosLimit: 'Mythos pulse limit',
+    mythosLimitNote: '45,000 steps/second per axis ÷ steps per unit × 60',
+    currentSteps: 'Current steps per unit',
+    overMythosLimit: 'Above the Mythos pulse limit',
+    applyLimit: 'Apply the limit',
+    axes: 'Axes',
+    maskValue: 'Mask value',
+    noSteps: 'enter this axis\'s steps per unit first',
+    info: 'Info',
+    infoTip: 'About this setting',
+    fromController: 'Description from the controller ($ES)',
+    options: 'Options',
+    restart: 'Restart the controller after saving'
   }
 };
 
@@ -219,27 +265,66 @@ function settingsHelpCheckAll() {
   }
 }
 
-// (i) icons + highlights; idempotent, safe to call on every table draw.
+// bench Des 2026 (10): on grblHAL a setting without a written entry still has
+// the controller's own description ($ES: name, unit, range, options) - or null.
+function settingsHelpControllerDef(n, isMythos) {
+  if (isMythos || typeof grblEnum === 'undefined' || !grblEnum || !grblEnum.settings) return null;
+  var e = grblEnum.settings[String(n)];
+  return e && e.name ? e : null;
+}
+
+// Which help a row has: 'text' (the JSON), 'controller' ($ES) or null (no button).
+function settingsHelpKind(n, data, isMythos) {
+  if (settingsHelpFor(n, data, isMythos)) return 'text';
+  return settingsHelpControllerDef(n, isMythos) ? 'controller' : null;
+}
+
+// The keys a table may show help for: the JSON's, plus the controller's ($ES).
+function settingsHelpKeys(isMythos) {
+  var keys = [];
+  var seen = {};
+  function add(n) {
+    if (!seen[n]) { seen[n] = true; keys.push(n); }
+  }
+  if (settingsHelp && settingsHelp.settings) {
+    for (var k in settingsHelp.settings) add(k.substr(1));
+  }
+  if (!isMythos && typeof grblEnum !== 'undefined' && grblEnum && grblEnum.settings) {
+    for (var e in grblEnum.settings) add(String(e));
+  }
+  return keys;
+}
+
+// bench Des 2026 (10): an "Info" button UNDER the parameter name (easy to
+// tap; it was a small (i) next to the key) - only on settings that have help.
+// Idempotent, safe to call on every table draw.
 function decorateSettingsHelp() {
-  if (!settingsHelp || !$('#grblSettingsTable').length) return;
+  if (!$('#grblSettingsTable').length) return;
   var mythos = settingsHelpIsMythos();
-  for (var k in settingsHelp.settings) {
-    var n = k.substr(1);
+  var keys = settingsHelpKeys(mythos);
+  for (var i = 0; i < keys.length; i++) {
+    var n = keys[i];
+    var k = '$' + n;
     // the table redraws its rows without their ids: reach a row through its field
     var row = $('#val-' + n + '-input').closest('tr');
     if (!row.length) continue;
-    var h = settingsHelpFor(k, null, mythos);
-    // Metro puts hidden service cells first: the Key cell is the one reading "$N"
+    // Metro puts hidden service cells first: the Key cell is the one reading "$N",
+    // the Parameter (name) cell the one after it
     var keyCell = row.children('td').filter(function() {
-      return $(this).clone().children('.settings-help-icon').remove().end().text().trim() === k;
+      return $(this).text().trim() === k;
     }).first();
     if (!keyCell.length) continue;
-    keyCell.find('.settings-help-icon').remove();
-    if (!h) continue;
-    keyCell.append(' <a href="#" class="settings-help-icon" data-key="' + settingsHelpEsc(n) + '" title="' +
-      settingsHelpEsc(h.ringkas) + '"><span class="fas fa-info-circle"></span></a>');
+    var nameCell = keyCell.next('td');
+    if (!nameCell.length) continue;
+    nameCell.find('.settings-help-info-wrap').remove();
+    var kind = settingsHelpKind(n, null, mythos);
+    if (!kind) continue;
+    var h = kind === 'text' ? settingsHelpFor(n, null, mythos) : null;
+    var tip = h ? h.ringkas : settingsHelpUi('infoTip');
+    nameCell.append('<div class="settings-help-info-wrap"><button type="button" class="settings-help-info" data-key="' +
+      settingsHelpEsc(n) + '" title="' + settingsHelpEsc(tip) + '">' + settingsHelpEsc(settingsHelpUi('info')) + '</button></div>');
   }
-  settingsHelpCheckAll();
+  if (settingsHelp) settingsHelpCheckAll();
 }
 
 function settingsHelpList(items) {
@@ -366,8 +451,13 @@ var settingsHelpPanelSeq = 0;
 // toCalc (bench 2.1.0 B11, the Utility column's Kalkulator button): opened
 // scrolled to its calculator, the first field focused.
 function openSettingsHelp(n, toCalc) {
-  var h = settingsHelpFor(n, null, settingsHelpIsMythos());
-  if (!h) return;
+  var mythos = settingsHelpIsMythos();
+  var h = settingsHelpFor(n, null, mythos);
+  if (!h) {
+    var def = settingsHelpControllerDef(n, mythos);
+    if (def) openSettingsHelpController(n, def);
+    return;
+  }
   var name = typeof grblSettingName === 'function' ? grblSettingName(n, false) : '';
   var html = '<div class="settings-help-panel">';
   html += '<p class="settings-help-ringkas"><b>' + settingsHelpEsc(h.ringkas) + '</b></p>';
@@ -417,6 +507,38 @@ function openSettingsHelp(n, toCalc) {
   }
 }
 
+// bench Des 2026 (10): grblHAL - a setting without written help shows what the
+// controller itself says about it ($ES), in the controller's words.
+function settingsHelpControllerHtml(def) {
+  var html = '<div class="settings-help-panel">';
+  html += '<p class="settings-help-ringkas"><b>' + settingsHelpEsc(def.name) + '</b></p>';
+  html += '<p><small class="fg-gray">' + settingsHelpEsc(settingsHelpUi('fromController')) + '</small></p>';
+  if (def.unit) html += '<p><b>' + settingsHelpEsc(settingsHelpUi('unit')) + ':</b> ' + settingsHelpEsc(def.unit) + '</p>';
+  if (def.min !== '' && def.min !== undefined && def.max !== '' && def.max !== undefined) {
+    html += '<p><b>' + settingsHelpEsc(settingsHelpUi('range')) + ':</b> ' + settingsHelpEsc(def.min) + ' – ' + settingsHelpEsc(def.max) + '</p>';
+  }
+  var labels = def.format && typeof grblEnumLabels === 'function' && /^[1-3]$/.test(String(def.type)) ? grblEnumLabels(def.format) : [];
+  if (labels.length) {
+    var bits = def.type === 1 || def.type === 2; // bitfields, as grblEnumHint shows them
+    html += '<h6 class="settings-help-h">' + settingsHelpEsc(settingsHelpUi('options')) + '</h6>' + settingsHelpList(labels.map(function(l) {
+      return (bits ? 'bit ' + l.index : l.index) + ' = ' + l.label;
+    }));
+  }
+  if (def.reboot) html += '<p><b>' + settingsHelpEsc(settingsHelpUi('restart')) + '</b></p>';
+  return html + '</div>';
+}
+
+function openSettingsHelpController(n, def) {
+  Metro.dialog.create({
+    title: '$' + settingsHelpEsc(n) + ' — ' + settingsHelpEsc(def.name),
+    content: settingsHelpControllerHtml(def),
+    width: 620,
+    clsDialog: 'settings-help-dialog',
+    removeOnClose: true,
+    actions: [{ caption: settingsHelpUi('close'), cls: 'js-dialog-close' }]
+  });
+}
+
 function loadSettingsHelp(lang) {
   lang = lang || SETTINGS_HELP_DEFAULT_LANG;
   $.getJSON('settings-help.' + lang + '.json').done(function(data) {
@@ -430,7 +552,7 @@ function loadSettingsHelp(lang) {
 }
 
 if (typeof $ === 'function' && typeof document !== 'undefined') {
-  $(document).on('click', '.settings-help-icon', function(e) {
+  $(document).on('click', '.settings-help-info', function(e) {
     e.preventDefault();
     e.stopPropagation();
     openSettingsHelp(String($(this).data('key')));

@@ -142,7 +142,7 @@ function probePanelRender() {
     $(this).toggleClass('active', $(this).attr('data-tab') === s.tab);
   });
   // after-bench 1: the drawing says it - the sentence is its tooltip (more room for the fields)
-  var html = '<div class="probe-figure" title="' + probeEsc(probeT('what.' + s.tab)) + '">' + (typeof probeIllustrationSvg === 'function' ? probeIllustrationSvg(s.tab, Object.assign({ labels: { top: probeT('viewTop'), side: probeT('viewSide'), start: probeT('viewStart') } }, o)) : '') + '</div>';
+  var html = '<div class="probe-figure" title="' + probeEsc(probeT('what.' + s.tab)) + '">' + (typeof probeIllustrationSvg === 'function' ? probeIllustrationSvg(s.tab, Object.assign({ labels: { top: probeT('viewTop'), side: probeT('viewSide'), start: probeT('viewStart'), plate: probeT('figPlate'), drop: probeT('figDrop') } }, o)) : '') + '</div>';
   html += '<div class="probe-fields">' + PROBE_PANEL_FIELDS[s.tab].map(function(f) {
     return probeFieldHtml(f, o[f[0]], v.errors[f[0]], '');
   }).join('') + '</div>';
@@ -377,6 +377,7 @@ function probePanelRun(plan) {
       $('#probePanelStatus').html(probePanel.lastResult);
       if (typeof printLog === 'function') printLog('[ PROBE ] ' + msg.replace(/<br>/g, ' - ') + ' (' + r.zero + ')');
       probePanelUpdate(laststatus);
+      if (typeof recoveryProbeDone === 'function') recoveryProbeDone(plan.tab); // Pemulihan 2b: a step done
     },
     fail: function(reason, info) {
       probePanel.touched = false;

@@ -210,77 +210,9 @@ function openModal(info) {
   return env;
 }
 
-// Bench 2.1.0 B10: the app-start modal came up for a job the operator had
-// stopped on purpose (Hentikan Job). A "stopped" record is for the ribbon
-// Start from Line button only - like the banner; interrupted (port lost,
-// alarm, crash, app closed mid-job), running and completing still show it.
-test('bench 2.1.0 B10: modal: a "stopped" record (Hentikan Job) is never shown; interrupted / running / completing are', () => {
-  const stopped = makeEnv({ info: rec({ state: 'stopped' }) });
-  stopped.ctx.showRecoveryOffer(rec({ state: 'stopped' }));
-  stopped.flush();
-  assert.equal(stopped.dialogs, 0);
-  assert.ok(!stopped.emitted.includes('discardRecovery'), 'the record is kept for Start from Line');
-  for (const state of ['interrupted', 'running', 'completing']) {
-    const env = makeEnv({ info: rec({ state }) });
-    env.ctx.showRecoveryOffer(rec({ state }));
-    env.flush();
-    assert.equal(env.dialogs, 1, state);
-  }
-});
-
 test('bench 2.1.0 B10: the server offers at connect only what may be auto-offered (not "stopped")', () => {
   const SRC = read('index.js');
   assert.match(SRC, /var pendingRecovery = jobRecovery\.peek\(\);\s*(\/\/[^\n]*\n\s*)*if \(pendingRecovery && pendingRecovery\.state !== 'stopped'\) \{\s*socket\.emit\("recoveryOffer", pendingRecovery\);/);
-});
-
-test('modal: bilingual title, the info text, the DISCARD hint, ONE action "Tutup / Close" and a close (x)', () => {
-  const env = openModal(rec());
-  const o = env.dialogOpts;
-  assert.match(o.title, /Pekerjaan belum selesai ditemukan/);
-  assert.match(o.title, /class='recovery-title-en'>Unfinished job found</);
-  assert.ok(o.content.includes(env.ctx.recoveryOfferInfoHtml(rec())));
-  assert.ok(o.content.includes('Menutup ini menghapus data pekerjaan tersimpan (tidak diingatkan lagi); Start from Line tetap bisa dipakai manual.'));
-  assert.ok(o.content.includes('Closing this discards the saved job data (no more reminders); Start from Line still works manually.'));
-  assert.ok(!/tidak menghapus data|keeps the data/.test(o.content), 'the modal must not claim the data is kept');
-  assert.equal(o.actions.length, 1);
-  assert.equal(o.actions[0].caption, 'Tutup / Close');
-  assert.equal(o.closeButton, true);
-});
-
-test('modal: NO action can start the recovery - only "Tutup / Close" and the (x)', () => {
-  const env = openModal(rec());
-  const captions = Array.from(env.dialogOpts.actions, (a) => a.caption).join(' ');
-  assert.ok(!/Recover|Lanjutkan|Buang|Discard|Nanti|Later|Buka|Mulai/i.test(captions));
-  env.dialogOpts.actions[0].onclick();
-  assert.deepEqual(env.started, []);
-  assert.equal(env.pending.length, 0, 'no delayed hand-off to another dialog');
-});
-
-test('modal: closing it - by "Tutup / Close" or the (x), both end in onClose - DISCARDS the saved data and starts nothing', () => {
-  const env = openModal(rec());
-  assert.deepEqual(env.emitted, [], 'opening it sends nothing');
-  env.dialogOpts.actions[0].onclick();
-  assert.deepEqual(env.emitted, [], 'the button itself only closes; the discard happens in onClose (shared by the button and the x)');
-  env.dialogOpts.onClose();
-  assert.deepEqual(env.emitted, ['discardRecovery'], 'exactly one discardRecovery, nothing else');
-  assert.deepEqual(env.started, [], 'and nothing is started');
-});
-
-test('modal: the discard is sent ONCE per close, and only when it is closed - not when it opens or is skipped', () => {
-  const env = openModal(rec());
-  env.ctx.showRecoveryOffer(rec({ savedAt: 5 })); env.flush(); // refused: one is already open
-  assert.deepEqual(env.emitted, []);
-  env.dialogOpts.onClose();
-  assert.equal(env.emitted.filter((e) => e === 'discardRecovery').length, 1);
-  const bad = makeEnv();
-  bad.ctx.showRecoveryOffer({}); bad.flush(); // unusable record: no modal, so no discard either
-  assert.deepEqual(bad.emitted, []);
-});
-
-test('modal: closing without a socket (page without one) does not throw', () => {
-  const env = openModal(rec());
-  env.ctx.socket = undefined;
-  assert.doesNotThrow(() => env.dialogOpts.onClose());
 });
 
 test('banner: closing the reconnect banner NEVER discards - its hint still says the data is kept (regression guard)', () => {
@@ -295,59 +227,7 @@ test('banner: closing the reconnect banner NEVER discards - its hint still says 
   assert.match(RESUME, /Menutup ini tidak menghapus data\. \/ To resume: use the ribbon Start from Line button\. Closing this keeps the data\./);
 });
 
-test('modal: uses the SAME info text as the banner', () => {
-  const info = rec({ fileName: 'Endcap HGR.gcode' });
-  const modal = openModal(info);
-  const bannerEnv = makeEnv({ info });
-  bannerEnv.ctx.offerRecoveryOnReconnect();
-  const text = bannerEnv.ctx.recoveryOfferInfoHtml(info);
-  assert.ok(modal.dialogOpts.content.includes(text));
-  assert.ok(bannerEnv.banners[0].includes(text));
-});
-
-test('modal: can be shown again after closing, but never while one is open', () => {
-  const env = openModal(rec());
-  env.ctx.showRecoveryOffer(rec({ savedAt: 5 })); env.flush();
-  assert.equal(env.dialogs, 1, 'no second dialog while one is open');
-  env.dialogOpts.onClose();
-  env.ctx.showRecoveryOffer(rec({ savedAt: 6 })); env.flush();
-  assert.equal(env.dialogs, 2);
-});
-
-test('modal: marks its record as offered, so connecting the controller does not show the banner for it', () => {
-  const env = openModal(rec());
-  env.ctx.offerRecoveryOnReconnect();
-  assert.equal(env.banners.length, 0);
-});
-
-test('modal: waits for the splash; ignores unusable records; escapes the file name', () => {
-  const env = makeEnv({ info: rec(), splashVisible: true });
-  env.ctx.showRecoveryOffer(rec());
-  assert.equal(env.dialogs, 0);
-  env.splashVisible = false; env.flush();
-  assert.equal(env.dialogs, 1);
-  for (const bad of [null, {}, rec({ resumeLine: 0 })]) {
-    const e = makeEnv();
-    e.ctx.showRecoveryOffer(bad); e.flush();
-    assert.equal(e.dialogs, 0, JSON.stringify(bad));
-  }
-  assert.ok(!/<img/i.test(openModal(rec({ fileName: '<img src=x onerror=alert(1)>.nc' })).dialogOpts.content));
-});
-
 // --------------------------------------------------------------------------- wiring
-
-test('wiring: neither notification can reach the recovery flow - by construction', () => {
-  for (const n of ['showRecoveryBanner', 'showRecoveryOffer', 'offerRecoveryOnReconnect']) {
-    const body = extractFunction(RESUME, n);
-    assert.ok(!/recoverJob|recoverCrashedJob|showStartFromLine|startFromHere|sendGcode|XMLHttpRequest|runJob|setInterval/.test(body), n + ' must stay information only');
-  }
-  // only the app-start modal's onClose asks the server to forget the saved job
-  assert.equal((RESUME.match(/discardRecovery/g) || []).length, 2, 'one call + its comment mention, nowhere else');
-  assert.match(extractFunction(RESUME, 'showRecoveryOffer'), /onClose: function\(\) \{\s*recoveryOfferOpen = false;[^}]*socket\.emit\('discardRecovery'\);/);
-  for (const n of ['showRecoveryBanner', 'offerRecoveryOnReconnect', 'dismissRecoveryBanner']) {
-    assert.ok(!/discardRecovery/.test(extractFunction(RESUME, n)), n + ' must never discard');
-  }
-});
 
 test('wiring: showGrbl(true) triggers the offer, showGrbl(false) does not; connect code is untouched', () => {
   const body = extractFunction(WS, 'showGrbl');
@@ -423,3 +303,8 @@ test('visual: the close x is above the text (z-index) with a 44x44 click area, a
   const pad = cssProp(cssRule('.recovery-banner'), 'padding').split(/\s+/);
   assert.ok(parseInt(pad[1], 10) >= 44, 'right padding leaves room for the button: ' + pad.join(' '));
 });
+
+// Usulan UI 2 (Dec 2026): the app-start modal is now the Pemulihan panel - once
+// per note, closing it KEEPS the note, and its button opens Start from Line.
+// Those rules (and the stopped / splash / escaping ones the old modal tests
+// held) are in test/recovery-panel.test.js.

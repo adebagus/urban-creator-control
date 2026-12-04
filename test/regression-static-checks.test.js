@@ -328,8 +328,8 @@ test('P9 recovery: the record is cleared on controller Idle with nothing left un
 
 test('P9 recovery: every way a job dies snapshots first (stop, connection loss, quit) - and a plain jog-cancel (no job running) is not a stop', () => {
   const src = readLF('index.js');
-  assert.match(fnBody(src, 'stop'), /if\s*\(!jogOnly\)\s*\{\s*(\/\/[^\n]*\n\s*)*jobRecovery\.finish\('stopped'\)/);
-  assert.match(fnBody(src, 'stopPort'), /^function stopPort\(\) \{\s*(\/\/[^\n]*\n\s*)*jobRecovery\.finish\('interrupted'\);/, 'must be the FIRST thing stopPort does - it wipes the queue right after');
+  assert.match(fnBody(src, 'stop'), /if\s*\(!jogOnly\)\s*\{\s*(\/\/[^\n]*\n\s*)*jobRecovery\.finish\('stopped', 'stopped'\)/);
+  assert.match(fnBody(src, 'stopPort'), /^function stopPort\(\) \{\s*(\/\/[^\n]*\n\s*)*jobRecovery\.finish\('interrupted', 'disconnect'\);/, 'must be the FIRST thing stopPort does - it wipes the queue right after');
   const quit = fnBody(src, 'beginQuit'); // bench 2.1.0: after the (async) confirmation
   assert.ok(quit.indexOf('jobRecovery.finish(') > quit.indexOf('isQuitting = true'), 'after the user confirmed the quit');
   assert.ok(quit.indexOf('jobRecovery.finish(') < quit.indexOf('stopMachineBeforeQuit('), 'before the stop sequence / port close');
@@ -340,7 +340,8 @@ test('P9 recovery: the offer/ack/discard socket API exists and never touches a L
   assert.match(src, /if \(!jobRecovery\.isTracking\(\)\) \{\s*var pendingRecovery = jobRecovery\.peek\(\);/);
   assert.match(src, /socket\.emit\("recoveryOffer", pendingRecovery\)/);
   assert.match(src, /socket\.on\("getRecoveryInfo", function\(ack\)/);
-  assert.match(src, /socket\.on\("discardRecovery", function\(\) \{\s*if \(!jobRecovery\.isTracking\(\)\)/);
+  // usulan UI 2: discard deletes the NOTE only (discardNote never touches a live job's file - job-recovery.test.js)
+  assert.match(src, /socket\.on\("discardRecovery", function\(\) \{\s*jobRecovery\.discardNote\('discarded by user'\);/);
 });
 
 test('P9 recovery: the /runjob route takes the file name from a form field, as untrusted text', () => {

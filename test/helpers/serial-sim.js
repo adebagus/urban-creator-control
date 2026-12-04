@@ -73,6 +73,7 @@ const FUNCTIONS = [
   'sendOperatorLineNow', 'releaseToolChangeHold', // C14
   'finishJobAtIdle', 'probeLineInFlight', // bench 2.1.0
   'rtLog', 'stopSource', // field bug 4 Dec: realtime bytes logged with their source
+  'wcsSourceOf', 'wcsNoteLine', 'wcsMaybeQuery', 'gotWcsLine', 'wcsCheckPending', 'wcsNoteJobStart', 'wcsRestoreAllowed', 'wcsSendG10', // Pemulihan 2c
 ];
 const SOCKET_HANDLERS = ['runCommand', 'resetMachine', 'clearAlarm', 'jog', 'jogXY', 'jogTo', 'closePort'];
 const VARS = [
@@ -81,6 +82,7 @@ const VARS = [
   /var ALARM_ANSWER_TIMEOUT_MS = [^\n]*\n/, /var SPONTANEOUS_MESSAGES = [^\n]*\n/,
   /var STATUS_WATCHDOG_MS = [^\n]*\n/, /var HOMING_TIMEOUT_MIN_MS = [^\n]*\n/,
   /var mythos309NeedsReset = [^\n]*\n/,
+  /var wcsPending = [^\n]*\n/, /var wcsWanted = [^\n]*\n/, /var wcsQueryAt = [^\n]*\n/, /var wcsNextSource = [^\n]*\n/, // Pemulihan 2c
   /var nativeDialogsOpen = [^\n]*\n/, // bench 2.1.0: the watchdog pauses while a native dialog is up
   /var jobFinishing = [^\n]*\n/, // bench 2.1.0: every job line sent, the controller not Idle yet
 ].map(grabVar).join('');
@@ -237,7 +239,9 @@ function createSim(opts = {}) {
       },
     },
     grblStrings: { alarms: (c) => 'alarm text ' + c, errors: (c) => 'error text ' + c },
-    debug_log() {}, serialLog() {}, console: { log() {} },
+    debug_log() {}, recentPathFor() { return ''; },
+    serialLog() {}, console: { log() {} },
+    WCS: require('../../wcsHistory'), // Pemulihan 2c
     _: { isEqual: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
     gotModals() {},
     serverText: require('../../serverText'), // C9
@@ -246,6 +250,7 @@ function createSim(opts = {}) {
     setInterval() { return nextTimerId++; },
     clearInterval() {},
   };
+  ctx.wcsHistory = ctx.WCS.createWcsHistory({ getDir: () => dir });
   ctx.jobRecovery = createJobRecovery({
     getDir: () => dir, autoTimer: false, writeIntervalMs: 0,
     getFirstUnackedQ: () => (ctx.gcodeQueue.length === 0 ? -1 : Math.max(0, ctx.queuePointer - ctx.sentBuffer.length)),

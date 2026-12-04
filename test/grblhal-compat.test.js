@@ -211,7 +211,8 @@ test('Grbl Settings help on grblHAL: the Indonesian help of the standard $0-$133
   const data = JSON.parse(read('app/settings-help.id.json'));
   const keys = Object.keys(data.settings);
   const mythosOnly = keys.filter((k) => data.settings[k].khusus_mythos);
-  assert.deepEqual(mythosOnly.sort(), ['$29', '$309', '$319', '$329', '$341', '$347', '$394'].sort());
+  // bench Des 2026 (10): + $16, $44-$46, $342-$345 (Mythos v53 $$; the same numbers differ on grblHAL)
+  assert.deepEqual(mythosOnly.sort(), ['$16', '$29', '$44', '$45', '$46', '$309', '$319', '$329', '$341', '$342', '$343', '$344', '$345', '$347', '$394'].sort());
   for (const k of mythosOnly) {
     assert.equal(ctx.settingsHelpFor(k, data, false), null, k + ' hidden off Mythos');
     assert.ok(ctx.settingsHelpFor(k, data, true), k + ' shown on Mythos');

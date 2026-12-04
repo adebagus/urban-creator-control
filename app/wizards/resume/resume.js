@@ -168,7 +168,7 @@ function recoverJob(info) {
     return;
   }
   if (usable && recoveryRecordMatchesFile(info)) {
-    recoveryStartAt(info.resumeLine); // pre-filled from the saved job
+    recoveryStartAt(recoveryStoppedLine(info)); // pre-filled from the saved job (N as the panel shows it)
     return;
   }
   // no saved job, or one that belongs to another file: the user chooses the line
@@ -197,32 +197,409 @@ function showRecoveryOffer(info) {
       return;
     }
     if (recoveryOfferOpen) return;
-    recoveryOfferOpen = true;
     recoveryMarkOffered(info); // the auto-offer on reconnect must not repeat this one
-
-    // No button starts anything. Closing it - "Tutup / Close" or the (x) - means "I no longer care
-    // about this job": the saved data is discarded (same server call as before, discardRecovery),
-    // otherwise it would be offered again at every app start. The reconnect BANNER is different:
-    // it appears mid-session, and closing it keeps the data.
-    Metro.dialog.create({
-      title: "<i class='fas fa-fw fa-route'></i> Pekerjaan belum selesai ditemukan" +
-        "<div class='recovery-title-en'>Unfinished job found</div>",
-      content: '<div class="remark warning">' + recoveryOfferInfoHtml(info) + '</div>' +
-        '<p class="text-small">' + RECOVERY_MODAL_HINT + '</p>',
-      clsDialog: 'dark',
-      closeButton: true,
-      onClose: function() {
-        recoveryOfferOpen = false;
-        // the server ignores this while a live job is being tracked
-        if (typeof socket !== 'undefined' && socket) socket.emit('discardRecovery');
-      },
-      actions: [{
-        caption: "Tutup / Close",
-        cls: "js-dialog-close",
-        onclick: function() {}
-      }]
-    });
+    // Usulan UI 2: once per note (also across app starts); closing it KEEPS the
+    // note - the Pemulihan button stays lit as the reminder.
+    if (recoveryShownBefore(info)) return;
+    recoveryRememberShown(info);
+    showRecoveryPanel(info);
   })();
+}
+
+// ---- Usulan UI 2: the Pemulihan button and its panel ------------------------
+// The note lives on the server (jobRecovery.js, job-recovery-note.json): it is
+// gone only after "Hapus catatan" or when a job of the same file completes.
+var recoveryNote = null;
+
+function recoveryNoteUsable(n) {
+  return !!n && Number.isInteger(n.resumeLine) && n.resumeLine >= 1;
+}
+
+// The tab bar button: dim without a note; orange with a dot for an unfinished
+// job (interrupted / crash...). A job stopped on purpose is listed, not lit.
+function recoveryNoteSet(note) {
+  recoveryNote = recoveryNoteUsable(note) ? note : null;
+  var lit = !!recoveryNote && RECOVERY_AUTO_OFFER_STATES.indexOf(recoveryNote.state) !== -1;
+  $('#recoveryTabBtn').toggleClass('recovery-on', lit).toggleClass('recovery-has', !!recoveryNote);
+}
+
+function recoveryShownBefore(info) {
+  try {
+    return window.localStorage.getItem('recoveryShown') === recoveryOfferKey(info);
+  } catch (e) {
+    return false;
+  }
+}
+
+function recoveryRememberShown(info) {
+  try {
+    window.localStorage.setItem('recoveryShown', recoveryOfferKey(info));
+  } catch (e) {}
+}
+
+function recoveryCauseText(cause) {
+  return t('ui:recovery.cause.' + (['crash', 'disconnect', 'alarm', 'reset', 'error', 'quit', 'stopped'].indexOf(cause) !== -1 ? cause : 'unknown'));
+}
+
+function recoveryWhen(ms) {
+  if (!(ms > 0)) return '-';
+  try {
+    return new Date(ms).toLocaleString(typeof i18nLang !== 'undefined' && i18nLang === 'en' ? 'en-GB' : 'id-ID');
+  } catch (e) {
+    return String(new Date(ms));
+  }
+}
+
+function recoveryPosText(p) {
+  if (!p) return t('ui:recovery.posUnknown');
+  return 'X ' + Number(p.x).toFixed(3) + '   Y ' + Number(p.y).toFixed(3) + '   Z ' + Number(p.z).toFixed(3);
+}
+
+// Pemulihan 2d: K for the panel - by path length when the note's file is in the
+// editor (the same as the Start from Line dialog), else the line-count estimate
+function recoveryKFor(n) {
+  return recoveryKInfo(n).k;
+}
+
+// bench Des 2026 (8): K and why, from the SAME N the panel shows ("terhenti di
+// baris N" = the last line the controller answered)
+function recoveryKInfo(n) {
+  var stopped = recoveryStoppedLine(n);
+  if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName && typeof recoveryRewindByDistance === 'function') {
+    var lines = recoveryProgramText().split('\n');
+    var mm = recoveryDefaultRewindMm();
+    if (stopped <= lines.length) {
+      var r = recoveryRewindByDistance(lines, stopped, mm);
+      if (r.mm > 0 || mm === 0) return { k: r.line, why: recoveryRewindReason(r, stopped) };
+    }
+  }
+  var k = recoverySuggestedLine(stopped);
+  return { k: k, why: t('ui:recovery.rewindEstimate', { n: stopped, b: stopped - k }) };
+}
+
+// "terhenti di baris N dari M": N = the last line the controller acknowledged
+function recoveryStoppedLine(n) {
+  return n.ackedLine > 0 ? n.ackedLine : n.resumeLine;
+}
+
+// the facts of a note, [label, value] (the panel and "Salin info" use the same)
+function recoveryFacts(n) {
+  var of = n.totalLines > 0 ? t('ui:recovery.lineOf', { n: recoveryStoppedLine(n), m: n.totalLines }) : String(recoveryStoppedLine(n));
+  return [
+    [t('ui:recovery.file'), n.fileName || '-'],
+    [t('ui:recovery.when'), recoveryWhen(n.savedAt)],
+    [t('ui:recovery.cause.label'), recoveryCauseText(n.cause)],
+    [t('ui:recovery.stoppedAt'), of],
+    [t('ui:recovery.startAt'), String(recoveryKFor(n))],
+    [t('ui:recovery.startWhy'), recoveryKInfo(n).why],
+    [t('ui:recovery.pos'), recoveryPosText(n.workPos)],
+    [t('ui:recovery.wcs'), n.modals && n.modals.wcs ? n.modals.wcs : '-'],
+    [t('ui:recovery.modals'), recoveryModalsText(n.modals)]
+  ];
+}
+
+// 2a: "G21 G90 G17 F800 S12000 M3 M8 T1" - the controller's last $G
+function recoveryModalsText(m) {
+  if (!m) return t('ui:recovery.posUnknown');
+  var w = [m.units, m.dist, m.plane, m.F !== null && m.F !== undefined ? 'F' + m.F : '', m.S !== null && m.S !== undefined ? 'S' + m.S : '', m.spindle, m.coolant, m.T !== null && m.T !== undefined ? 'T' + m.T : ''];
+  return w.filter(function(x) { return !!x; }).join(' ') || '-';
+}
+
+function recoveryInfoText(n) {
+  var lines = [t('ui:recovery.title')].concat(recoveryFacts(n).map(function(f) {
+    return f[0] + ': ' + f[1];
+  }));
+  if (n.filePath) lines.push(n.filePath);
+  lines.push(t('ui:recovery.homeFirst'));
+  return lines.join('\n');
+}
+
+var recoveryPanelOpen = false;
+
+// ---- Pemulihan 2b: the way back depends on the machine ($22) ----
+// Homing on:  1 Homing -> 2 (optional) Probe Z -> 3 Lanjut
+// Homing off: 1 Probe XYZ again at the same corner -> 2 Lanjut (without
+//             homing the zero is lost after a power cut)
+// Each step has its own button and a tick once done; Lanjut opens once the
+// required step is done - or after "Saya sudah set nol sendiri" (asked).
+var recoveryFlow = { key: '', probedZ: false, probedXYZ: false, wait: '' };
+
+function recoveryHomingOn() {
+  var v = typeof grblParams !== 'undefined' && grblParams ? parseInt(grblParams.$22, 10) : NaN;
+  return isFinite(v) && (v & 1) === 1;
+}
+
+function recoveryHomedNow() {
+  return typeof laststatus !== 'undefined' && !!laststatus && !!laststatus.machine && !!laststatus.machine.modals && laststatus.machine.modals.homedOk === true;
+}
+
+function recoveryFlowFor(n) {
+  var key = recoveryOfferKey(n);
+  if (recoveryFlow.key !== key) recoveryFlow = { key: key, probedZ: false, probedXYZ: false, selfZero: false, wait: '' };
+  return recoveryFlow;
+}
+
+// [{ id, label, button, required, done }]
+function recoverySteps(n) {
+  var f = recoveryFlowFor(n);
+  if (recoveryHomingOn()) {
+    return [
+      { id: 'home', label: t('ui:recovery.stepHome'), button: t('ui:recovery.doHome'), required: true, done: recoveryHomedNow() },
+      { id: 'probeZ', label: t('ui:recovery.stepProbeZ'), button: t('ui:recovery.doProbeZ'), required: false, done: f.probedZ }
+    ];
+  }
+  // bench Des 2026 (9): or "Saya sudah set nol sendiri" (asked first)
+  return [{ id: 'probeXYZ', label: t('ui:recovery.stepProbeXYZ') + (f.selfZero && !f.probedXYZ ? ' <small>(' + t('ui:recovery.selfZeroDone') + ')</small>' : ''), button: t('ui:recovery.doProbeXYZ'), required: true, done: f.probedXYZ || f.selfZero, selfZero: true }];
+}
+
+function recoveryReady(n) {
+  return recoverySteps(n).every(function(st) {
+    return st.done || !st.required;
+  });
+}
+
+function recoveryStepsHtml(n) {
+  var steps = recoverySteps(n);
+  var html = '<div class="recovery-steps"><div class="recovery-steps-h">' + t(recoveryHomingOn() ? 'ui:recovery.flowHoming' : 'ui:recovery.flowNoHoming') + '</div>';
+  if (!recoveryHomingOn()) html += '<p class="recovery-why">' + t('ui:recovery.noHomingWhy') + '</p>';
+  steps.forEach(function(st, i) {
+    html += '<div class="recovery-step' + (st.done ? ' done' : '') + '"><span class="recovery-step-n">' + (st.done ? '✓' : i + 1) + '</span> ' +
+      '<span class="recovery-step-l">' + st.label + (st.required ? '' : ' <small>(' + t('ui:recovery.optional') + ')</small>') + '</span>' +
+      '<button type="button" class="button small recovery-step-btn" data-step="' + st.id + '">' + st.button + '</button>' +
+      (st.selfZero && !st.done ? '<button type="button" class="button small recovery-self-zero">' + t('ui:recovery.skipYes') + '</button>' : '') + '</div>';
+  });
+  html += '<div class="recovery-step recovery-step-go"><span class="recovery-step-n">' + (steps.length + 1) + '</span> <span class="recovery-step-l">' + t('ui:recovery.stepGo', { k: recoveryKFor(n) }) + '</span></div>';
+  return html + '</div>';
+}
+
+// a step's button: the dialog closes, the user does it, the panel comes back
+function recoveryDoStep(id, n) {
+  var f = recoveryFlowFor(n);
+  if (id === 'home') {
+    f.wait = 'home';
+    if (typeof home === 'function') home();
+    return;
+  }
+  f.wait = id;
+  if (typeof probePanelOpen === 'function') probePanelOpen(id === 'probeZ' ? 'z' : 'xyz');
+}
+
+// Pemulihan 2c: the zero now vs the zero the job ran with (wcs-zero.js)
+function recoveryZeroHtml(n) {
+  if (typeof wcsCompareNote !== 'function') return '';
+  if (typeof socket !== 'undefined' && socket) socket.emit('refreshWcs'); // fresh values for the next look
+  return wcsCompareNote(n, typeof laststatus !== 'undefined' ? laststatus : null, recoveryHomingOn(), recoveryHomedNow()).html;
+}
+
+// the Probe panel finished a probe (probe-panel.js)
+function recoveryProbeDone(tab) {
+  if (!recoveryNote || recoveryFlow.key !== recoveryOfferKey(recoveryNote)) return;
+  if (tab === 'z') recoveryFlow.probedZ = true;
+  if (tab === 'xyz') recoveryFlow.probedXYZ = true;
+  if (recoveryFlow.wait === 'probeZ' || recoveryFlow.wait === 'probeXYZ') {
+    recoveryFlow.wait = '';
+    setTimeout(function() { showRecoveryPanel(); }, 600);
+  }
+}
+
+// every status (websocket.js): homing came back done -> the panel again
+function recoveryWatchStatus(st) {
+  if (recoveryFlow.wait !== 'home' || !st || !st.machine || !st.machine.modals) return;
+  if (st.machine.modals.homedOk === true && st.comms && (st.comms.connectionStatus === 1 || st.comms.connectionStatus === 2)) {
+    recoveryFlow.wait = '';
+    setTimeout(function() { showRecoveryPanel(); }, 300);
+  }
+}
+
+// bench Des 2026 (9): without homing the zero may also have been set by hand -
+// asked first; then the XYZ step counts as done and Lanjut is ready
+function recoveryAskSelfZero(n) {
+  Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.selfZeroTitle'),
+    content: '<p>' + t('ui:recovery.selfZeroAsk') + '</p>',
+    clsDialog: 'dark recovery-dialog',
+    removeOnClose: true,
+    actions: [{
+      caption: t('ui:recovery.skipYes'),
+      cls: 'js-dialog-close warning',
+      onclick: function() {
+        recoveryFlowFor(n).selfZero = true;
+        setTimeout(function() { showRecoveryPanel(n); }, 300);
+      }
+    }, { caption: t('ui:recovery.cancel'), cls: 'js-dialog-close' }]
+  });
+}
+
+// Lanjut: open the file and Start from Line - straight when the steps are
+// done, otherwise only after "Saya sudah set nol sendiri"
+function recoveryGo(n) {
+  if (recoveryReady(n)) {
+    recoveryOpenAndStart(n);
+    return;
+  }
+  Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.skipTitle'),
+    content: '<p>' + t('ui:recovery.skipAsk') + '</p>',
+    clsDialog: 'dark recovery-dialog',
+    removeOnClose: true,
+    actions: [{
+      caption: t('ui:recovery.skipYes'),
+      cls: 'js-dialog-close warning',
+      onclick: function() {
+        recoveryOpenAndStart(n);
+      }
+    }, { caption: t('ui:recovery.cancel'), cls: 'js-dialog-close' }]
+  });
+}
+
+// The tab bar button (and the app-start notice). Nothing here moves the
+// machine: "Buka file & Mulai dari Baris K" opens the Start from Line dialog,
+// which has its own checks and its own start button. Closing keeps the note.
+function showRecoveryPanel(info) {
+  var n = recoveryNoteUsable(info) ? info : recoveryNote;
+  if (recoveryPanelOpen) return;
+  if (!n) {
+    Metro.dialog.create({
+      title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
+      content: '<p>' + t('ui:recovery.none') + '</p>',
+      clsDialog: 'dark recovery-dialog',
+      removeOnClose: true,
+      actions: [{ caption: t('ui:recovery.close'), cls: 'js-dialog-close' }]
+    });
+    return;
+  }
+  recoveryPanelOpen = true;
+  var k = recoveryKFor(n);
+  var rows = recoveryFacts(n).map(function(f, i) {
+    return '<tr><th>' + recoveryEscapeHtml(f[0]) + '</th><td' + (i === 4 ? ' class="recovery-k"' : '') + '>' + recoveryEscapeHtml(f[1]) + '</td></tr>';
+  }).join('');
+  var dlg = Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
+    content: '<table class="recovery-facts">' + rows + '</table>' +
+      (n.filePath ? '<div class="recovery-path" title="' + recoveryEscapeHtml(n.filePath) + '">' + recoveryEscapeHtml(n.filePath) + '</div>' : '') +
+      recoveryZeroHtml(n) +
+      recoveryStepsHtml(n) +
+      '<div class="recovery-copied text-small" id="recoveryCopied"></div>',
+    clsDialog: 'dark recovery-dialog',
+    closeButton: true,
+    removeOnClose: true,
+    onClose: function() {
+      recoveryPanelOpen = false; // the note stays
+    },
+    actions: [{
+      caption: '<span class="fas fa-play"></span> ' + t('ui:recovery.goStart', { k: k }),
+      cls: 'js-dialog-close ' + (recoveryReady(n) ? 'warning' : 'recovery-go-later'),
+      onclick: function() {
+        recoveryGo(n);
+      }
+    }, {
+      caption: '<span class="fas fa-copy"></span> ' + t('ui:recovery.copy'),
+      cls: '',
+      onclick: function() {
+        recoveryCopyInfo(n);
+      }
+    }, {
+      caption: '<span class="fas fa-trash"></span> ' + t('ui:recovery.delete'),
+      cls: 'js-dialog-close alert',
+      onclick: function() {
+        recoveryAskDelete();
+      }
+    }, {
+      caption: t('ui:recovery.close'),
+      cls: 'js-dialog-close'
+    }]
+  });
+  $(dlg).on('click', '.recovery-zero-restore', function() {
+    if (dlg && typeof Metro !== 'undefined' && Metro.dialog.close) Metro.dialog.close(dlg);
+    recoveryPanelOpen = false;
+    if (typeof socket !== 'undefined' && socket) socket.emit('wcsRestore', { fromNote: true });
+  });
+  $(dlg).on('click', '.recovery-self-zero', function() {
+    if (dlg && typeof Metro !== 'undefined' && Metro.dialog.close) Metro.dialog.close(dlg);
+    recoveryPanelOpen = false;
+    recoveryAskSelfZero(n);
+  });
+  $(dlg).on('click', '.recovery-step-btn', function() {
+    var id = $(this).attr('data-step');
+    if (dlg && typeof Metro !== 'undefined' && Metro.dialog.close) Metro.dialog.close(dlg);
+    recoveryPanelOpen = false;
+    recoveryDoStep(id, n);
+  });
+}
+
+// The file in the editor is the note's: straight to Start from Line (K filled
+// in). Otherwise the server opens the note's file from disk (if it is still
+// there), then the same dialog.
+function recoveryOpenAndStart(n) {
+  if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName) {
+    recoveryStartAt(recoveryStoppedLine(n));
+    return;
+  }
+  if (typeof socket === 'undefined' || !socket) return;
+  socket.emit('openRecoveryFile', function(r) {
+    if (r && r.ok) {
+      setTimeout(function() {
+        recoveryStartAt(recoveryStoppedLine(n));
+      }, 300); // the editor has the file (gcodeupload came first); let the view settle
+      return;
+    }
+    Metro.dialog.create({
+      title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
+      content: '<p>' + t('ui:recovery.fileMissing', { k: recoveryKFor(n) }) + '</p>' +
+        (r && r.path ? '<div class="recovery-path">' + recoveryEscapeHtml(r.path) + '</div>' : ''),
+      clsDialog: 'dark recovery-dialog',
+      removeOnClose: true,
+      actions: [{ caption: t('ui:recovery.close'), cls: 'js-dialog-close' }]
+    });
+  });
+}
+
+function recoveryCopyInfo(n) {
+  var text = recoveryInfoText(n);
+  var done = function() {
+    $('#recoveryCopied').text(t('ui:recovery.copied'));
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function() {
+        recoveryCopyFallback(text);
+        done();
+      });
+      return;
+    }
+  } catch (e) {}
+  recoveryCopyFallback(text);
+  done();
+}
+
+function recoveryCopyFallback(text) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) {}
+}
+
+function recoveryAskDelete() {
+  Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-trash'></i> " + t('ui:recovery.deleteTitle'),
+    content: '<p>' + t('ui:recovery.deleteAsk') + '</p>',
+    clsDialog: 'dark recovery-dialog',
+    removeOnClose: true,
+    actions: [{
+      caption: t('ui:recovery.deleteYes'),
+      cls: 'js-dialog-close alert',
+      onclick: function() {
+        if (typeof socket !== 'undefined' && socket) socket.emit('discardRecovery');
+      }
+    }, {
+      caption: t('ui:recovery.cancel'),
+      cls: 'js-dialog-close'
+    }]
+  });
 }
 
 // ---- Offer on controller (re)connect --------------------------------------
@@ -361,6 +738,115 @@ function recoveryFileFacts(lines) {
   };
 }
 
+// ---- Pemulihan 2d: the start line by DISTANCE, not by a count of lines ----
+// K = the line where the cutting path (G1 / G2 / G3, arcs by I J or R) from
+// K up to the stopped line N adds up to the chosen distance - always the start
+// of a line, never the middle of a segment. 20 mm by default (0 / 10 / 20 /
+// 50 to choose); a laser file 0 (the raster line that was running).
+var RECOVERY_REWIND_MM = [0, 10, 20, 50];
+var RECOVERY_REWIND_DEFAULT_MM = 20;
+
+function recoveryIsLaser() {
+  if (typeof laserPreview !== 'undefined' && laserPreview && laserPreview.detect && laserPreview.detect.laser) return true;
+  return typeof grblParams !== 'undefined' && !!grblParams && parseFloat(grblParams.$32) === 1;
+}
+
+function recoveryDefaultRewindMm() {
+  return recoveryIsLaser() ? 0 : RECOVERY_REWIND_DEFAULT_MM;
+}
+
+// the cutting length (mm) of each line before line `upto` (1-based): 0 for rapids and non-moves
+function recoveryPathLengths(lines, upto) {
+  var out = [];
+  var pos = { x: 0, y: 0, z: 0 };
+  var known = { x: false, y: false, z: false };
+  var mode = 0, inch = false, rel = false, plane = 17;
+  var end = Math.min(upto - 1, lines.length);
+  for (var i = 0; i < end; i++) {
+    var code = recoveryCodeOf(lines[i]);
+    var len = 0;
+    if (code.trim() && !/G(?:53|28|30|92|10)(?!\d)/.test(code)) {
+      var m;
+      var gre = /G0*(\d+(?:\.\d+)?)/g;
+      while ((m = gre.exec(code)) !== null) {
+        var g = parseFloat(m[1]);
+        if (g >= 0 && g <= 3 && g === Math.floor(g)) mode = g;
+        if (g === 20) inch = true;
+        if (g === 21) inch = false;
+        if (g === 90) rel = false;
+        if (g === 91) rel = true;
+        if (g === 17 || g === 18 || g === 19) plane = g;
+      }
+      var k = inch ? 25.4 : 1;
+      var word = function(letter) {
+        var r = new RegExp(letter + '\\s*(-?\\d*\\.?\\d+)').exec(code);
+        return r ? parseFloat(r[1]) * k : null;
+      };
+      var to = { x: pos.x, y: pos.y, z: pos.z };
+      var moved = false;
+      ['x', 'y', 'z'].forEach(function(a) {
+        var v = word(a.toUpperCase());
+        if (v === null) return;
+        to[a] = rel ? pos[a] + v : v;
+        moved = true;
+      });
+      if (moved) {
+        var all = known.x && known.y && known.z;
+        if (all && mode === 1) {
+          len = Math.sqrt(Math.pow(to.x - pos.x, 2) + Math.pow(to.y - pos.y, 2) + Math.pow(to.z - pos.z, 2));
+        } else if (all && (mode === 2 || mode === 3) && plane === 17) {
+          var I = word('I'), J = word('J'), R = word('R');
+          var chord = Math.sqrt(Math.pow(to.x - pos.x, 2) + Math.pow(to.y - pos.y, 2));
+          var arc = chord;
+          if (I !== null || J !== null) {
+            var cx = pos.x + (I || 0), cy = pos.y + (J || 0);
+            var r0 = Math.sqrt(Math.pow(pos.x - cx, 2) + Math.pow(pos.y - cy, 2));
+            var a0 = Math.atan2(pos.y - cy, pos.x - cx), a1 = Math.atan2(to.y - cy, to.x - cx);
+            var sweep = mode === 2 ? a0 - a1 : a1 - a0;
+            while (sweep <= 1e-9) sweep += 2 * Math.PI;
+            arc = r0 * sweep;
+          } else if (R !== null && chord > 0 && Math.abs(R) * 2 >= chord) {
+            var half = Math.asin(Math.min(1, chord / (2 * Math.abs(R))));
+            arc = Math.abs(R) * 2 * (R < 0 ? Math.PI - half : half);
+          }
+          len = Math.sqrt(arc * arc + Math.pow(to.z - pos.z, 2));
+        }
+        ['x', 'y', 'z'].forEach(function(a) {
+          if (word(a.toUpperCase()) !== null) known[a] = true;
+        });
+        pos = to;
+      }
+    }
+    out.push(len);
+  }
+  return out;
+}
+
+// -> { line: K, mm: the path covered from the start of K to the end of N,
+//      short: the file ran out before mm, long: line N alone is mm or more }
+// The bit was somewhere IN the stopped line N (its "ok" came, the move may not
+// have ended), so N's own length counts first: a long N - "baris 29 panjang
+// 85 mm" - starts at the beginning of N; short lines go back several lines.
+function recoveryRewindByDistance(lines, stoppedLine, mm) {
+  var n = Math.max(1, Math.min(parseInt(stoppedLine, 10) || 1, lines.length));
+  if (!(mm > 0)) return { line: n, mm: 0, short: false, long: false };
+  var lens = recoveryPathLengths(lines, n + 1);
+  var sum = 0;
+  for (var i = n - 1; i >= 0; i--) {
+    sum += lens[i];
+    if (sum >= mm - 1e-9) return { line: i + 1, mm: sum, short: false, long: i === n - 1 };
+  }
+  return { line: 1, mm: sum, short: true, long: false };
+}
+
+function recoveryRewindReason(r, stoppedLine) {
+  if (!(r.mm > 0) && !r.short) return t('ui:recovery.rewindZero', { n: stoppedLine });
+  var mm = String(Math.round(r.mm * 10) / 10);
+  if (typeof i18nLang === 'undefined' || i18nLang !== 'en') mm = mm.replace('.', ',');
+  var key = r.short ? 'rewindShort' : r.long ? 'rewindLong' : 'rewindWhy';
+  return t('ui:recovery.' + key, { k: r.line, mm: mm, n: stoppedLine });
+}
+
 // The file's opening lines: everything before the first line that moves an axis
 // (or does anything that must not be replayed: a motion mode, homing, probing,
 // changing offsets, a tool change, a stop or end of program, a $ command).
@@ -382,7 +868,8 @@ function recoveryHeaderLength(lines) {
 // or change offsets (G53, G28, G30, G92, G10) say nothing about the work position
 // and are skipped for it.
 function recoveryModalState(lines, startLine) {
-  var st = { x: null, y: null, a: null, z: null, f: null, minF: null, mode: null, spindleM: null, spindleS: null, dwell: null };
+  var st = { x: null, y: null, a: null, z: null, f: null, minF: null, mode: null, spindleM: null, spindleS: null, dwell: null,
+    units: null, wcs: null, plane: null, tool: null, mist: false, flood: false }; // Pemulihan 2e: the modal state too
   var end = Math.min(startLine - 1, lines.length);
   var spindleAt = -1;
   var m;
@@ -415,6 +902,21 @@ function recoveryModalState(lines, startLine) {
       st.spindleM = parseInt(m[1], 10);
       spindleAt = i;
     }
+    // Pemulihan 2e: units, coordinate system, plane, tool, coolant
+    var ure = /G0*2([01])(?![\d.])/g;
+    while ((m = ure.exec(code)) !== null) st.units = 'G2' + m[1];
+    var wre = /G5([4-9])(?![\d.])/g;
+    while ((m = wre.exec(code)) !== null) st.wcs = 'G5' + m[1];
+    var pre = /G1([789])(?![\d.])/g;
+    while ((m = pre.exec(code)) !== null) st.plane = 'G1' + m[1];
+    var tre = /T\s*(\d+)/g;
+    while ((m = tre.exec(code)) !== null) st.tool = 'T' + parseInt(m[1], 10);
+    var cre = /M0*([789])(?!\d)/g;
+    while ((m = cre.exec(code)) !== null) {
+      if (m[1] === '7') st.mist = true;
+      if (m[1] === '8') st.flood = true;
+      if (m[1] === '9') st.mist = st.flood = false;
+    }
   }
   // a dwell right after the last spindle start is the spin-up wait: keep it
   if (spindleAt >= 0 && spindleAt + 1 < end && (st.spindleM === 3 || st.spindleM === 4)) {
@@ -430,35 +932,70 @@ function recoveryModalState(lines, startLine) {
 // Returns { lines, prefix, error, summary }: prefix = { index, word } asks for the motion
 // word of an arc mode to be put in front of the first move line of the slice (a lone
 // "G2"/"G3" is not a valid line); error explains why the start line cannot be resumed.
+// Pemulihan 2e - the safe order, in two parts with a pause between them:
+//   prep: the modal state (units, G90, coordinate system, plane, tool) ->
+//         Z up -> XY to where K begins -> spindle S + M3/M4 -> the spin-up
+//         wait ($394 > 0: the controller waits itself; else the file's own
+//         dwell or G4 P2 for a router; a laser does not wait) -> coolant
+//   PAUSE "Mata pisau di atas titik mulai. Periksa posisi. Lanjutkan?"
+//   go:   down at the file's plunge feed (never a rapid) -> F -> line K
+// prep runs as a short job of its own (not tracked: the note is left as it
+// is); go is the tracked job, started only by "Lanjutkan".
+function recoverySpinupLines(st) {
+  if (recoveryIsLaser()) return [];
+  if (st.dwell) return [st.dwell];
+  var d = typeof grblParams !== 'undefined' && grblParams ? parseFloat(grblParams.$394) : NaN;
+  return d > 0 ? [] : ['G4 P2'];
+}
+
 function recoveryEntryPlan(lines, startLine, safeMm, facts) {
   var st = recoveryModalState(lines, startLine);
-  var out = [];
-  var summary = { spindle: '', safeZ: '', xy: '', plunge: '', feed: '', mode: '' };
+  var prep = [];
+  var out = prep; // the lines before the plunge (prep), then the go part
+  var summary = { modal: '', spindle: '', spinup: '', coolant: '', safeZ: '', xy: '', plunge: '', feed: '', mode: '' };
   var error = '';
 
-  // Z up FIRST - even if the user moved Z after the dialog raised it - and only then
-  // the spindle starts, so it never spins up low in the material
+  // the modal state the file had at K (only what the file says)
+  var modal = [st.units, 'G90', st.wcs, st.plane].filter(function(w) { return !!w; }).join(' ');
+  summary.modal = modal + (st.tool ? ' ' + st.tool : '');
+  prep.push(modal);
+  if (st.tool) prep.push(st.tool);
+
+  // Z up FIRST - even if the user moved Z after the dialog raised it
   var safe = facts && facts.inch ? Math.round(safeMm / 25.4 * 10000) / 10000 : safeMm;
   summary.safeZ = 'G0 Z' + safe;
-  out.push(summary.safeZ);
+  prep.push(summary.safeZ);
 
-  if (st.spindleM === 3 || st.spindleM === 4) {
-    summary.spindle = 'M' + st.spindleM + (st.spindleS !== null ? ' S' + st.spindleS : '');
-    out.push(summary.spindle);
-    if (st.dwell) out.push(st.dwell);
-  } else if (st.spindleM === 5) {
-    summary.spindle = 'M5';
-    out.push('M5');
-  }
-
+  // then over the start point, still up high
   var xy = [];
   if (st.x !== null) xy.push('X' + st.x);
   if (st.y !== null) xy.push('Y' + st.y);
   if (st.a !== null) xy.push('A' + st.a);
   if (xy.length) {
     summary.xy = 'G0 ' + xy.join(' ');
-    out.push(summary.xy);
+    prep.push(summary.xy);
   }
+
+  // only there the spindle starts (never low in the material), then waits for its speed
+  if (st.spindleM === 3 || st.spindleM === 4) {
+    summary.spindle = 'M' + st.spindleM + (st.spindleS !== null ? ' S' + st.spindleS : '');
+    prep.push(summary.spindle);
+    var wait = recoverySpinupLines(st);
+    summary.spinup = wait.join(' ');
+    prep.push.apply(prep, wait);
+  } else if (st.spindleM === 5) {
+    summary.spindle = 'M5';
+    prep.push('M5');
+  }
+  var cool = [];
+  if (st.mist) cool.push('M7');
+  if (st.flood) cool.push('M8');
+  summary.coolant = cool.join(' ');
+  prep.push.apply(prep, cool);
+
+  // after the pause
+  var go = [];
+  out = go;
 
   if (st.z !== null) {
     if (st.minF === null) {
@@ -496,7 +1033,7 @@ function recoveryEntryPlan(lines, startLine, safeMm, facts) {
     }
     break;
   }
-  return { lines: out, prefix: prefix, error: error, summary: summary };
+  return { lines: prep.concat(go), prep: prep, go: go, prefix: prefix, error: error, summary: summary };
 }
 
 // The text the job sends, and the lineOffset that keeps the server's
@@ -523,14 +1060,36 @@ function recoveryRunPayload(sourceText, startLine, safeMm, facts, preMove) {
     var at = entry.prefix.index - (startLine - 1);
     slice[at] = entry.prefix.word + ' ' + slice[at];
   }
+  // Pemulihan 2e: the opening lines are replayed WITHOUT their spindle / coolant
+  // words - those come back later, at the right moment (over the start point)
+  var header = recoveryHeaderWithoutSpindle(lines.slice(0, headerLen));
   return {
-    text: pre.concat(lines.slice(0, headerLen), entry.lines, slice).join('\n'),
-    lineOffset: Math.max(0, startLine - pre.length - headerLen - entry.lines.length - 1),
+    text: pre.concat(header, entry.lines, slice).join('\n'),
+    // Pemulihan 2e: two jobs - prep (up to the pause, not tracked) and go (tracked)
+    prepText: pre.concat(header, entry.prep).join('\n'),
+    goText: entry.go.concat(slice).join('\n'),
+    lineOffset: Math.max(0, startLine - entry.go.length - 1),
     headerLines: headerLen,
     entryLines: entry.lines.length,
     preLines: pre.length,
     entry: entry
   };
+}
+
+// Pemulihan 2e: an opening line without M3/M4/M5/M7/M8/M9 and S (a line left with
+// nothing but a comment is dropped); the units / mode / offset words stay as written
+function recoveryHeaderWithoutSpindle(header) {
+  var out = [];
+  header.forEach(function(line) {
+    var code = recoveryCodeOf(line);
+    if (!/M0*[345789](?!\d)|S\s*\d*\.?\d/.test(code)) {
+      out.push(line);
+      return;
+    }
+    var kept = code.replace(/M0*[345789](?!\d)/g, ' ').replace(/S\s*\d*\.?\d+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (kept) out.push(kept);
+  });
+  return out;
 }
 
 var RECOVERY_PREMOVE_RE = /^G21 G90 G0 Z-?\d+(\.\d+)?$/;
@@ -588,7 +1147,7 @@ function recoveryConnectionStatus() {
 }
 
 // ---- the dialog ------------------------------------------------------------
-function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested) {
+function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested, rewind) {
   var html = '<p>Melanjutkan pekerjaan setelah listrik mati, koneksi putus, atau gangguan lain.</p>';
   if (source === 'recovery') {
     html += '<div class="remark info">Pekerjaan Anda (total <b>' + total + '</b> baris) terhenti sekitar baris <b>' + stoppedLine + '</b>.</div>';
@@ -601,8 +1160,18 @@ function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested) {
     html += '<div class="recovery-start-error">Baris ' + stoppedLine + ' melebihi panjang file yang dimuat (' + total + ' baris) - kemungkinan ini file yang salah.</div>';
   }
   if (source !== 'manual') {
-    html += '<p>Disarankan mulai sekitar baris <b>' + suggested + '</b> untuk hasil lebih aman.</p>';
+    html += '<p>Disarankan mulai sekitar baris <b id="recoverySuggested">' + suggested + '</b> untuk hasil lebih aman.</p>';
+    if (rewind) {
+      // Pemulihan 2d: how far back along the path, and why this line
+      html += '<div class="recovery-rewind">' + t('ui:recovery.rewindLabel') + ' ' + RECOVERY_REWIND_MM.map(function(mm) {
+        return '<button type="button" class="button small recovery-rewind-mm' + (mm === rewind.mm ? ' active' : '') + '" data-mm="' + mm + '">' + mm + ' mm</button>';
+      }).join('') + '<div class="text-small" id="recoveryRewindWhy">' + recoveryRewindReason(rewind.result, stoppedLine) + '</div></div>';
+    }
   }
+  // Pemulihan 2f: the feed for the first cuts, then up to 100 % after the stopped line
+  html += '<div class="recovery-feed">' + t('ui:recovery.feedLabel') + ' ' + RECOVERY_FEED_CHOICES.map(function(p) {
+    return '<button type="button" class="button small recovery-feed-pct' + (p === RECOVERY_FEED_DEFAULT ? ' active' : '') + '" data-pct="' + p + '">' + p + '%</button>';
+  }).join('') + '<div class="text-small">' + t('ui:recovery.feedWhy') + '</div></div>';
   html += '<div id="recoveryStartForm">' +
     '<input id="recoveryStartLine" data-prepend="Mulai dari baris:" type="number" min="1" max="' + total + '" step="1" data-role="input" data-clear-button="false" value="' + suggested + '" data-editable="true"></input>' +
     '<input id="recoverySafeZ" data-prepend="Safe Height (Z), mm:" type="number" min="0" max="' + RECOVERY_MAX_SAFE_Z + '" step="1" data-role="input" data-clear-button="false" value="' + RECOVERY_DEFAULT_SAFE_Z + '" data-editable="true"></input>' +
@@ -611,8 +1180,8 @@ function recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested) {
     (facts.maxZ === null ? '' : ' (Z' + facts.maxZ + (facts.inch ? ' inci' : '') + ')') +
     ', untuk satu gerakan naik sebelum mulai.</div>' +
     '<div id="recoveryStartMessages"></div>' +
-    '<div class="recovery-start-warn" role="alert"><b>Mesin akan LANGSUNG bergerak begitu tombol di bawah diklik:</b> Z naik, spindle menyala, ' +
-    'gerak cepat ke titik awal, turun, lalu memotong dari baris yang dipilih. Pantau di 3D View dan siap menekan Stop.</div>' +
+    '<div class="recovery-start-warn" role="alert"><b>Mesin akan LANGSUNG bergerak begitu tombol di bawah diklik:</b> Z naik, ' +
+    'gerak cepat ke atas titik awal, spindle menyala, lalu BERHENTI dan bertanya sebelum turun dan memotong dari baris yang dipilih. Pantau di 3D View dan siap menekan Stop.</div>' +
     '<div class="recovery-start-note"><b>Pastikan mesin sudah di-Home dan Set Zero ulang sebelum melanjutkan.</b></div>';
   return html;
 }
@@ -626,9 +1195,12 @@ function recoveryStartMessagesHtml(plan) {
     if (plan.entry) {
       // one dense line, always visible: the whole entry sequence, then the start line
       var e = plan.entry.summary;
-      var steps = [recoveryEscapeHtml(e.safeZ.replace('G0 ', ''))];
-      if (e.spindle) steps.push(recoveryEscapeHtml(e.spindle));
+      var steps = [recoveryEscapeHtml(e.modal), recoveryEscapeHtml(e.safeZ.replace('G0 ', ''))];
       if (e.xy) steps.push(recoveryEscapeHtml(e.xy.replace('G0 ', '')));
+      if (e.spindle) steps.push(recoveryEscapeHtml(e.spindle));
+      if (e.spinup) steps.push(recoveryEscapeHtml(e.spinup));
+      if (e.coolant) steps.push(recoveryEscapeHtml(e.coolant));
+      steps.push(recoveryEscapeHtml(t('ui:recovery.pauseStep')));
       if (e.plunge) steps.push(recoveryEscapeHtml(e.plunge.replace('G1 ', '').replace(' F', ' (F')) + ')');
       if (e.feed) steps.push(recoveryEscapeHtml(e.feed));
       html += '<div class="text-small">Urutan (mm): <b>' + steps.join('</b> &rarr; <b>') + '</b> &rarr; baris <b>' + plan.start + '</b></div>';
@@ -657,12 +1229,24 @@ function showStartFromLine(stoppedLine, source) {
   // pre-fill: from a saved job or a chosen line it is the recommendation (line - 10); with
   // no saved job it is simply the line the user is at in the editor (no step back)
   var suggested = source === 'manual' ? Math.min(recoveryEditorLine(), total) : Math.min(recoverySuggestedLine(stoppedLine), total);
+  // Pemulihan 2d: with the file in the editor the start line comes from the path length
+  var rewind = null;
+  if (source !== 'manual' && stoppedLine <= total) {
+    var mm0 = recoveryDefaultRewindMm();
+    var r0 = recoveryRewindByDistance(lines, stoppedLine, mm0);
+    if (r0.mm > 0 || mm0 === 0) {
+      rewind = { mm: mm0, result: r0 };
+      suggested = r0.line;
+    }
+  }
+  session.stoppedLine = stoppedLine;
+  session.source = source;
 
   recoveryShowLine(suggested);
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-route'></i> Lanjutkan dari Baris" +
       "<div class='recovery-title-en'>Start from Line</div>",
-    content: recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested),
+    content: recoveryStartDialogHtml(stoppedLine, source, total, facts, suggested, rewind),
     clsContent: 'recovery-start-content',
     clsDialog: 'dark',
     closeButton: true,
@@ -693,13 +1277,34 @@ function recoveryInitStartForm(session) {
     cache = { key: key, plan: plan };
     $('#recoveryStartMessages').html(recoveryStartMessagesHtml(plan));
     $('.recovery-start-button').prop('disabled', !plan.ok);
+    // Pemulihan 2g: the 3D View - before K grey, K..N yellow, the start point
+    if (typeof recoveryPreviewShow === 'function' && session.source !== 'manual' && plan.start >= 1) recoveryPreviewShow(plan.start, session.stoppedLine);
   };
   $('#recoveryStartLine').on('input', refresh);
   $('#recoverySafeZ').on('input', refresh);
+  // Pemulihan 2f: the starting feed
+  session.feedPct = RECOVERY_FEED_DEFAULT;
+  $('.recovery-feed-pct').on('click', function() {
+    session.feedPct = parseInt($(this).attr('data-pct'), 10);
+    $('.recovery-feed-pct').removeClass('active');
+    $(this).addClass('active');
+  });
+  // Pemulihan 2d: another distance -> another K (the user can still type a line)
+  $('.recovery-rewind-mm').on('click', function() {
+    var mm = parseInt($(this).attr('data-mm'), 10);
+    var r = recoveryRewindByDistance(lines, session.stoppedLine, mm);
+    $('.recovery-rewind-mm').removeClass('active');
+    $(this).addClass('active');
+    $('#recoveryStartLine').val(r.line);
+    $('#recoverySuggested').text(r.line);
+    $('#recoveryRewindWhy').text(recoveryRewindReason(r, session.stoppedLine));
+    refresh();
+  });
   refresh();
   var timer = setInterval(function() {
     if (!$('#recoveryStartForm').length) {
       clearInterval(timer); // dialog closed
+      if (!session.started && typeof recoveryPreviewClear === 'function') recoveryPreviewClear(); // closed without a start
       return;
     }
     refresh();
@@ -767,9 +1372,120 @@ function recoveryStartRun(session) {
     recoveryStartLocked = false;
   }, 3000);
   var payload = recoveryRunPayload(session.text, plan.start, plan.targetZ, session.facts, plan.preMove);
-  recoverySendJob(payload, plan.start, session.fileName);
+  session.started = true; // the preview stays while the restart runs (Pemulihan 2g)
   recoveryShowLine(plan.start);
   recoveryShow3DView();
+  if (!payload.entry) {
+    // nothing cut before the start line: the whole file from line 1, as one job
+    recoverySendJob(payload, plan.start, session.fileName);
+    return;
+  }
+  // Pemulihan 2e: the prep job (up, over the start point, spindle up to speed), then the pause
+  recoveryPrep = { payload: payload, start: plan.start, fileName: session.fileName, sent: Date.now(), feedPct: session.feedPct || 100, stoppedLine: session.stoppedLine || plan.start };
+  socket.emit('runJob', { data: payload.prepText, isJob: false });
+  if (typeof printLog === 'function') printLog('<span class="fg-red">[ Recover ]</span><span class="fg-darkGray"> ' + recoveryEscapeHtml(t('ui:recovery.prepSent', { k: plan.start })) + ' </span>');
+}
+
+// ---- Pemulihan 2e: the pause between the prep job and the cut ----
+var recoveryPrep = null;
+
+// websocket.js jobComplete: the prep job is done (a short job: no start time)
+function recoveryPrepDone(d) {
+  if (!recoveryPrep || !d || !d.completed || d.failed || d.jobStartTime) return;
+  var p = recoveryPrep;
+  recoveryPrep = null;
+  Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-pause-circle'></i> " + t('ui:recovery.pauseTitle'),
+    content: '<p>' + t('ui:recovery.pauseAsk') + '</p><p class="text-small">' + t('ui:recovery.pauseHint', { k: p.start }) + '</p>',
+    clsDialog: 'dark recovery-dialog',
+    closeButton: false,
+    removeOnClose: true,
+    actions: [{
+      caption: '<span class="fas fa-play"></span> ' + t('ui:recovery.pauseGo'),
+      cls: 'js-dialog-close warning',
+      onclick: function() {
+        recoveryGoCut(p);
+      }
+    }, {
+      caption: t('ui:recovery.pauseCancel'),
+      cls: 'js-dialog-close',
+      onclick: function() {
+        recoveryCancelSafe();
+      }
+    }]
+  });
+}
+
+// the prep job did not finish (stopped, alarm, port lost): nothing more happens
+function recoveryPrepStopped() {
+  recoveryPrep = null;
+}
+
+// "Lanjutkan": down at the plunge feed, then line K on - the tracked job
+function recoveryGoCut(p) {
+  recoveryFeedStart(p.feedPct, Math.max(p.stoppedLine, p.start)); // Pemulihan 2f
+  recoverySendJob({ text: p.payload.goText, lineOffset: p.payload.lineOffset }, p.start, p.fileName);
+}
+
+// ---- Pemulihan 2f: the feed override - 50 % (75 / 100) at the start, then
+// +10 % a second up to 100 % once the cut is past the stopped line N. "Past":
+// the line SENT, N + RECOVERY_FEED_AFTER_LINES, because the controller's
+// planner and RX buffer hold the lines ahead of the bit. The user moving the
+// Feed slider ends the automation (their value stays).
+var RECOVERY_FEED_CHOICES = [50, 75, 100];
+var RECOVERY_FEED_DEFAULT = 50;
+var RECOVERY_FEED_AFTER_LINES = 40;
+var RECOVERY_FEED_STEP = 10;
+var recoveryFeed = null; // { pct, n, ramp: timer | null }
+var recoveryFeedOwn = false;
+
+function recoveryFeedSet(pct) {
+  recoveryFeedOwn = true;
+  try {
+    if (typeof feedOverride === 'function') feedOverride(pct);
+  } finally {
+    recoveryFeedOwn = false;
+  }
+}
+
+function recoveryFeedStart(pct, n) {
+  recoveryFeedStop(false);
+  pct = parseInt(pct, 10);
+  if (!(pct > 0 && pct < 100)) return;
+  recoveryFeed = { pct: pct, n: n, ramp: null };
+  recoveryFeedSet(pct);
+}
+
+// websocket.js queueCount: [left, total, the file line just sent]
+function recoveryFeedOnLine(line) {
+  if (!recoveryFeed || recoveryFeed.ramp || !(line >= recoveryFeed.n + RECOVERY_FEED_AFTER_LINES)) return;
+  recoveryFeed.ramp = setInterval(function() {
+    if (!recoveryFeed) return;
+    recoveryFeed.pct = Math.min(100, recoveryFeed.pct + RECOVERY_FEED_STEP);
+    recoveryFeedSet(recoveryFeed.pct);
+    if (recoveryFeed.pct >= 100) recoveryFeedStop(false);
+  }, 1000);
+}
+
+// the user moved the Feed slider (websocket.js feedOverride): their value wins
+function recoveryFeedUserTouched() {
+  if (!recoveryFeedOwn) recoveryFeedStop(false);
+}
+
+// the job ended or stopped: back to 100 % unless the user took over
+function recoveryFeedStop(reset) {
+  if (!recoveryFeed) return;
+  if (recoveryFeed.ramp) clearInterval(recoveryFeed.ramp);
+  var wasLow = recoveryFeed.pct < 100;
+  recoveryFeed = null;
+  if (reset && wasLow) recoveryFeedSet(100);
+}
+
+// "Batal": a safe stop - spindle and coolant off, Z stays up, the note stays
+function recoveryCancelSafe() {
+  sendGcode('M5');
+  sendGcode('M9');
+  if (typeof printLog === 'function') printLog('<span class="fg-red">[ Recover ]</span><span class="fg-darkGray"> ' + recoveryEscapeHtml(t('ui:recovery.pauseCancelled')) + ' </span>');
 }
 
 // Right-click "Recover job from Line" in the GCODE Editor.

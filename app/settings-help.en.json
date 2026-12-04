@@ -1,0 +1,675 @@
+{
+  "_meta": {
+    "bahasa": "en",
+    "versi": "draf-2 (4 Des 2026)",
+    "catatan": "Setting names & values stay as the firmware has them. Help text only. \"rentang_wajar\" gives a yellow highlight (a warning), NOT a block. All suggested numbers are starting points; adjust to the machine. Ranges, calculators and khusus_mythos follow settings-help.id.json.",
+    "sumber_mythos": "GRBL Mythos v53 (report.c, settings.c, defaults.h, tool_change.c, motion_control.c)"
+  },
+  "settings": {
+    "$0": {
+      "ringkas": "Width of the STEP pulse sent to the motor drivers.",
+      "penjelasan": "How long the STEP signal stays active for each step. Drivers with slow optocouplers (TB6600, some cheap external drivers) need a wider pulse to read every step. A pulse that is too short loses steps silently.",
+      "satuan": "microseconds (µs)",
+      "saran": [
+        "DRV8825 / A4988 / TMC driver modules: 5",
+        "TB6600 and external opto drivers: 10",
+        "If sizes are still slightly off on a TB6600: try 10 and add $29 = 5"
+      ],
+      "rentang_wajar": [3, 20],
+      "jika_terlalu_besar": "The maximum speed drops as each step takes longer.",
+      "jika_terlalu_kecil": "Lost steps; cut sizes drift little by little.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$1": {
+      "ringkas": "How long the motors stay locked after they stop moving.",
+      "penjelasan": "After a move ends the motors are held (with torque) for this time and then released. 255 keeps the motors locked all the time. Only has an effect when the driver ENA wire is connected to the controller.",
+      "satuan": "milliseconds (ms)",
+      "saran": [
+        "Router / machine with a heavy Z axis: 255 (always locked, the axis does not sag)",
+        "Light machine that should keep the motors cool at rest: 25–250"
+      ],
+      "rentang_wajar": [0, 255],
+      "jika_terlalu_besar": "No problem; the motors are only slightly warmer at rest.",
+      "jika_terlalu_kecil": "The Z axis can drop by itself when the motor is released; the position shifts.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$2": {
+      "ringkas": "Inverts the STEP signal polarity per axis (mask).",
+      "penjelasan": "Rarely needs changing. Used when a driver reads the step on the opposite pulse edge. The value is a sum of bits: X=1, Y=2, Z=4, A=8.",
+      "satuan": "mask (sum of bits)",
+      "saran": ["Leave at 0 unless the driver manual says it must be inverted"],
+      "rentang_wajar": [0, 15],
+      "jika_terlalu_besar": "Motors vibrate / run rough or do not move normally.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": false
+    },
+    "$3": {
+      "ringkas": "Inverts the motor direction per axis (mask).",
+      "penjelasan": "If the X+ button moves the machine to the left, invert that axis here — no need to swap motor wires. The value is a sum of bits: X=1, Y=2, Z=4, A=8. Example: inverting X and Z = 1 + 4 = 5. In Mythos auto-square mode ($309=1) the A bit (8) inverts the Y2 motor relative to Y1.",
+      "satuan": "mask (sum of bits)",
+      "saran": [
+        "Jog 1 mm in the plus direction on each axis, then invert the ones that go the wrong way",
+        "Auto-square: if Y2 turns opposite to Y1, add 8"
+      ],
+      "rentang_wajar": [0, 15],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": false
+    },
+    "$4": {
+      "ringkas": "Inverts the driver ENABLE signal.",
+      "penjelasan": "Only has an effect when the driver ENA wire is connected. If the motors are released (no torque) when the machine is ready, change this value.",
+      "satuan": "0 / 1",
+      "saran": ["0 for most drivers; 1 when the motors will not lock"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$5": {
+      "ringkas": "Inverts the limit switch logic (NO/NC).",
+      "penjelasan": "If a limit shows active while the switch is not pressed, change this value. The UC-100 board is designed for NO (normally open) switches to GND.",
+      "satuan": "0 / 1",
+      "saran": [
+        "NO switches: 0",
+        "Check by pressing the switch: the limit indicator must light only while it is pressed"
+      ],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "The limit always reads active; homing fails at once.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$6": {
+      "ringkas": "Inverts the probe input logic.",
+      "penjelasan": "If the PROBE indicator lights while the probe is not touched, change this value.",
+      "satuan": "0 / 1",
+      "saran": [
+        "Touch plate + alligator clip (NO): 0",
+        "Touch the clip to the plate: the PROBE indicator must light"
+      ],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "The probe reads as touched at once; the probe cycle fails at the start.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$10": {
+      "ringkas": "What the status report sent to the app contains.",
+      "penjelasan": "Sets whether the position is reported as machine or work position and whether buffer info is included. The app works this out itself, so leave the default.",
+      "satuan": "mask",
+      "saran": ["Leave at 1"],
+      "rentang_wajar": [0, 3],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$11": {
+      "ringkas": "How fast the machine may take a corner without stopping.",
+      "penjelasan": "A small value slows the machine more at every corner (more precise, slower). A large value takes corners faster (smoother motion, but corners can round slightly and the machine shakes more).",
+      "satuan": "mm",
+      "saran": ["DIY router: 0.01–0.02", "Fine carving / less rigid machine: 0.005–0.01"],
+      "rentang_wajar": [0.002, 0.05],
+      "jika_terlalu_besar": "Vibration at corners; light machines can lose steps.",
+      "jika_terlalu_kecil": "Jerky motion on curves; jobs take longer.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$12": {
+      "ringkas": "How finely arcs (G2/G3) are split into short lines.",
+      "penjelasan": "Arcs are split into small straight segments. A smaller value = smoother arcs but more processing.",
+      "satuan": "mm",
+      "saran": ["Leave at 0.002"],
+      "rentang_wajar": [0.001, 0.01],
+      "jika_terlalu_besar": "Circles look faceted.",
+      "jika_terlalu_kecil": "The controller can stutter on files with many arcs.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$13": {
+      "ringkas": "Position report units: mm (0) or inches (1).",
+      "penjelasan": "UC CONTROL needs reports in mm. Inch display is chosen with the mm/inch button in the app, not here.",
+      "satuan": "0 / 1",
+      "saran": ["Must be 0 for UC CONTROL"],
+      "rentang_wajar": [0, 0],
+      "jika_terlalu_besar": "Positions in the app are on the wrong scale.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$16": {
+      "ringkas": "Inverts the spindle/laser PWM signal (0 = normal, 1 = inverted).",
+      "penjelasan": "When 1 the PWM output is inverted: spindle/laser off = signal high all the time, full power = signal low. For active-low laser/spindle drivers. Takes effect at once, no reset needed.",
+      "satuan": "0 / 1",
+      "saran": [
+        "Firmware default: 0",
+        "Active-low laser/spindle driver: 1 — see the laser module / driver documentation"
+      ],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "On a normal driver: the laser/spindle runs at full power when it should be off, and gets weaker as S rises.",
+      "jika_terlalu_kecil": "On an active-low driver: the opposite — on when it should be off.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$20": {
+      "ringkas": "Soft limits: refuse commands that leave the work area.",
+      "penjelasan": "The controller refuses moves beyond the machine size ($130–$132). Only works with homing on ($22 = 1), because the controller needs to know machine zero.",
+      "satuan": "0 / 1",
+      "saran": ["Machine with homing: 1", "No limit switches: 0"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Without homing, motion commands are refused.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$21": {
+      "ringkas": "Hard limits: emergency stop when a limit switch is hit.",
+      "penjelasan": "As soon as a limit switch is touched while moving, the machine stops at once and goes into ALARM. Needs limit switches fitted. In Mythos auto-square the Y2 switch (PB14) is watched too.",
+      "satuan": "0 / 1",
+      "saran": ["Limit switches with tidy wiring: 1", "No limit switches: 0"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Noise on the limit wires can trigger false ALARMs.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$22": {
+      "ringkas": "Enables homing (find machine zero with the limit switches).",
+      "penjelasan": "Once on, $H sends the machine to find its home position. Only enable it when limit switches are fitted and tested.",
+      "satuan": "0 / 1",
+      "saran": ["Limit switches fitted: 1", "No limit switches: 0"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Without switches, homing runs until ALARM:9.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$23": {
+      "ringkas": "Homing direction per axis (mask).",
+      "penjelasan": "Sets which end each axis searches for its switch. The value is a sum of bits: X=1, Y=2, Z=4. A set bit = home toward minus.",
+      "satuan": "mask",
+      "saran": [
+        "X switch at the left, Y at the front, Z at the top: usually 3",
+        "Check by watching the first move of $H"
+      ],
+      "rentang_wajar": [0, 7],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": false
+    },
+    "$24": {
+      "ringkas": "Slow speed when homing approaches the switch the second time.",
+      "penjelasan": "After the switch is first touched, the machine backs off and approaches again at this speed for a more accurate position. Slower = a more precise zero.",
+      "satuan": "mm/min",
+      "saran": ["25–50", "Precise auto-square: 25"],
+      "rentang_wajar": [10, 200],
+      "jika_terlalu_besar": "Zero shifts slightly on each homing.",
+      "jika_terlalu_kecil": "Homing is slow.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$25": {
+      "ringkas": "Homing speed while looking for the switch the first time.",
+      "penjelasan": "The first speed toward the switch. Too fast makes the machine hit the switch hard and overshoot the trigger point.",
+      "satuan": "mm/min",
+      "saran": ["Lead screw: 500–1000", "Belt: 1000–2000", "First try / auto-square: 300–500"],
+      "rentang_wajar": [100, 3000],
+      "jika_terlalu_besar": "The switch is hit hard; zero is less consistent.",
+      "jika_terlalu_kecil": "Homing is slow.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$26": {
+      "ringkas": "Wait for the switch signal to settle (debounce).",
+      "penjelasan": "Mechanical switches bounce briefly when pressed. The controller waits this long before reading again.",
+      "satuan": "milliseconds (ms)",
+      "saran": ["Leave at 250"],
+      "rentang_wajar": [10, 500],
+      "jika_terlalu_besar": "Homing takes slightly longer.",
+      "jika_terlalu_kecil": "Homing can fail because the switch is read while bouncing.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$27": {
+      "ringkas": "Distance to back off the switch after homing.",
+      "penjelasan": "After zero is found the machine backs off this far so the switch is not left pressed (which can trigger an ALARM).",
+      "satuan": "mm",
+      "saran": ["1–3", "Auto-square: 1–2"],
+      "rentang_wajar": [0.5, 10],
+      "jika_terlalu_besar": "The work area shrinks slightly.",
+      "jika_terlalu_kecil": "The switch is still pressed after homing; ALARM when moving.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$29": {
+      "ringkas": "Short pause after a motor changes direction, before the first step.",
+      "penjelasan": "Some drivers (TB6600 in particular) need time to read a direction change. The pause is only added before the first step after a direction change, so it hardly lowers the speed.",
+      "satuan": "microseconds (µs), 0–20",
+      "saran": ["Driver modules: 0", "TB6600 / opto drivers: 5", "Use together with $0 = 10"],
+      "rentang_wajar": [0, 20],
+      "jika_terlalu_besar": "The maximum speed limit drops slightly.",
+      "jika_terlalu_kecil": "Sizes are slightly off each time the direction reverses (e.g. back-and-forth pockets).",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$30": {
+      "ringkas": "The S value taken as full spindle speed (PWM 100%).",
+      "penjelasan": "S commands in the G-code are compared with this number to set the PWM. Match it to the maximum S used in the CAM software.",
+      "satuan": "RPM (or any scale)",
+      "saran": [
+        "Spindle/VFD: the spindle maximum RPM, e.g. 24000",
+        "Laser: 1000 (match the LightBurn setting)",
+        "Trim router on a relay: leave 1000"
+      ],
+      "rentang_wajar": [1, 100000],
+      "jika_terlalu_besar": "The spindle/laser is weaker than asked.",
+      "jika_terlalu_kecil": "The spindle/laser is already at full before the maximum S.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$31": {
+      "ringkas": "Minimum spindle speed when on.",
+      "penjelasan": "S values below this still get the minimum PWM. Useful for spindles that stall on too little power.",
+      "satuan": "RPM",
+      "saran": ["Leave at 0 unless the spindle needs a minimum speed"],
+      "rentang_wajar": [0, 100000],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$32": {
+      "ringkas": "Laser mode: power follows speed, no stop on every line.",
+      "penjelasan": "When on, the machine does not stop to wait for the spindle each time S changes, and with M4 the laser power drops automatically while slowing in corners. Must be on for a laser, must be off for a router/spindle.",
+      "satuan": "0 / 1",
+      "saran": ["Router / spindle: 0", "Laser: 1"],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "Router: the spindle may not be at full speed when cutting starts.",
+      "jika_terlalu_kecil": "Laser: jerky motion and burnt corners.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$44": {
+      "ringkas": "Homing stage 1: the axes homed first (mask).",
+      "penjelasan": "$H runs up to three stages in order: $44, then $45, then $46. Each value is the sum of the bits of the axes homed together in that stage: X=1, Y=2, Z=4; 0 = stage skipped. When all three are 0 the firmware uses its built-in order (Z, then X+Y). The A axis (rotary) has no switch, so the A bit (8) is refused. Changing this value clears the homed state — run $H again.",
+      "satuan": "mask (X=1, Y=2, Z=4)",
+      "saran": [
+        "Firmware default (router): $44=4 (Z first), $45=3 (X+Y together), $46=0",
+        "Laser without a Z axis: $44=3, $45=0 (note in the firmware defaults.h)"
+      ],
+      "rentang_wajar": [0, 7],
+      "jika_terlalu_besar": "A value with bits outside X/Y/Z is refused by the firmware (error).",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": true
+    },
+    "$45": {
+      "ringkas": "Homing stage 2: the axes homed in this stage (mask).",
+      "penjelasan": "$H runs up to three stages in order: $44, then $45, then $46. Each value is the sum of the bits of the axes homed together in that stage: X=1, Y=2, Z=4; 0 = stage skipped. When all three are 0 the firmware uses its built-in order (Z, then X+Y). The A axis (rotary) has no switch, so the A bit (8) is refused. Changing this value clears the homed state — run $H again.",
+      "satuan": "mask (X=1, Y=2, Z=4)",
+      "saran": [
+        "Firmware default (router): $44=4 (Z first), $45=3 (X+Y together), $46=0",
+        "Laser without a Z axis: $44=3, $45=0 (note in the firmware defaults.h)"
+      ],
+      "rentang_wajar": [0, 7],
+      "jika_terlalu_besar": "A value with bits outside X/Y/Z is refused by the firmware (error).",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": true
+    },
+    "$46": {
+      "ringkas": "Homing stage 3: the axes homed in this stage (mask).",
+      "penjelasan": "$H runs up to three stages in order: $44, then $45, then $46. Each value is the sum of the bits of the axes homed together in that stage: X=1, Y=2, Z=4; 0 = stage skipped. When all three are 0 the firmware uses its built-in order (Z, then X+Y). The A axis (rotary) has no switch, so the A bit (8) is refused. Changing this value clears the homed state — run $H again.",
+      "satuan": "mask (X=1, Y=2, Z=4)",
+      "saran": [
+        "Firmware default (router): $44=4 (Z first), $45=3 (X+Y together), $46=0",
+        "Laser without a Z axis: $44=3, $45=0 (note in the firmware defaults.h)"
+      ],
+      "rentang_wajar": [0, 7],
+      "jika_terlalu_besar": "A value with bits outside X/Y/Z is refused by the firmware (error).",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": "mask_axis",
+      "khusus_mythos": true
+    },
+    "$100": {
+      "ringkas": "Motor steps to move 1 mm on the X axis.",
+      "penjelasan": "The most important setting for accurate sizes. Formula: (motor steps per turn × microstep) ÷ distance per turn. Stepper motors are usually 200 steps per turn (1.8°).",
+      "satuan": "steps/mm",
+      "saran": [
+        "Lead screw T8 lead 8 (4 start), microstep 1/16: 400",
+        "Lead screw T8 lead 2 (1 start), 1/16: 1600",
+        "Ballscrew SFU1605 (5 mm), 1/16: 640",
+        "Ballscrew SFU1610 (10 mm), 1/16: 320",
+        "Belt GT2 pulley 20 teeth, 1/16: 80",
+        "Belt HTD3M pulley 20 teeth, 1/16: 53.333",
+        "Belt HTD5M pulley 15 teeth, 1/16: 42.667",
+        "Once set: command a 100 mm move, measure the real result, correct: new value = old value × 100 ÷ measured"
+      ],
+      "rentang_wajar": [5, 5000],
+      "jika_terlalu_besar": "The machine moves further than commanded; parts come out too big.",
+      "jika_terlalu_kecil": "The machine moves less than commanded; parts come out too small.",
+      "kalkulator": "steps_per_mm",
+      "khusus_mythos": false
+    },
+    "$101": {
+      "ringkas": "Motor steps to move 1 mm on the Y axis.",
+      "penjelasan": "Like $100, for the Y axis. On a dual-Y machine both Y motors must use the same lead screw/pulley and microstep.",
+      "satuan": "steps/mm",
+      "saran": ["See the examples at $100"],
+      "rentang_wajar": [5, 5000],
+      "jika_terlalu_besar": "Parts come out too big in Y.",
+      "jika_terlalu_kecil": "Parts come out too small in Y.",
+      "kalkulator": "steps_per_mm",
+      "khusus_mythos": false
+    },
+    "$102": {
+      "ringkas": "Motor steps to move 1 mm on the Z axis.",
+      "penjelasan": "Like $100, for the Z axis. A wrong value here makes the cut depth wrong.",
+      "satuan": "steps/mm",
+      "saran": ["See the examples at $100", "Measure by lowering Z 10 mm and checking with calipers"],
+      "rentang_wajar": [5, 5000],
+      "jika_terlalu_besar": "Cuts go deeper than planned.",
+      "jika_terlalu_kecil": "Cuts are shallower than planned.",
+      "kalkulator": "steps_per_mm",
+      "khusus_mythos": false
+    },
+    "$103": {
+      "ringkas": "Motor steps to turn 1 degree on the A axis (rotary).",
+      "penjelasan": "Formula: (200 × microstep × gear ratio) ÷ 360. In Mythos auto-square mode ($309=1) the A axis drives the Y2 motor, so this setting has no effect.",
+      "satuan": "steps/degree",
+      "saran": [
+        "Direct-drive rotary 1:1, microstep 1/16: 8.889",
+        "Geared rotary (e.g. Sienci): follow the rotary documentation, e.g. 19.75308642",
+        "Rotary with 1:3 gearing, 1/16: 26.667"
+      ],
+      "rentang_wajar": [1, 500],
+      "jika_terlalu_besar": "The workpiece turns further than commanded.",
+      "jika_terlalu_kecil": "The workpiece turns less than commanded.",
+      "kalkulator": "steps_per_degree",
+      "khusus_mythos": false
+    },
+    "$110": {
+      "ringkas": "Maximum speed of the X axis.",
+      "penjelasan": "The top limit for rapid (G0) and cutting moves. Mythos has a pulse limit of 45,000 steps/second per axis; a value above it is cut automatically and a warning shows. Limit formula: 45,000 ÷ steps/mm × 60.",
+      "satuan": "mm/min",
+      "saran": [
+        "Lead screw T8 lead 8 (4 start) (400 steps/mm): 2000–4000 (Mythos limit 6750)",
+        "Ballscrew SFU1605 (640 steps/mm): 2000–4000 (Mythos limit ±4218)",
+        "Belt GT2 (80 steps/mm): 5000–10000",
+        "Raise step by step until the motor starts to stall, then lower by 20%"
+      ],
+      "rentang_wajar": [100, 20000],
+      "jika_terlalu_besar": "The motor loses steps or hums without moving on G0.",
+      "jika_terlalu_kecil": "Rapids feel slow.",
+      "kalkulator": "max_rate_mythos",
+      "khusus_mythos": false
+    },
+    "$111": {
+      "ringkas": "Maximum speed of the Y axis.",
+      "penjelasan": "Like $110, for the Y axis. The Y gantry is usually the heaviest, so it often needs a lower value than X.",
+      "satuan": "mm/min",
+      "saran": ["See $110; for a heavy gantry start 20% lower than X"],
+      "rentang_wajar": [100, 20000],
+      "jika_terlalu_besar": "Lost steps on Y; the gantry can rack on a dual-Y machine.",
+      "jika_terlalu_kecil": "Rapids feel slow.",
+      "kalkulator": "max_rate_mythos",
+      "khusus_mythos": false
+    },
+    "$112": {
+      "ringkas": "Maximum speed of the Z axis.",
+      "penjelasan": "The Z axis usually has a fine lead screw and carries the spindle, so it runs slower than X/Y.",
+      "satuan": "mm/min",
+      "saran": ["Lead screw: 500–1500"],
+      "rentang_wajar": [50, 10000],
+      "jika_terlalu_besar": "Z loses steps; the cut depth changes during the job.",
+      "jika_terlalu_kecil": "Z moves up and down slowly; jobs take longer.",
+      "kalkulator": "max_rate_mythos",
+      "khusus_mythos": false
+    },
+    "$113": {
+      "ringkas": "Maximum turning speed of the A axis (rotary).",
+      "penjelasan": "The rotary speed limit in degrees per minute.",
+      "satuan": "degrees/min",
+      "saran": ["Rotary 1:1: 1800–3600", "Large/heavy workpiece: lower"],
+      "rentang_wajar": [100, 50000],
+      "jika_terlalu_besar": "The rotary loses steps; the carving pattern shifts.",
+      "jika_terlalu_kecil": "The rotary turns slowly.",
+      "kalkulator": "max_rate_mythos",
+      "khusus_mythos": false
+    },
+    "$120": {
+      "ringkas": "X axis acceleration (how quickly it reaches speed).",
+      "penjelasan": "A high value reaches speed and stops quickly, but more abruptly. Light, rigid machines can go higher; heavy or less rigid machines must be lower.",
+      "satuan": "mm/s²",
+      "saran": [
+        "DIY machine: 100–300",
+        "Rigid machine with ballscrews/rails: 300–500",
+        "Start low and raise step by step"
+      ],
+      "rentang_wajar": [10, 2000],
+      "jika_terlalu_besar": "Lost steps when starting/stopping; the machine shakes hard.",
+      "jika_terlalu_kecil": "Motion feels sluggish; detailed carving takes long.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$121": {
+      "ringkas": "Y axis acceleration.",
+      "penjelasan": "Like $120, for the Y axis. A heavy Y gantry usually needs a lower value.",
+      "satuan": "mm/s²",
+      "saran": ["See $120; heavy gantry 100–200"],
+      "rentang_wajar": [10, 2000],
+      "jika_terlalu_besar": "Lost steps on Y; a dual-Y gantry can rack.",
+      "jika_terlalu_kecil": "Sluggish motion.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$122": {
+      "ringkas": "Z axis acceleration.",
+      "penjelasan": "Like $120, for the Z axis carrying the spindle.",
+      "satuan": "mm/s²",
+      "saran": ["50–150"],
+      "rentang_wajar": [10, 1000],
+      "jika_terlalu_besar": "Z loses steps; the depth changes.",
+      "jika_terlalu_kecil": "Z moves up and down sluggishly.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$123": {
+      "ringkas": "Turning acceleration of the A axis (rotary).",
+      "penjelasan": "Rotary acceleration in degrees per second².",
+      "satuan": "degrees/s²",
+      "saran": ["50–200"],
+      "rentang_wajar": [10, 2000],
+      "jika_terlalu_besar": "The rotary loses steps.",
+      "jika_terlalu_kecil": "The rotary is sluggish.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$130": {
+      "ringkas": "Maximum travel of the X axis (work area size).",
+      "penjelasan": "Used for soft limits ($20) and as the maximum search distance when homing (1.5 × this value). Enter the real travel, not the frame size.",
+      "satuan": "mm",
+      "saran": ["Measure the real travel end to end, minus 2–5 mm"],
+      "rentang_wajar": [10, 5000],
+      "jika_terlalu_besar": "Soft limits do not protect; the machine can hit the end.",
+      "jika_terlalu_kecil": "Valid moves are refused; homing can fail (ALARM:9) before the switch is reached.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$131": {
+      "ringkas": "Maximum travel of the Y axis.",
+      "penjelasan": "Like $130, for the Y axis.",
+      "satuan": "mm",
+      "saran": ["Measure the real travel, minus 2–5 mm"],
+      "rentang_wajar": [10, 5000],
+      "jika_terlalu_besar": "Soft limits do not protect.",
+      "jika_terlalu_kecil": "Valid moves are refused; homing can fail.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$132": {
+      "ringkas": "Maximum travel of the Z axis.",
+      "penjelasan": "Like $130, for the Z axis.",
+      "satuan": "mm",
+      "saran": ["Measure the real up-down travel, minus 2–5 mm"],
+      "rentang_wajar": [10, 1000],
+      "jika_terlalu_besar": "Soft limits do not protect.",
+      "jika_terlalu_kecil": "Valid moves are refused; Z homing can fail.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$133": {
+      "ringkas": "Maximum turn of the A axis.",
+      "penjelasan": "For a rotary that turns continuously this rarely matters unless soft limits are on.",
+      "satuan": "degrees",
+      "saran": ["Leave at 360 for a normal rotary"],
+      "rentang_wajar": [1, 100000],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "Rotary turns can be refused when soft limits are on.",
+      "kalkulator": null,
+      "khusus_mythos": false
+    },
+    "$309": {
+      "ringkas": "Auto-square mode: 0 = normal 4 axes, 1 = the A pins drive the Y2 motor.",
+      "penjelasan": "For machines with two Y motors. When 1, the Y2 motor goes on the A connector and the Y2 switch on the LIM A/Y2 input (PB14). On every homing both gantry sides stop at their own switch, so the gantry is always square. The A axis cannot be used in this mode. Takes effect after a reset.",
+      "satuan": "0 / 1",
+      "saran": [
+        "4-axis machine / rotary / dual Y without auto-square: 0",
+        "Dual Y with auto-square: 1 — move the Y2 motor to the A connector, leave the Y2 socket empty",
+        "IMPORTANT: after a firmware upgrade the value goes back to its default. Check it again before jogging Y"
+      ],
+      "rentang_wajar": [0, 1],
+      "jika_terlalu_besar": "A rotary on the A connector turns whenever Y moves.",
+      "jika_terlalu_kecil": "With the Y2 motor already on the A connector: Y2 stands still while Y1 moves; the gantry racks.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$319": {
+      "ringkas": "How far one gantry side may travel to catch the other while squaring.",
+      "penjelasan": "An auto-square safeguard. After the first side's switch is touched, the second side may only move this far to find its switch. If the switch is not found (loose wire / broken switch), homing stops with ALARM:9 so the gantry does not rack.",
+      "satuan": "mm",
+      "saran": [
+        "First try: 2",
+        "Normal use: 5",
+        "No more than the largest skew that is reasonable on your machine"
+      ],
+      "rentang_wajar": [0.5, 20],
+      "jika_terlalu_besar": "With a broken Y2 switch the gantry can rack a long way before the ALARM.",
+      "jika_terlalu_kecil": "A gantry that starts slightly skewed has no room to square; ALARM:9.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$329": {
+      "ringkas": "Gantry squareness correction after homing (Y2 offset).",
+      "penjelasan": "If the gantry is still slightly out of square after auto-square, enter the difference here. A positive value backs the Y2 motor off its switch, a negative one backs off Y1. The same as $171 in grblHAL. The opposite sign of M666 in Marlin.",
+      "satuan": "mm (±10, 0.01 resolution)",
+      "saran": [
+        "Start at 0",
+        "Measure with a square or the 3-hole method; the side whose hole is closer to the switch must back off",
+        "Iterate: worse = flip the sign; better but not enough = add more; skewed the other way = too much",
+        "Write the value down — a firmware upgrade erases the settings"
+      ],
+      "rentang_wajar": [-3, 3],
+      "jika_terlalu_besar": "The gantry skews the other way.",
+      "jika_terlalu_kecil": "The gantry is still not square.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$341": {
+      "ringkas": "Tool change mode (M6).",
+      "penjelasan": "0 (default): M6 pauses the job like M0 — the spindle is off during the pause and starts again after Cycle Start. 1: M6 pauses for a manual bit change — spindle and coolant go off; after Cycle Start the coolant comes back, the spindle stays off until the program gives M3/M4. 3: automatic tool change with a toolsetter probe (experimental), using $342–$345 and $347. The firmware refuses 2.",
+      "satuan": "0 / 1 / 3",
+      "saran": ["Normal use: 0", "Toolsetter fitted and tested: 3 (experimental)"],
+      "rentang_wajar": [0, 3],
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$342": {
+      "ringkas": "Maximum toolsetter search distance for automatic tool change ($341=3).",
+      "penjelasan": "On M6 with $341=3, Z goes down from the safe height toward the toolsetter at most this far. If the toolsetter is not touched within it, the tool change fails with a probe ALARM. The end of the search must also be inside the Z travel ($132); otherwise the tool change is refused.",
+      "satuan": "mm",
+      "saran": [
+        "Firmware default: 30",
+        "Must be enough to reach the toolsetter from the safe Z height with the shortest bit in use"
+      ],
+      "rentang_wajar": null,
+      "jika_terlalu_besar": "The end of the search can fall outside the Z travel ($132) — the tool change is refused.",
+      "jika_terlalu_kecil": "A short bit does not reach the toolsetter — probe ALARM.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$343": {
+      "ringkas": "Slow speed for the second (measuring) touch on the toolsetter ($341=3).",
+      "penjelasan": "Automatic tool change touches the toolsetter twice: fast ($344), back off ($345), then touches again slowly at this speed. If the two touches differ too much, the measurement is rejected.",
+      "satuan": "mm/min",
+      "saran": ["Firmware default: 25"],
+      "rentang_wajar": null,
+      "jika_terlalu_besar": "Bit length measurements are less consistent.",
+      "jika_terlalu_kecil": "Measuring is slow.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$344": {
+      "ringkas": "Speed of the first touch on the toolsetter, also of the move to it ($341=3).",
+      "penjelasan": "Used for the first (searching) touch on the toolsetter, and for the XY move to the toolsetter at the safe Z height.",
+      "satuan": "mm/min",
+      "saran": ["Firmware default: 200 (factory profile)"],
+      "rentang_wajar": null,
+      "jika_terlalu_besar": "The bit hits the toolsetter too hard.",
+      "jika_terlalu_kecil": "Tool changes are slow.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$345": {
+      "ringkas": "Back-off speed after the toolsetter is touched, also the speed back to the work position ($341=3).",
+      "penjelasan": "Used to back off the toolsetter between the two touches, and to go back to the work position at the safe Z height after measuring.",
+      "satuan": "mm/min",
+      "saran": ["Firmware default: 100"],
+      "rentang_wajar": null,
+      "jika_terlalu_besar": "-",
+      "jika_terlalu_kecil": "Tool changes are slow.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$347": {
+      "ringkas": "X position where the machine stops for a bit change, relative to the toolsetter.",
+      "penjelasan": "During automatic tool change the machine moves here so the bit is easy to change. Positive = right of the toolsetter, negative = left. Useful when the toolsetter sits at the right side of the machine.",
+      "satuan": "mm",
+      "saran": [
+        "0 = right above the toolsetter",
+        "Toolsetter on the right, bit change a little toward the middle: a negative value, e.g. -80"
+      ],
+      "rentang_wajar": [-500, 500],
+      "jika_terlalu_besar": "The bit-change position is too far from the toolsetter.",
+      "jika_terlalu_kecil": "-",
+      "kalkulator": null,
+      "khusus_mythos": true
+    },
+    "$394": {
+      "ringkas": "Wait for the spindle after it is switched on again (M3 after a tool change).",
+      "penjelasan": "Time for the spindle/trim router to reach full speed before the machine starts cutting again.",
+      "satuan": "seconds",
+      "saran": ["Trim router (full at once): 2–4", "VFD spindle: 5–8", "0 for no wait"],
+      "rentang_wajar": [0, 30],
+      "jika_terlalu_besar": "Jobs take longer.",
+      "jika_terlalu_kecil": "The bit enters the material before the spindle is at full speed — it can break.",
+      "kalkulator": null,
+      "khusus_mythos": true
+    }
+  },
+  "kalkulator": {
+    "steps_per_mm": "Input: drive type (lead screw/ballscrew = lead (mm per turn); belt = belt pitch × pulley teeth), motor steps per turn (default 200), microstep (1/2–1/32). Formula: (steps × microstep) ÷ distance per turn. \"Apply\" fills the value.",
+    "steps_per_degree": "Input: motor steps (200), microstep, gear ratio (default 1). Formula: (steps × microstep × ratio) ÷ 360.",
+    "max_rate_mythos": "Shows the Mythos speed limit = 45000 ÷ steps/mm × 60 (mm/min) from the current $100–$103; highlights a value above it.",
+    "mask_axis": "X, Y, Z, A checkboxes → the mask value (X=1, Y=2, Z=4, A=8)."
+  }
+}

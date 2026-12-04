@@ -52,6 +52,17 @@
             <li id="fluidncSettings" style="display: none;"><a id="fluidncTab" href="#section-fluidnc" onclick="fluidncPanel();"><i class="fas fa-fw fa-sliders-h"></i> <span data-i18n="ui:tab.fluidnc">Pengaturan FluidNC</span></a></li>
             <li><a href="#section-troubleshooting" id="troubleshootingTab" onclick="troubleshootingPanel();"><i class="fas fa-fw fa-file-medical-alt"></i> <span data-i18n="ui:tab.troubleshooting">Troubleshooting</span></a></li>
           </ul>
+          <!-- Usulan UI 1: the language at hand, right of the tabs (the same buttons as
+               Troubleshooting > Bahasa; switching reloads the page, the server keeps the port) -->
+          <div class="tabbar-extra" id="tabbarExtra">
+            <!-- Usulan UI 2: the unfinished-job note (Pemulihan) - dim; orange with a dot while there is one -->
+            <button type="button" class="tabbar-recovery" id="recoveryTabBtn" onclick="showRecoveryPanel()" title="Catatan job terputus: baris terakhir, file, posisi - klik untuk melanjutkan" data-i18n-title="ui:recovery.buttonTip">
+              <span class="fas fa-route"></span> <span data-i18n="ui:recovery.button">Pemulihan</span><span class="tabbar-dot"></span>
+            </button>
+            <span class="tabbar-lang" title="Bahasa tampilan (koneksi mesin tidak terputus)" data-i18n-title="ui:tabbar.langTip">
+              <button type="button" class="tabbar-btn i18n-lang-item" data-lang="id" onclick="i18nSetLang('id')">Indonesia</button><button type="button" class="tabbar-btn i18n-lang-item" data-lang="en" onclick="i18nSetLang('en')">English</button>
+            </span>
+          </div>
           <div class="content-holder">
 
             <!-- Start Grbl Settings -->
@@ -539,6 +550,11 @@
               <div class="group">
                 <!-- after-bench 5: no dropdowns - Diagnostik opens its list in a dialog, the
                      languages are two buttons, two app settings as ON/OFF buttons -->
+                <!-- Pemulihan 2c: the last 10 work zeros, each can be restored (homing rule) -->
+                <button class="ribbon-button" id="wcsHistoryBtn" onclick="wcsHistoryDialog()">
+                  <span class="icon"><i class="fas fa-history"></i></span>
+                  <span class="caption" data-i18n-html="ui:zero.caption">Riwayat<br>Nol</span>
+                </button>
                 <button class="ribbon-button" id="diagbtn" onclick="diagnosticsDialog()">
                   <span class="icon"><i class="fas fa-stethoscope"></i></span>
                   <span class="caption" data-i18n-html="ui:diag.caption">Diagnostik<br>Aplikasi</span>
@@ -697,14 +713,22 @@
                          app/css/main.css; this is just the positioned container,
                          gap between badges when shown as flex. -->
                     <div style="position: absolute; top: 10px; left: 10px; z-index: 1; display: none; gap: 6px;" id="toolNumberOverlay"></div>
+                    <!-- usulan UI 4: the camera angles (view-camera.js); Reset Tampilan = fit the file -->
+                    <div class="view-presets" id="viewPresets">
+                      <button type="button" class="view-preset" data-view="top" onclick="viewSetPreset('top')" title="Tampak atas" data-i18n-title="ui:view.topTip"><span data-i18n="ui:view.top">Atas</span></button>
+                      <button type="button" class="view-preset" data-view="front" onclick="viewSetPreset('front')" title="Tampak depan" data-i18n-title="ui:view.frontTip"><span data-i18n="ui:view.front">Depan</span></button>
+                      <button type="button" class="view-preset" data-view="right" onclick="viewSetPreset('right')" title="Tampak kanan" data-i18n-title="ui:view.rightTip"><span data-i18n="ui:view.right">Kanan</span></button>
+                      <button type="button" class="view-preset" data-view="iso" onclick="viewSetPreset('iso')" title="Tampak isometrik" data-i18n-title="ui:view.isoTip"><span data-i18n="ui:view.iso">Iso</span></button>
+                    </div>
                     <!-- C13: laser preview legend (app/js/laser-preview.js) -->
                     <div id="laserLegend" style="display: none;"><span data-i18n="ui:view.laserLegend">Daya S</span> <span>0</span> <span class="laser-legend-bar"></span> <span id="laserLegendMax"></span></div>
                     <div class="fixed-bottom m-3 mb-9">
                       <button class="button dark" onclick="simSpeed();"><span class="icon"><span class="fas fa-tachometer-alt"></span></span><span class="caption"><span id="simspeedval">1</span>x</span>
                       </button>
                       <button id="runSimBtn" title="Jalankan simulasi" data-i18n-title="ui:view.simTip" class="button dark drop-shadow" onclick="sim(0)"><i class="fas fa-fighter-jet"></i> <span data-i18n="ui:view.sim">Simulasi</span></button>&nbsp;
+                      <button id="pauseSimBtn" style="display: none;" title="Jeda / lanjutkan simulasi (hanya tampilan, tidak ada yang dikirim ke mesin)" data-i18n-title="ui:view.pauseSimTip" class="button dark drop-shadow" onclick="simPause()"><i class="fas fa-pause"></i> <span id="pauseSimLabel" data-i18n="ui:view.pauseSim">Jeda Sim</span></button>&nbsp;
                       <button id="stopSimBtn" style="display: none;" title="Hentikan simulasi" data-i18n-title="ui:view.stopSimTip" class="button dark drop-shadow" onclick="simstop()"><i class="fas fa-stop"></i> <span data-i18n="ui:view.stopSim">Hentikan Sim</span></button>&nbsp;
-                      <button id="resetViewBtn" title="Kembalikan sudut kamera dan zoom" data-i18n-title="ui:view.resetTip" class="button dark drop-shadow" onclick="resetView(object)"><i class="fas fa-stop"></i> <span data-i18n="ui:view.reset">Reset Tampilan</span></button>&nbsp;
+                      <button id="resetViewBtn" title="Pas ke ukuran file (sudut tetap). Mouse: kiri = putar, kanan/tengah = geser, roda = zoom ke kursor." data-i18n-title="ui:view.resetTip" class="button dark drop-shadow" onclick="resetView(object)"><i class="fas fa-stop"></i> <span data-i18n="ui:view.reset">Reset Tampilan</span></button>&nbsp;
                       <button id="laserPreviewBtn" style="display: none;" title="File laser terdeteksi (S berubah sepanjang gerak, atau $32=1): warna garis mengikuti daya S, gerak G0 dan S0 tidak digambar. Klik untuk tampilan biasa. Hanya tampilan - G-code yang dikirim tidak berubah." data-i18n-title="ui:view.laserTip" class="button dark drop-shadow" onclick="toggleLaserPreview()"><i class="fas fa-bolt"></i> <span data-i18n="ui:view.laser">Preview Laser</span></button>
                     </div>
                     <div id="conetext" style="position:absolute;top:0px;left:0px; padding: 0px; display:none; z-index:100;"></div>
@@ -1018,6 +1042,7 @@
                     </tr>
 
                   </table>
+                  <div class="jogpad-row">
                   <table class="jogtable">
                     <tr>
 
@@ -1093,7 +1118,7 @@
                       </td>
 
                       <td class="p-0" style="vertical-align: middle; text-align: center;">
-                        <button class="button square m-0 bg-orange" id="stopJog" title="Batalkan gerak jog (jog-cancel realtime 0x85) tanpa E-stop/reset" data-i18n-title="ui:jog.stopTip" style="width: 55px; height: 55px; border-radius: 50%; border: none;">
+                        <button class="button square m-0 bg-orange" id="stopJog" title="Batalkan gerak jog (jog-cancel realtime 0x85) tanpa E-stop/reset" data-i18n-title="ui:jog.stopTip" style="border-radius: 50%; border: none;">
                           <span class="fa-layers fa-fw">
                             <i class="fas fa-stop fg-white" data-fa-transform="shrink-4"></i>
                           </span>
@@ -1173,73 +1198,61 @@
                       </td>
 
                     </tr>
-                    <tr>
-                      <td class="4thaxis-active" style="display: none;">
-
-                        <div class="pos-relative">
-                          <button class="button light jogbtn metricbtn distbtn a-axis-ctl" id="distAAxis" style="width: 100%; height: 25px; line-height: 25px;">
-                            <span class=" fa-layers fa-fw">
-                              <span id="distAAxislabel" class="fa-layers-text fg-openbuilds jogdistA" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">A: 10&deg;</span>
-                            </span>
-                          </button>
-                          <ul class="d-menu context drop-shadow drop-bottom" data-role="dropdown">
-                            <li disabled><a href="#" data-i18n="ui:jog.aIncrement">Langkah sumbu A</a></li>
-                            <li><a href="#" onclick="setADist('0.1')">0.1&deg;</a></li>
-                            <li><a href="#" onclick="setADist('1')">1&deg;</a></li>
-                            <li><a href="#" onclick="setADist('10')">10&deg;</a></li>
-                            <li><a href="#" onclick="setADist('100')">100&deg;</a></li>
-                            <li class="divider fg-gray bg-gray bd-gray"></li>
-                            <li><a href="#" onclick="setADist('30')">30&deg;</a></li>
-                            <li><a href="#" onclick="setADist('45')">45&deg;</a></li>
-                            <li><a href="#" onclick="setADist('60')">60&deg;</a></li>
-                            <li><a href="#" onclick="setADist('90')">90&deg;</a></li>
-                            <li><a href="#" onclick="setADist('180')">180&deg;</a></li>
-                            <li><a href="#" onclick="setADist('270')">270&deg;</a></li>
-                            <li><a href="#" onclick="setADist('360')">360&deg;</a></li>
-                          </ul>
-                        </div>
-
-                      </td>
-                      <td>
-                        <button class="button light jogbtn metricbtn distbtn" id="dist01" style="width: 100%; height: 25px; line-height: 25px;">
-                          <span class=" fa-layers fa-fw">
-                            <span id="dist01label" class="fa-layers-text fg-gray jogdistXYZ" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">0.1mm</span>
-                          </span>
-                        </button>
-                      </td>
-                      <td>
-                        <button class="button light jogbtn metricbtn distbtn" id="dist1" style="width: 100%; height: 25px; line-height: 25px;">
-                          <span class=" fa-layers fa-fw">
-                            <span id="dist1label" class="fa-layers-text fg-gray jogdistXYZ" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">1mm</span>
-                          </span>
-                        </button>
-                      </td>
-                      <td>
-                        <button class="button light jogbtn distbtn metricbtn bd-orange" id="dist10" style="width: 100%; height: 25px; line-height: 25px;">
-                          <span class=" fa-layers fa-fw">
-                            <span id="dist10label" class="fa-layers-text fg-orange jogdistXYZ" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">10mm</span>
-                          </span>
-                        </button>
-                      </td>
-                      <td>
-                        <button class="button light jogbtn distbtn metricbtn" id="dist100" style="width: 100%; height: 25px; line-height: 25px;">
-                          <span class=" fa-layers fa-fw">
-                            <span id="dist100label" class="fa-layers-text fg-gray jogdistXYZ" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">100mm</span>
-                          </span>
-                        </button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td class="4thaxis-active" style="display: none;"></td>
-                      <td colspan="4">
-                        <button class="button light jogbtn distbtn" id="distCONT" style="width: 100%; height: 30px; line-height: 30px;">
-                          <span class=" fa-layers fa-fw">
-                            <span id="distCONTlabel" class="fa-layers-text fg-gray" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;" data-i18n="ui:jog.continuous">JOG KONTINU</span>
-                          </span>
-                        </button>
-                      </td>
-                    </tr>
                   </table>
+                  <!-- usulan UI 3: the step sizes and JOG KONTINU in a column beside the pad (was two rows
+                       under it) - the height they gave back makes the jog buttons bigger -->
+                  <div class="jog-steps" id="jogSteps">
+                    <div class="4thaxis-active" style="display: none;">
+                      <div class="pos-relative">
+                      <button class="button light jogbtn metricbtn distbtn a-axis-ctl" id="distAAxis" style="width: 100%; height: 25px; line-height: 25px;">
+                      <span class=" fa-layers fa-fw">
+                      <span id="distAAxislabel" class="fa-layers-text fg-openbuilds jogdistA" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">A: 10&deg;</span>
+                      </span>
+                      </button>
+                      <ul class="d-menu context drop-shadow drop-bottom" data-role="dropdown">
+                      <li disabled><a href="#" data-i18n="ui:jog.aIncrement">Langkah sumbu A</a></li>
+                      <li><a href="#" onclick="setADist('0.1')">0.1&deg;</a></li>
+                      <li><a href="#" onclick="setADist('1')">1&deg;</a></li>
+                      <li><a href="#" onclick="setADist('10')">10&deg;</a></li>
+                      <li><a href="#" onclick="setADist('100')">100&deg;</a></li>
+                      <li class="divider fg-gray bg-gray bd-gray"></li>
+                      <li><a href="#" onclick="setADist('30')">30&deg;</a></li>
+                      <li><a href="#" onclick="setADist('45')">45&deg;</a></li>
+                      <li><a href="#" onclick="setADist('60')">60&deg;</a></li>
+                      <li><a href="#" onclick="setADist('90')">90&deg;</a></li>
+                      <li><a href="#" onclick="setADist('180')">180&deg;</a></li>
+                      <li><a href="#" onclick="setADist('270')">270&deg;</a></li>
+                      <li><a href="#" onclick="setADist('360')">360&deg;</a></li>
+                      </ul>
+                      </div>
+                    </div>
+                    <button class="button light jogbtn metricbtn distbtn" id="dist01">
+                    <span class=" fa-layers fa-fw">
+                    <span id="dist01label" class="fa-layers-text fg-gray jogdistXYZ" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">0.1mm</span>
+                    </span>
+                    </button>
+                    <button class="button light jogbtn metricbtn distbtn" id="dist1">
+                    <span class=" fa-layers fa-fw">
+                    <span id="dist1label" class="fa-layers-text fg-gray jogdistXYZ" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">1mm</span>
+                    </span>
+                    </button>
+                    <button class="button light jogbtn distbtn metricbtn bd-orange" id="dist10">
+                    <span class=" fa-layers fa-fw">
+                    <span id="dist10label" class="fa-layers-text fg-orange jogdistXYZ" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">10mm</span>
+                    </span>
+                    </button>
+                    <button class="button light jogbtn distbtn metricbtn" id="dist100">
+                    <span class=" fa-layers fa-fw">
+                    <span id="dist100label" class="fa-layers-text fg-gray jogdistXYZ" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;">100mm</span>
+                    </span>
+                    </button>
+                    <button class="button light jogbtn distbtn" id="distCONT">
+                    <span class=" fa-layers fa-fw">
+                    <span id="distCONTlabel" class="fa-layers-text fg-gray" data-fa-transform="" style="font-weight:900; font-family: Arial; font-size: 12px;" data-i18n="ui:jog.continuous">JOG KONTINU</span>
+                    </span>
+                    </button>
+                  </div>
+                </div>
                   <!-- C11: input indicators from Pn: (app/js/pin-indicators.js) -->
                   <div id="pinIndicators" class="text-center mt-2 pin-ind-offline"></div>
                 </div>
@@ -1775,9 +1788,11 @@
   <script type="text/javascript" src="lib/threejs/TweenMax.min.js"></script>
   <script type="text/javascript" src="lib/threejs/STLLoader.js"></script>
 
+  <script type="text/javascript" src="js/view-camera.js"></script> <!-- usulan UI 4: the 3D View camera -->
   <script type="text/javascript" src="js/viewer.js"></script>
   <script type="text/javascript" src="js/viewer-ruler.js"></script>
   <script type="text/javascript" src="js/laser-preview.js"></script>
+  <script type="text/javascript" src="js/recovery-preview.js"></script> <!-- Pemulihan 2g: K..N in the 3D View -->
 
   <script type="text/javascript" src="js/main.js"></script>
   <script type="text/javascript" src="js/updates.js"></script>
@@ -1822,6 +1837,7 @@
 
   <script type="text/javascript" src="wizards/jobstats/jobstats.js"></script>
 
+  <script type="text/javascript" src="js/wcs-zero.js"></script> <!-- Pemulihan 2c: work-zero history, Urungkan -->
   <script type="text/javascript" src="wizards/resume/resume.js"></script>
 
   <script type="text/javascript" src="js/toolchange.js"></script>

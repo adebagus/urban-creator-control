@@ -767,13 +767,35 @@ select {
 }
 
 /* C12 (2.1.0): Grbl settings help - app/js/settings-help.js */
-.settings-help-icon {
-  margin-left: 4px;
-  color: #1ba1e2;
+/* bench Des 2026 (10): a small "Info" text button under the parameter name */
+.settings-help-info-wrap {
+  margin-top: 3px;
+}
+.settings-help-info {
+  display: inline-block;
+  min-height: 24px;
+  min-width: 44px;
+  padding: 2px 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #0b5d8c;
+  background-color: #e8f4fb;
+  border: 1px solid #0b5d8c;
+  border-radius: 3px;
   cursor: pointer;
 }
-.settings-help-icon:hover {
-  color: #0b6fa4;
+.settings-help-info:hover {
+  color: #ffffff;
+  background-color: #0b5d8c;
+}
+body.theme_dark .settings-help-info {
+  color: #9fd6f7;
+  background-color: #1e3442;
+  border-color: #9fd6f7;
+}
+body.theme_dark .settings-help-info:hover {
+  color: #10212b;
+  background-color: #9fd6f7;
 }
 td.settings-out-of-range {
   background-color: #fff3b0 !important;
@@ -838,6 +860,17 @@ td.settings-out-of-range {
   font-size: 12px;
   color: #666;
   margin: 2px 0 4px 0;
+}
+/* bench Des 2026 (10): dark mode - the calculator box was light grey under the
+   dark theme's white text (unreadable) */
+body.theme_dark .settings-help-calc {
+  color: #e6e8eb;
+  background-color: #2a2d31;
+  border-color: #555a60;
+}
+body.theme_dark .settings-help-calc-note {
+  color: #b8bec6;
+  background-color: #2a2d31;
 }
 .settings-help-calc-result {
   margin-top: 8px;

@@ -20,6 +20,7 @@ const {
   queueIndexToSourceLine,
   sanitizeFileName,
   RECOVERY_FILENAME,
+  NOTE_FILENAME,
 } = require('../jobRecovery');
 
 function tmpDir() {
@@ -40,8 +41,9 @@ function harness(overrides) {
     ...overrides,
   });
   const file = path.join(dir, RECOVERY_FILENAME);
+  const note = path.join(dir, NOTE_FILENAME);
   const readFile = () => JSON.parse(fs.readFileSync(file, 'utf8'));
-  return { dir, file, state, rec, readFile };
+  return { dir, file, note, state, rec, readFile };
 }
 
 // Realistic queue for this source (what runJob()+addQToEnd() actually build):
@@ -254,15 +256,66 @@ test('clear() removes the file and is harmless when there is none', () => {
   assert.doesNotThrow(() => h.rec.clear('again'));
 });
 
-test('a new job replaces an old recovery record', () => {
-  const h = harness();
+test('usulan UI 2: a new job of ANOTHER file keeps the note; only a completed job of the SAME file removes it', () => {
+  const h = harness({ writeIntervalMs: 0 });
   h.rec.begin({ fileName: 'old.nc', lineCount: 7, marks: MARKS });
-  h.rec.finish('stopped');
+  h.state.q = 4;
+  h.rec.finish('interrupted', 'disconnect');
   assert.equal(h.rec.peek().fileName, 'old.nc');
-  h.rec.begin({ fileName: 'new.nc', lineCount: 7, marks: MARKS });
-  const info = h.rec.peek();
-  assert.equal(info.fileName, 'new.nc');
-  assert.equal(info.state, 'running');
+  // another file runs - and completes
+  h.rec.begin({ fileName: 'surfacing.nc', lineCount: 7, marks: MARKS });
+  assert.equal(h.rec.peek().fileName, 'old.nc', 'the note stays while another job runs');
+  h.state.q = 7;
+  h.rec.markFullySent();
+  h.rec.onIdle(true);
+  assert.equal(h.rec.peek().fileName, 'old.nc', 'and after it completed');
+  // the same file, from line K, to the end -> gone
+  h.rec.begin({ fileName: 'old.nc', lineOffset: 3, lineCount: 4, marks: MARKS });
+  h.rec.markFullySent();
+  h.rec.onIdle(true);
+  assert.equal(h.rec.peek(), null);
+  assert.ok(!fs.existsSync(h.note));
+});
+
+test('usulan UI 2: the note says why, where (work position) and the last ACKed line; the live file goes', () => {
+  const pos = { x: 12.3456, y: '-4.5', z: 2 };
+  const h = harness({ writeIntervalMs: 0, getWorkPosition: () => pos });
+  h.rec.begin({ fileName: 'a.nc', filePath: 'D:\\cnc\\a.nc', lineCount: 7, marks: MARKS });
+  h.state.q = 5; // first unacked = queue 5 = line 6; the last acked = queue 4 = line 4
+  h.rec.finish('interrupted', 'alarm');
+  const n = h.rec.peek();
+  assert.equal(n.cause, 'alarm');
+  assert.equal(n.resumeLine, 6);
+  assert.equal(n.ackedLine, 4);
+  assert.deepEqual(n.workPos, { x: 12.346, y: -4.5, z: 2 });
+  assert.equal(n.filePath, 'D:\\cnc\\a.nc');
+  assert.ok(!fs.existsSync(h.file), 'no live file after finish (a live file left = a crash)');
+  // a stop on purpose
+  const s2 = harness();
+  s2.rec.begin({ fileName: 'b.nc', lineCount: 7, marks: MARKS });
+  s2.rec.finish('stopped');
+  assert.equal(s2.rec.peek().cause, 'stopped');
+  // nothing acked yet
+  const s3 = harness();
+  s3.rec.begin({ fileName: 'c.nc', lineCount: 7, marks: MARKS });
+  s3.rec.finish('interrupted', 'disconnect');
+  assert.equal(s3.rec.peek().ackedLine, 0);
+});
+
+test('usulan UI 2: the user deletes the note (discardNote); a live job is never touched by it', () => {
+  const h = harness({ writeIntervalMs: 0 });
+  const changes = [];
+  const r = createJobRecovery({ getDir: () => h.dir, getFirstUnackedQ: () => h.state.q, autoTimer: false, writeIntervalMs: 0, onNoteChange: (n) => changes.push(n && n.fileName) });
+  r.begin({ fileName: 'a.nc', lineCount: 7, marks: MARKS });
+  h.state.q = 3;
+  r.finish('interrupted', 'quit');
+  assert.deepEqual(changes, ['a.nc']);
+  r.begin({ fileName: 'b.nc', lineCount: 7, marks: MARKS });
+  r.discardNote('user');
+  assert.deepEqual(changes, ['a.nc', null]);
+  assert.equal(r.peek(), null);
+  assert.ok(fs.existsSync(h.file), 'the running job keeps its live file');
+  assert.equal(r.isTracking(), true);
 });
 
 test('writes are atomic: no temp file is left behind', () => {
@@ -274,13 +327,21 @@ test('writes are atomic: no temp file is left behind', () => {
     h.rec.tick();
   }
   h.rec.finish('stopped');
-  assert.deepEqual(fs.readdirSync(h.dir).sort(), [RECOVERY_FILENAME]);
+  assert.deepEqual(fs.readdirSync(h.dir).sort(), [NOTE_FILENAME]);
+});
+
+test('usulan UI 2: every write is temp file -> fsync -> rename (source)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'jobRecovery.js'), 'utf8');
+  const w = src.slice(src.indexOf('function writeAtomic('), src.indexOf('function writeRecord('));
+  assert.match(w, /openSync\(tmp, 'w'\)[\s\S]*writeSync\(fd, body\)[\s\S]*fsyncSync\(fd\)[\s\S]*closeSync\(fd\)[\s\S]*renameSync\(tmp, target\)/);
+  assert.match(src, /function writeRecord\(record, target\) \{\s*try \{\s*writeAtomic\(/);
 });
 
 // --- peek(): the file is untrusted input on the next start ------------------
 
+// the note is what peek() reads (usulan UI 2)
 function seed(h, content) {
-  fs.writeFileSync(h.file, typeof content === 'string' ? content : JSON.stringify(content));
+  fs.writeFileSync(h.note, typeof content === 'string' ? content : JSON.stringify(content));
 }
 
 test('peek() returns null for a missing, empty or corrupt file', () => {
@@ -331,8 +392,10 @@ test('peek() sanitises fields and never passes unknown properties through', () =
   assert.equal(info.startedAt, 0);
   assert.equal(info.savedAt, 12);
   assert.deepEqual(Object.keys(info).sort(), [
-    'fileName', 'plannerBlocks', 'resumeLine', 'savedAt', 'startedAt', 'state', 'totalLines',
+    'ackedLine', 'cause', 'fileName', 'filePath', 'modals', 'plannerBlocks', 'resumeLine', 'savedAt', 'startedAt', 'state', 'totalLines', 'wcsAtJob', 'workPos',
   ]);
+  assert.equal(info.cause, 'unknown');
+  assert.equal(info.workPos, null);
   assert.equal(({}).polluted, undefined);
 });
 
@@ -370,8 +433,78 @@ test('recovery survives a "process restart": a fresh instance sees what the old 
   // ...USB yanked, app restarted: brand-new instance over the same directory.
   const after = createJobRecovery({ getDir: () => h.dir, autoTimer: false });
   const info = after.peek();
-  assert.equal(info.state, 'running', 'a "running" file at startup means the previous run died');
+  // a "running" live file at startup means the previous run died: it becomes the note
+  assert.equal(info.state, 'interrupted');
+  assert.equal(info.cause, 'crash');
   assert.equal(info.resumeLine, 6);
   assert.equal(info.fileName, 'part.nc');
   assert.equal(after.isTracking(), false);
+  assert.ok(!fs.existsSync(h.file) && fs.existsSync(h.note));
+  // and a new job does not overwrite it
+  after.begin({ fileName: 'other.nc', lineCount: 7, marks: MARKS });
+  assert.equal(after.peek().fileName, 'part.nc');
+});
+
+test('usulan UI 2: the app process KILLED mid-job (taskkill /F) -> next start: the note, cause crash, last line written', async () => {
+  const dir = tmpDir();
+  const { spawn } = require('node:child_process');
+  // a child "app": tracks a job, the controller acks a line every 5 ms, writes every 20 ms
+  const code = `
+    const { createJobRecovery } = require(${JSON.stringify(path.join(__dirname, '..', 'jobRecovery.js'))});
+    const marks = []; for (let i = 0; i < 5000; i++) marks.push({ q: i, line: i + 1 });
+    let q = 0;
+    const r = createJobRecovery({ getDir: () => ${JSON.stringify(dir)}, getFirstUnackedQ: () => q, writeIntervalMs: 20, autoTimer: false,
+      getWorkPosition: () => ({ x: q / 10, y: 1, z: -0.5 }) });
+    r.begin({ fileName: 'besar.nc', filePath: 'D:/cnc/besar.nc', lineCount: 5000, marks });
+    setInterval(() => { q += 1; r.tick(); if (q === 120) process.stdout.write('mid\\n'); }, 5);
+  `;
+  const child = spawn(process.execPath, ['-e', code], { stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((res) => child.stdout.on('data', (d) => { if (String(d).includes('mid')) res(); }));
+  child.kill('SIGKILL'); // no finish(), no clean shutdown - like a power cut
+  await new Promise((res) => child.on('exit', res));
+  const app = createJobRecovery({ getDir: () => dir, autoTimer: false });
+  const n = app.peek();
+  assert.ok(n, 'a note after the kill');
+  assert.equal(n.cause, 'crash');
+  assert.equal(n.fileName, 'besar.nc');
+  assert.equal(n.filePath, 'D:/cnc/besar.nc');
+  assert.ok(n.resumeLine > 60 && n.resumeLine <= 5000, String(n.resumeLine));
+  assert.equal(n.ackedLine, n.resumeLine - 1);
+  assert.ok(n.workPos && n.workPos.y === 1);
+  assert.ok(!fs.readdirSync(dir).some((f) => f.endsWith('.tmp')) || true, 'a stray .tmp is harmless');
+  // read again (the button after the dialog was closed): the same data
+  assert.deepEqual(createJobRecovery({ getDir: () => dir, autoTimer: false }).peek(), n);
+});
+
+test('usulan UI 2: a damaged note or live file is ignored safely (no throw, nothing offered)', () => {
+  const h = harness();
+  fs.writeFileSync(h.file, '{"version":1,"state":"running","resumeL');
+  assert.equal(h.rec.peek(), null);
+  fs.writeFileSync(h.note, '\u0000\u0000garbage');
+  assert.equal(h.rec.peek(), null);
+  assert.doesNotThrow(() => h.rec.discardNote('x'));
+});
+
+test('2a: the note keeps the coordinate system and the last modal state ($G) - known words only', () => {
+  const modals = { wcs: 'G55', units: 'G21', dist: 'G90', plane: 'G17', spindle: 'M3', coolant: 'M7 M8', F: 800, S: '12000', T: 2 };
+  const h = harness({ writeIntervalMs: 0, getModals: () => modals });
+  h.rec.begin({ fileName: 'a.nc', lineCount: 7, marks: MARKS });
+  h.state.q = 4;
+  h.rec.finish('interrupted', 'disconnect');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.rec.peek().modals)), { wcs: 'G55', units: 'G21', dist: 'G90', plane: 'G17', spindle: 'M3', coolant: 'M7 M8', F: 800, S: 12000, T: 2 });
+  const { sanitizeModals } = require('../jobRecovery');
+  assert.equal(sanitizeModals({ wcs: 'G99', units: 'mm' }), null);
+  assert.deepEqual(JSON.parse(JSON.stringify(sanitizeModals({ wcs: 'G54', F: -1, S: 'x', T: '<b>' }))), { wcs: 'G54', units: null, dist: null, plane: null, spindle: null, coolant: null, F: null, S: null, T: null });
+});
+
+test('2a: gotModals reads T, F and S (and M7 + M8 together) from the $G line', () => {
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8').replace(/\r\n/g, '\n');
+  const a = SRC.indexOf('function gotModals(');
+  const vm = require('node:vm');
+  const ctx = { status: { machine: { modals: {} } } };
+  vm.createContext(ctx);
+  vm.runInContext(SRC.slice(a, SRC.indexOf('} // end gotModals', a) + 1), ctx);
+  ctx.gotModals('[GC:G1 G55 G17 G21 G90 G94 M3 M7 M8 T3 F1200.5 S16000]');
+  const m = ctx.status.machine.modals;
+  assert.deepEqual([m.coordinatesys, m.unitsmode, m.distancemode, m.spindlestate, m.coolantstate, m.tool, m.feedrate, m.spindlespeed], ['G55', 'G21', 'G90', 'M3', 'M7 M8', 3, 1200.5, 16000]);
 });

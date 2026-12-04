@@ -67,7 +67,7 @@ function harness() {
     },
     fluidncConfig: '', jobStartTime: false, uploadedgcode: '', jobCompletedMsg: '', laserTestOn: false,
     jobFinishing: null, // bench 2.1.0
-    jogWindow: null, debug_log() {}, serialLog() {}, setInterval() { return 1; }, clearInterval() {},
+    jogWindow: null, debug_log() {}, recentPathFor() { return ''; }, wcsNoteLine() {}, wcsMaybeQuery() {}, wcsNoteJobStart() {}, serialLog() {}, setInterval() { return 1; }, clearInterval() {},
     setTimeout(fn) { timers.push(fn); return 1; },
     port: { isOpen: true, write(s) { written.push(s); } },
     io: { sockets: { emit(ev, d) { emitted.push([ev, d]); } } },

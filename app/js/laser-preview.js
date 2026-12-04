@@ -91,6 +91,7 @@ function laserPreviewWanted() {
 function laserPreviewSetup(obj, data) {
   laserPreview.obj = obj;
   laserPreview.data = data;
+  if (typeof recoveryPreviewClear === 'function') recoveryPreviewClear(); // Pemulihan 2g: a new file, a new picture
   laserPreview.detect = laserDetect(data && data.laser, typeof grblParams !== 'undefined' ? grblParams : null);
   $('#laserPreviewBtn').toggle(laserPreview.detect.laser);
   laserPreviewApply();

@@ -35,6 +35,7 @@ function showGrbl(bool, firmware) {
   // grblHAL settings enumeration ($ES, see grbl-settings-enum.js): remember which platform this connection
   // is ('' on disconnect) - $ES is only ever sent to grblHAL that reports ENUMS.
   grblEnumSetPlatform(bool && firmware ? firmware.platform : '');
+  if (bool && typeof socket !== 'undefined' && socket) socket.emit('refreshWcs'); // Pemulihan 2c: the zero ($#) once idle
   if (bool) {
     if (firmware.platform == "grblHAL" || firmware.platform == "gnea") { // Doesn't use $$ settings, uses config.yaml
       setTimeout(function() {
@@ -317,6 +318,9 @@ function initSocket() {
   });
 
   socket.on("jobComplete", function(data) {
+    if (typeof recoveryPrepDone === 'function') recoveryPrepDone(data); // Pemulihan 2e: the pause before the cut
+    if (typeof recoveryFeedStop === 'function' && data && data.jobStartTime) recoveryFeedStop(true); // Pemulihan 2f: the cut ended
+    if (typeof recoveryPreviewClear === 'function' && data && data.jobStartTime) recoveryPreviewClear(); // Pemulihan 2g
 
     // The server emits jobComplete from send1Q's "queue is empty" branch, which
     // also runs for a stopped/interrupted job or a lone console command
@@ -414,6 +418,9 @@ function initSocket() {
   // one is the only path that records an incomplete job, and the server cannot
   // produce it except at the moment a job actually dies.
   socket.on("jobStopped", function(data) {
+    if (typeof recoveryPrepStopped === 'function') recoveryPrepStopped(); // Pemulihan 2e
+    if (typeof recoveryFeedStop === 'function') recoveryFeedStop(true); // Pemulihan 2f
+    if (typeof recoveryPreviewClear === 'function') recoveryPreviewClear(); // Pemulihan 2g
     // Must describe a real, timed run - anything else is noise, not history.
     if (!data || !(data.jobStartTime > 0) || !(data.jobEndTime >= data.jobStartTime)) return;
     // Only the desktop page loads the job-history code (jobstats.js).
@@ -453,6 +460,7 @@ function initSocket() {
   });
 
   socket.on("queueCount", function(data) {
+    if (typeof recoveryFeedOnLine === 'function' && data && data.length > 2) recoveryFeedOnLine(data[2]); // Pemulihan 2f
     // calc percentage
     var left = data[0]
     var total = data[1]
@@ -497,6 +505,16 @@ function initSocket() {
   // connection this session) and is offering to recover it. The LAN
   // Jog-from-Phone page shares this file but has no recovery UI - and must
   // not pop a dialog on a phone - so it ignores this.
+  // Pemulihan 2c: the zero changed - Urungkan for ~10 s
+  socket.on('wcsChanged', function(e) {
+    if (typeof wcsChangedNotice === 'function') wcsChangedNotice(e);
+  });
+
+  // usulan UI 2: the Pemulihan button follows the note (sent on connect and whenever it changes)
+  socket.on('recoveryNote', function(note) {
+    if (typeof recoveryNoteSet === 'function') recoveryNoteSet(note);
+  });
+
   socket.on('recoveryOffer', function(info) {
     if (isJogWidget) return;
     if (typeof showRecoveryOffer === 'function') {
@@ -1022,6 +1040,7 @@ function initSocket() {
 
 
     laststatus = status;
+    if (typeof recoveryWatchStatus === 'function') recoveryWatchStatus(status); // Pemulihan 2b: homing done
     waitingForStatus = false;
 
     // P8: current-tool overlay on the 3D View (only shown while ATC is
@@ -1327,11 +1346,14 @@ function populatePortsMenu() {
 
 function sendGcode(gcode) {
   if (gcode) {
+    // Pemulihan 2c: a Set Zero while an unfinished job is on record asks first
+    if (typeof recoveryZeroGuard === 'function' && recoveryZeroGuard(gcode)) return;
     socket.emit('runCommand', gcode);
   }
 }
 
 function feedOverride(step) {
+  if (typeof recoveryFeedUserTouched === 'function') recoveryFeedUserTouched(); // Pemulihan 2f: the user's own value ends the ramp
   if (socket) {
     socket.emit('feedOverride', step);
     $('#fro').data('slider').buff(((step - 10) * 100) / (200 - 10))

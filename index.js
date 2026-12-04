@@ -722,11 +722,13 @@ var status = {
       // programmode: "M0", // M0, M1, M2, M30
       spindlestate: "M5", // M3, M4, M5
       coolantstate: "M9", // M7, M8, M9
-      homedRecently: false
+      homedRecently: false,
+      homedOk: false // Pemulihan 2b/2c: a full $H answered "ok" since the last reset / connect
       // tool: "0",
       // spindle: "0",
       // feedrate: "0"
     },
+    wcs: {}, // Pemulihan 2c: G54..G59 / G92 offsets from the last $# ({ x, y, z })
     probe: {
       x: 0.00,
       y: 0.00,
@@ -795,7 +797,7 @@ var lastSupportBundlePath = '';
 // After-bench 5: the recent G-code files for the "Buka G-CODE" dialog -
 // newest first, no duplicates, at most RECENT_FILES_MAX, in
 // userData/recent-files.json. The page only ever sends an index into this list.
-var RECENT_FILES_MAX = 8;
+var RECENT_FILES_MAX = 5; // usulan UI 5: 8 made the list too long
 
 function recentFilesPath() {
   return path.join(getUserDataDir(), 'recent-files.json');
@@ -810,6 +812,27 @@ function loadRecentFiles() {
   }
 }
 
+// usulan UI 5: what the open dialog lists - files still on the disk, newest
+// first, at most RECENT_FILES_MAX, each with its index in the stored list
+function recentFilesShown(list, exists) {
+  var out = [];
+  for (var i = 0; i < list.length && out.length < RECENT_FILES_MAX; i++) {
+    if (!exists(list[i])) continue;
+    out.push({ i: i, name: path.basename(list[i]), dir: path.dirname(list[i]), path: list[i] });
+  }
+  return out;
+}
+
+// The newest recent file called "name" (the file opened under that name), or ''
+function recentPathFor(name) {
+  if (typeof name !== 'string' || !name) return '';
+  var list = loadRecentFiles();
+  for (var i = 0; i < list.length; i++) {
+    if (path.basename(list[i]) === name) return list[i];
+  }
+  return '';
+}
+
 function rememberRecentFile(p) {
   var list = loadRecentFiles().filter(function(x) { return x !== p; });
   list.unshift(p);
@@ -819,9 +842,27 @@ function rememberRecentFile(p) {
 }
 const serverText = require('./serverText'); // C9: log messages in the app language
 
+// Pemulihan 2c: the work-zero history (wcs-history.json, the last 10)
+const WCS = require('./wcsHistory');
+const wcsHistory = WCS.createWcsHistory({ getDir: getUserDataDir, log: serialLog });
+
 const jobRecovery = require('./jobRecovery').createJobRecovery({
   getDir: getUserDataDir,
   log: serialLog,
+  // usulan UI 2: the note shows the last work position known and lights the
+  // Pemulihan button on every page as soon as it changes
+  getWorkPosition: function() {
+    return status && status.machine && status.machine.position ? status.machine.position.work : null;
+  },
+  // 2a: the last $G - coordinate system, units, G90/G91, plane, spindle, coolant, F, S, T
+  getModals: function() {
+    var m = status && status.machine && status.machine.modals;
+    if (!m) return null;
+    return { wcs: m.coordinatesys, units: m.unitsmode, dist: m.distancemode, plane: m.plane, spindle: m.spindlestate, coolant: m.coolantstate, F: m.feedrate, S: m.spindlespeed, T: m.tool };
+  },
+  onNoteChange: function(note) {
+    if (typeof io !== 'undefined' && io && io.sockets) io.sockets.emit('recoveryNote', note);
+  },
   // Queue index of the oldest line the controller has NOT yet acknowledged:
   // lines sent minus lines still awaiting their "ok" (sentBuffer holds exactly
   // those, in order - send1Q is the only non-realtime sender). "sent" is not
@@ -1081,32 +1122,83 @@ io.on("connection", function(socket) {
       socket.emit("recoveryOffer", pendingRecovery);
     }
   }
+  socket.emit("recoveryNote", jobRecovery.peek()); // usulan UI 2: the Pemulihan button
 
   // On-demand read for the "Recover Job" ribbon button: always current, so the
   // client never holds a stale copy. Answered through the socket.io ack.
-  socket.on("getRecoveryInfo", function(ack) {
-    if (typeof ack !== 'function') return;
-    ack(jobRecovery.isTracking() ? null : jobRecovery.peek());
+  // Pemulihan 2c: the work zero - fresh values, the history, Urungkan, Pulihkan
+  socket.on("refreshWcs", function() {
+    wcsWanted = true;
+  });
+  socket.on("getWcsHistory", function(ack) {
+    if (typeof ack === 'function') ack({ list: wcsHistory.list(), restoreAllowed: wcsRestoreAllowed(), wcs: status.machine.wcs || {}, active: status.machine.modals.coordinatesys || 'G54' });
+  });
+  socket.on("wcsUndo", function(id) {
+    var e = wcsHistory.get(parseInt(id, 10));
+    if (!e || !e.before) return;
+    wcsSendG10(e.wcs, e.before, e.axes, 'undo');
+  });
+  socket.on("wcsRestore", function(req) {
+    if (!wcsRestoreAllowed()) {
+      rejectCommand('G10 L2', serverText.text('reject.restoreNeedsHoming'));
+      return;
+    }
+    if (req && req.fromNote) {
+      var note = jobRecovery.peek();
+      if (note && note.wcsAtJob) wcsSendG10(note.wcsAtJob.wcs, note.wcsAtJob, ['X', 'Y', 'Z'], 'restore');
+      return;
+    }
+    var e = wcsHistory.get(parseInt(req && req.id, 10));
+    if (e) wcsSendG10(e.wcs, e.after, ['X', 'Y', 'Z'], 'restore');
   });
 
-  // The user explicitly declined to recover: forget it. Never while a job is
-  // running - that record belongs to the live job, not to a leftover.
+  // usulan UI 2: the note is apart from the running job, so it is read (and
+  // the Pemulihan button lit) while another job runs too.
+  socket.on("getRecoveryInfo", function(ack) {
+    if (typeof ack !== 'function') return;
+    ack(jobRecovery.peek());
+  });
+
+  // Pemulihan > Hapus catatan (after its confirmation): forget the note. A
+  // running job's own live record is never touched by this.
   socket.on("discardRecovery", function() {
-    if (!jobRecovery.isTracking()) {
-      jobRecovery.clear('discarded by user');
+    jobRecovery.discardNote('discarded by user');
+  });
+
+  // Pemulihan > "Buka file & Mulai dari Baris K": the note's own file, read
+  // as by Buka G-CODE (gcodeupload first, then the answer). Only the path the
+  // server wrote into the note - never a path from the page.
+  socket.on("openRecoveryFile", function(ack) {
+    var note = jobRecovery.peek();
+    var p = note && note.filePath;
+    if (typeof ack !== 'function') ack = function() {};
+    if (!p || !fs.existsSync(p)) {
+      ack({ ok: false, path: p || '' });
+      return;
     }
+    readFile(p, function(ok) {
+      ack({ ok: ok, path: p });
+    });
   });
 
   socket.on("scannetwork", function(data) {
     scanForTelnetDevices(data)
   })
 
-  // after-bench 5: the recent files for the open dialog (name, folder, still there?)
+  // after-bench 5 / usulan UI 5: the recent files for the open dialog -
+  // newest first, at most RECENT_FILES_MAX, only those still on the disk;
+  // i = the index in the server's own list (openRecentFile takes that)
   socket.on("getRecentFiles", function(ack) {
     if (typeof ack !== 'function') return;
-    ack(loadRecentFiles().map(function(p) {
-      return { name: path.basename(p), dir: path.dirname(p), exists: fs.existsSync(p) };
-    }));
+    ack(recentFilesShown(loadRecentFiles(), fs.existsSync));
+  });
+
+  // usulan UI 5: "Bersihkan daftar" - the list only, never a file
+  socket.on("clearRecentFiles", function(ack) {
+    try {
+      fs.writeFileSync(recentFilesPath(), '[]');
+    } catch (e) {}
+    if (typeof ack === 'function') ack([]);
   });
 
   // only an index into the server's own list - never a path from the page
@@ -1571,6 +1663,7 @@ io.on("connection", function(socket) {
           if (data.indexOf("[GC:") === 0) {
             gotModals(data)
           }
+          if (/^\[(G5[4-9]|G92):/.test(data)) gotWcsLine(data); // Pemulihan 2c: $#
 
           // Machine Identification
           if (data.indexOf("Grbl") === 0 || data.indexOf("[FIRMWARE:grblHAL]") === 0) { // Check if it's Grbl
@@ -1637,6 +1730,7 @@ io.on("connection", function(socket) {
             //   }
             // }, 200);
             status.machine.modals.homedRecently = false;
+            status.machine.modals.homedOk = false; // a reset: the position is gone
           } else if (data.indexOf("LPC176") >= 0) { // LPC1768 or LPC1769 should be Smoothieware
             status.comms.blocked = false;
             debug_log("Smoothieware detected");
@@ -1683,6 +1777,7 @@ io.on("connection", function(socket) {
               command = sentBuffer.shift();
               sentBufferInternal.shift();
               noteAnswerAfterAlarm();
+              if (typeof command === 'string' && /^\$H$/i.test(command.trim())) status.machine.modals.homedOk = true; // Pemulihan 2b
               if (/^\$RST=/i.test(String(command).trim())) {
                 controllerSettings = {}; // restored: unknown until the next $$
               } else {
@@ -1761,7 +1856,7 @@ io.on("connection", function(socket) {
             // the machine before the operator's own command. Recovery snapshot
             // first, while the rejected line still heads sentBuffer, so the
             // record points at it.
-            jobRecovery.finish('stopped');
+            jobRecovery.finish('stopped', 'error');
             reportDroppedLines(dropUnsentLines('error'), serverText.text('why.error'));
             sentBuffer.shift();
             sentBufferInternal.shift();
@@ -1951,6 +2046,7 @@ io.on("connection", function(socket) {
               lastControllerRx = Date.now(); // the watchdog's window starts now
               statusLoop = setInterval(statusTick, 200);
               status.machine.modals.homedRecently = false;
+              status.machine.modals.homedOk = false; // a reset: the position is gone
             }
 
             if (data.type == "usb") {
@@ -2457,7 +2553,7 @@ io.on("connection", function(socket) {
           // stop() and stopPort()) - otherwise the next "ok" on the emptied queue
           // looks like "every line sent" and, once the controller is Idle, the
           // record is wiped as "completed".
-          jobRecovery.finish('interrupted');
+          jobRecovery.finish('interrupted', 'alarm');
           resetSenderState('alarm-reset');
           debug_log('Clearing Lockout');
           switch (status.machine.firmware.type) {
@@ -2515,7 +2611,8 @@ io.on("connection", function(socket) {
 
 });
 
-function readFile(filePath) {
+function readFile(filePath, done) {
+  if (typeof done !== 'function') done = function() {};
   if (filePath) {
     if (filePath.length > 1) {
       var filename = path.parse(filePath)
@@ -2530,6 +2627,7 @@ function readFile(filePath) {
               ...serverText.msg('upload.failed')
             }
             uploadedgcode = "";
+            done(false);
           }
           if (data) {
             var payload = {
@@ -2539,6 +2637,7 @@ function readFile(filePath) {
             rememberRecentFile(filePath); // after-bench 5: "File terakhir" in the open dialog
             io.sockets.emit('gcodeupload', payload);
             uploadedgcode = data;
+            done(true);
             return data
           }
         });
@@ -2774,8 +2873,13 @@ function runJob(object) {
       }
       if (i > 0) {
         if (trackRecovery) {
+          var wcsName = status.machine.modals.coordinatesys || 'G54';
+          var wcsNow = status.machine.wcs ? status.machine.wcs[wcsName] : null;
+          wcsNoteJobStart(wcsName, wcsNow); // Pemulihan 2c
           jobRecovery.begin({
             fileName: object.fileName,
+            filePath: recentPathFor(object.fileName), // usulan UI 2: to open it again from Pemulihan
+            wcsAtJob: wcsNow ? { wcs: wcsName, x: wcsNow.x, y: wcsNow.y, z: wcsNow.z } : null, // Pemulihan 2c
             lineOffset: object.lineOffset, // set by callers that send a slice of the editor
             lineCount: data.length,
             marks: recoveryMarks
@@ -2929,7 +3033,7 @@ function reportUnansweredLines(lines, why) {
 // job, and its own sentBuffer entry never got an "ok". The reset discards
 // whatever the controller had not yet answered, so the sender forgets it too.
 function resetController(recoveryState, reason) {
-  jobRecovery.finish(recoveryState);
+  jobRecovery.finish(recoveryState, 'reset');
   resetSenderState(reason);
   if (status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4) {
     status.comms.connectionStatus = 2;
@@ -2948,7 +3052,7 @@ function resetController(recoveryState, reason) {
 function onFirmwareBanner() {
   status.machine.pendingReset309 = false; // the reset applied the stored $309
   mythos309NeedsReset = false;
-  jobRecovery.finish('interrupted');
+  jobRecovery.finish('interrupted', 'reset');
   resetSenderState('firmware-reset');
   if (status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4) {
     status.comms.connectionStatus = 2;
@@ -2998,7 +3102,7 @@ function commandRejection(line) {
 // be answered, and those answers must still pair with them.
 function onAlarmReported() {
   alarmActive = true;
-  jobRecovery.finish('interrupted');
+  jobRecovery.finish('interrupted', 'alarm');
   reportDroppedLines(dropUnsentLines('alarm'), serverText.text('why.alarm'));
   clearTimeout(alarmAnswerTimer);
   alarmAnswerTimer = null;
@@ -3177,7 +3281,8 @@ function stopPort() {
   // pulled -> port "close"/"error", the Disconnect button, firmware flashing).
   // Snapshot BEFORE the queue is wiped a few lines down. No-op if no tracked
   // job is running.
-  jobRecovery.finish('interrupted');
+  jobRecovery.finish('interrupted', 'disconnect');
+  status.machine.modals.homedOk = false; // Pemulihan 2b: a new connection has to home again
   // The queue is gone, so everything that goes with it must go too.
   // queuePointer used to be left at its old value: after a USB pull mid-job
   // the first command sent on reconnect saw "length 1 - pointer 151 < 0", was
@@ -3481,7 +3586,7 @@ function beginQuit(exitCode) {
   // P9: the quit is going ahead (any confirmation above has been answered).
   // Sync-write the recovery snapshot NOW, before the stop sequence and port
   // close below change the picture - the process may exit right after.
-  jobRecovery.finish('interrupted');
+  jobRecovery.finish('interrupted', 'quit');
 
   serialLog('info', 'Quit requested - beginning shutdown cleanup');
 
@@ -3550,6 +3655,7 @@ function parseFeedback(data) {
   var stateEnd = data.search(/(,|\||>)/);
   var state = data.substring(1, stateEnd === -1 ? data.length : stateEnd);
   status.comms.runStatus = state
+  wcsMaybeQuery(state); // Pemulihan 2c: a G10 / G92 went out - read $# once idle
   alarmActive = state.indexOf('Alarm') === 0; // the controller's own word on it
   if (status.comms.toolChangeHold) {
     // C14: in "Tool" the operator changes the tool (and may jog); it ends with
@@ -3937,11 +4043,15 @@ function gotModals(data) {
 
     //   status.machine.modals.coolantstate = "M9"; // M7, M8, M9
     if (data[i] == "M7") {
-      status.machine.modals.coolantstate = "M7";
+      status.machine.modals.coolantstate = data.indexOf("M8") !== -1 ? "M7 M8" : "M7";
     }
     if (data[i] == "M8") {
-      status.machine.modals.coolantstate = "M8";
+      status.machine.modals.coolantstate = data.indexOf("M7") !== -1 ? "M7 M8" : "M8";
     }
+    // 2a (usulan UI): tool, feed and spindle speed - for the recovery note
+    if (/^T\d+$/.test(data[i])) status.machine.modals.tool = parseInt(data[i].substr(1), 10);
+    if (/^F[\d.]+$/.test(data[i])) status.machine.modals.feedrate = parseFloat(data[i].substr(1));
+    if (/^S[\d.]+$/.test(data[i])) status.machine.modals.spindlespeed = parseFloat(data[i].substr(1));
     if (data[i] == "M9") {
       status.machine.modals.coolantstate = "M9";
     }
@@ -3962,6 +4072,108 @@ function gotModals(data) {
     // }
   }
 } // end gotModals
+
+// ---- Pemulihan 2c: work-zero history, Urungkan, Pulihkan ----
+// $# is refused (error:8) while the machine moves, so it is never queued into
+// a stream: a G10 / G92 from the app (Set Zero, the Probe panel, typed) marks
+// "read $# back", and the first Idle with nothing in flight sends it.
+var wcsPending = null; // { before: { G54: {x,y,z}, ... }, source, tries }
+var wcsWanted = false; // a page asked for fresh values (refreshWcs)
+var wcsQueryAt = -1; // the queue index of our $# while it is out
+var wcsNextSource = ''; // undo / restore name their own G10
+
+function wcsSourceOf(up) {
+  if (/G10\s*L20\s*P0/.test(up)) return 'probe';
+  if (/G10\s*P0\s*L20/.test(up)) return 'setzero';
+  if (/G92/.test(up)) return 'g92';
+  return 'g10';
+}
+
+function wcsNoteLine(line) {
+  var up = String(line).toUpperCase().replace(/^N\d+\s*/, '');
+  if (!/^(G10|G92)\b/.test(up) || jobRecovery.isTracking()) return;
+  if (!wcsPending) wcsPending = { before: JSON.parse(JSON.stringify(status.machine.wcs || {})), source: wcsNextSource || wcsSourceOf(up), tries: 0 };
+  wcsNextSource = '';
+}
+
+function wcsMaybeQuery(state) {
+  if (wcsQueryAt !== -1) {
+    // ours went out: answered (its G92 line) or refused - either way it is done once gone
+    if (gcodeQueue.length === 0 && sentBuffer.indexOf('$#') === -1) wcsQueryAt = -1;
+    else return;
+  }
+  if (!wcsPending && !wcsWanted) return;
+  if (state !== 'Idle' || !(status.comms.connectionStatus == 1 || status.comms.connectionStatus == 2)) return;
+  if (gcodeQueue.length > 0 || sentBuffer.length > 0 || !controllerReady) return;
+  if (wcsPending && wcsPending.tries++ >= 2) { // the board never answers $# - give up quietly
+    wcsPending = null;
+    return;
+  }
+  wcsWanted = false;
+  addQToEnd('$#');
+  wcsQueryAt = gcodeQueue.length - 1;
+  internalQ.add(wcsQueryAt); // the sender's own question
+  send1Q();
+}
+
+// "[G54:12.000,-3.500,0.000]" ($#); the G92 line ends the coordinate systems
+function gotWcsLine(data) {
+  var m = /^\[(G5[4-9]|G92):(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(data);
+  if (!m) return;
+  if (!status.machine.wcs) status.machine.wcs = {};
+  status.machine.wcs[m[1]] = { x: parseFloat(m[2]), y: parseFloat(m[3]), z: parseFloat(m[4]) };
+  if (m[1] === 'G92') wcsCheckPending();
+}
+
+// after $#: what the G10 / G92 changed -> the history, and the pages (Urungkan)
+function wcsCheckPending() {
+  var p = wcsPending;
+  wcsPending = null;
+  io.sockets.emit('wcsValues', { wcs: status.machine.wcs, active: status.machine.modals.coordinatesys || 'G54' });
+  if (!p) return;
+  var active = status.machine.modals.coordinatesys || 'G54';
+  WCS.WCS_NAMES.forEach(function(name) {
+    var after = status.machine.wcs[name], before = p.before[name] || null;
+    if (!after) return;
+    if (before ? WCS.changedAxes(before, after).length === 0 : name !== active) return;
+    var entry = wcsHistory.add({ wcs: name, source: p.source, before: before, after: after });
+    if (entry) {
+      serialLog('info', 'Work zero ' + name + ' changed (' + p.source + '): ' + JSON.stringify(before) + ' -> ' + JSON.stringify(after));
+      io.sockets.emit('wcsChanged', entry);
+    }
+  });
+}
+
+// a job starts: its zero goes to the history when it differs from the last one kept
+function wcsNoteJobStart(name, off) {
+  if (!off) return;
+  var last = wcsHistory.list().filter(function(e) { return e.wcs === name; })[0];
+  if (last && WCS.changedAxes(last.after, off).length === 0) return;
+  wcsHistory.add({ wcs: name, source: 'job', before: null, after: off });
+}
+
+// Pulihkan only where the zero can mean the same place again: homing on ($22)
+// and homed in this session - otherwise the machine position is not the one
+// the values were measured in
+function wcsRestoreAllowed() {
+  var h = parseInt(controllerSettings['22'], 10);
+  return isFinite(h) && (h & 1) === 1 && status.machine.modals.homedOk === true;
+}
+
+// G10 L2 P<n> with the given values for the given axes
+function wcsSendG10(name, values, axes, source) {
+  if (status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4) {
+    rejectCommand('G10 L2', serverText.text('reject.jobRunning'));
+    return false;
+  }
+  var words = (axes && axes.length ? axes : ['X', 'Y', 'Z']).map(function(a) {
+    return a + Number(values[a.toLowerCase()]).toFixed(3);
+  });
+  var line = 'G10 L2 P' + WCS.wcsIndex(name) + ' ' + words.join(' ');
+  wcsNextSource = source;
+  if (queueOperatorLine(line)) send1Q();
+  return true;
+}
 
 function laserTest(data) {
   if (status.comms.connectionStatus > 0) {
@@ -4149,6 +4361,7 @@ var modalCommandsRegExp = new RegExp(modalCommands.join("|"));
 function addQToEnd(gcode) {
   // debug_log('added ' + gcode)
   gcodeQueue.push(gcode);
+  wcsNoteLine(gcode); // Pemulihan 2c
   // if (gcode.indexOf("G54") != -1 || gcode.indexOf("G55") != -1 || gcode.indexOf("G56") != -1 || gcode.indexOf("G57") != -1 || gcode.indexOf("G58") != -1 || gcode.indexOf("G59") != -1) {
   //   gcodeQueue.push("$G");
   // }
@@ -4573,7 +4786,7 @@ function stop(data) {
     // user discards it, or when the next job starts. A jog-cancel (data.jog)
     // is not a job stop.
     if (!jogOnly) {
-      jobRecovery.finish('stopped');
+      jobRecovery.finish('stopped', 'stopped');
     }
     if (!jogOnly && data && typeof data.key === 'string' && data.key) {
       // The keyboard's "Abort / Emergency" shortcut (Esc by default, upstream
