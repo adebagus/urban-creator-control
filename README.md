@@ -4,9 +4,20 @@ A CNC sender application for GRBL and grblHAL-based controllers, built by [Urban
 
 Urban Creator CONTROL is a fork of [OpenBuilds CONTROL](https://github.com/OpenBuilds/OpenBuilds-CONTROL), rebranded and extended for our own hardware line and user base. It is not affiliated with or endorsed by OpenBuilds.
 
+## Tangkapan layar / Screenshots
+
+![Tampilan utama / Main screen](docs/screenshots/01-utama-terang.webp)
+
+| | |
+|---|---|
+| ![Mode gelap / Dark mode](docs/screenshots/02-utama-gelap.webp)<br>**Mode gelap** · Dark mode | ![Panel Probe XYZ Pojok / Probe panel XYZ Corner](docs/screenshots/03-panel-probe-xyz.webp)<br>**Panel Probe — XYZ Pojok** · Probe panel — XYZ Corner |
+| ![Pemulihan job terputus / Interrupted-job recovery](docs/screenshots/04-pemulihan.webp)<br>**Pemulihan job terputus** · Interrupted-job recovery | ![3D View Iso](docs/screenshots/05-3d-iso-router.webp)<br>**3D View Iso (router)** · 3D View, iso angle |
+| ![Preview laser / Laser preview](docs/screenshots/06-preview-laser.webp)<br>**Preview laser** · Laser preview | ![Pengaturan Grbl / Grbl Settings](docs/screenshots/07-pengaturan-grbl-info.webp)<br>**Pengaturan Grbl — Info + kalkulator** · Grbl Settings — Info + calculator |
+| ![English](docs/screenshots/08-english.webp)<br>**Tampilan English** · English UI | |
+
 ## Status
 
-This is a work in progress, actively used and refined based on real-world shop use. Current version: **v2.0.0**. Contributions, issue reports, and feedback are welcome.
+This is a work in progress, actively used and refined based on real-world shop use. Current version: **v2.1.0**. Contributions, issue reports, and feedback are welcome.
 
 This is a personal fork maintained for Urban Creator's own machines and customers. It's shared publicly for transparency and community feedback, not as a general-purpose OpenBuilds CONTROL replacement.
 
