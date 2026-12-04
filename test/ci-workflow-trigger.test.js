@@ -18,3 +18,33 @@ test('build.yml: triggered by a v* tag push or workflow_dispatch only - no branc
   assert.doesNotMatch(block, /branches|pull_request/);
   assert.doesNotMatch(y, /^on: *push *$/m);
 });
+
+// 2.1.0 release: the repo has no signing secrets. The DigiCert steps (download
+// smtools with the API key, certsync) would fail the Windows job; they run only
+// when the secrets exist, otherwise the build goes on UNSIGNED. A manual run
+// only builds (artifacts); a v* tag makes a DRAFT release - never published here.
+test('build.yml: signing only with its secrets; manual run = build only; a tag = a DRAFT release with notes + SHA-256', () => {
+  const yaml = require('js-yaml');
+  const src = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'build.yml'), 'utf8');
+  const wf = yaml.load(src);
+  const rel = wf.jobs.release;
+  assert.match(rel.env.HAS_WIN_SIGNING, /secrets\.SM_API_KEY != ''/);
+  const step = (name) => rel.steps.find((s) => s.name === name);
+  for (const n of ['Setup Certificate (Windows)', 'Set variables (Windows)', 'Setup SSM KSP on windows latest (Windows)', 'Certificates Sync']) {
+    assert.match(step(n).if, /env\.HAS_WIN_SIGNING == 'true'/, n);
+  }
+  assert.match(step('Prepare for app notarization (macos)').if, /env\.HAS_MAC_NOTARIZE == 'true'/);
+  assert.equal(step('Electron Builder Action').with.release, "${{ startsWith(github.ref, 'refs/tags/v') }}");
+  assert.equal(step('Keep the installers').uses, 'actions/upload-artifact@v4');
+  const draft = wf.jobs.draft;
+  assert.equal(draft.needs, 'release');
+  assert.match(draft.if, /startsWith\(github\.ref, 'refs\/tags\/v'\)/);
+  const run = draft.steps.find((s) => s.name === 'Create the draft release').run;
+  assert.match(run, /gh release create "\$tag" --draft /);
+  assert.doesNotMatch(run, /--draft=false|gh release edit[^\n]*--draft=false/, 'never published by CI');
+  assert.match(run, /RELEASE_NOTES-\$\{version\}\.md/);
+  assert.match(run, /sha256sum/);
+  assert.match(run, /if \[ "\$HAS_WIN_SIGNING" = "true" \]; then\n\s+for f in artifacts\/\*\.exe/, 'an unsigned Windows build is not attached');
+  // package.json publishes nothing itself
+  assert.equal(require('../package.json').build.publish, null);
+});

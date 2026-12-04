@@ -11,6 +11,13 @@ on:
 jobs:
   release:
     runs-on: ${{ matrix.os }}
+    # 2.1.0: signing / notarization only when their secrets exist. Without them
+    # (the repo has none yet) the build runs UNSIGNED instead of failing in the
+    # DigiCert steps. Secrets cannot be read in `if:` directly, so they are
+    # turned into booleans here.
+    env:
+      HAS_WIN_SIGNING: ${{ secrets.SM_API_KEY != '' && secrets.SM_CLIENT_CERT_FILE_B64 != '' && secrets.SM_CODE_SIGNING_CERT_SHA1_HASH != '' }}
+      HAS_MAC_NOTARIZE: ${{ secrets.api_key != '' && secrets.api_key_id != '' }}
 
     strategy:
       matrix:
@@ -27,7 +34,7 @@ jobs:
 
       # new Windows Signing (2024)
       - name: Setup Certificate (Windows)
-        if: startsWith(matrix.os, 'windows')
+        if: startsWith(matrix.os, 'windows') && env.HAS_WIN_SIGNING == 'true'
         # NEVER print this file. It is the decoded PKCS#12 bundle, which
         # contains the code-signing PRIVATE KEY. GitHub's secret masking only
         # matches the literal secret string (the base64 text) - the decoded
@@ -39,7 +46,7 @@ jobs:
 
       # new Windows Signing (2024)
       - name: Set variables (Windows)
-        if: startsWith(matrix.os, 'windows')
+        if: startsWith(matrix.os, 'windows') && env.HAS_WIN_SIGNING == 'true'
         id: variables
         run: |
           echo "version=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV
@@ -55,7 +62,7 @@ jobs:
 
       # new Windows Signing (2024)
       - name: Setup SSM KSP on windows latest (Windows)
-        if: startsWith(matrix.os, 'windows')
+        if: startsWith(matrix.os, 'windows') && env.HAS_WIN_SIGNING == 'true'
         run: |
           curl -X GET  https://one.digicert.com/signingmanager/api-ui/v1/releases/smtools-windows-x64.msi/download -H "x-api-key:%SM_API_KEY%" -o smtools-windows-x64.msi
           msiexec /i smtools-windows-x64.msi /quiet /qn
@@ -66,7 +73,7 @@ jobs:
         shell: cmd
 
       - name: Certificates Sync
-        if: startsWith(matrix.os, 'windows')
+        if: startsWith(matrix.os, 'windows') && env.HAS_WIN_SIGNING == 'true'
         run: |
           smctl windows certsync
         shell: cmd
@@ -75,8 +82,13 @@ jobs:
         if: startsWith(matrix.os, 'macos')
         run: sudo -H pip install setuptools
 
+      - name: Signing skipped (Windows)
+        if: startsWith(matrix.os, 'windows') && env.HAS_WIN_SIGNING != 'true'
+        run: echo "::warning::No DigiCert signing secrets - the Windows installer is built UNSIGNED"
+        shell: bash
+
       - name: Prepare for app notarization (macos)
-        if: startsWith(matrix.os, 'macos')
+        if: startsWith(matrix.os, 'macos') && env.HAS_MAC_NOTARIZE == 'true'
         # Import Apple API key for app notarization on macOS
         run: |
           mkdir -p ~/private_keys/
@@ -88,7 +100,9 @@ jobs:
           # GitHub token, automatically provided to the action
           # (No need to define this secret in the repo settings)
           github_token: ${{ secrets.github_token }}
-          release: true
+          # only a v* tag publishes (package.json "publish" decides where); a
+          # manual run only builds - its installers are kept as artifacts below
+          release: ${{ startsWith(github.ref, 'refs/tags/v') }}
           debugElectron: true
           # Used to Sign before notarizing with Notarize.js
           mac_certs: ${{ secrets.mac_certs }}
@@ -104,3 +118,76 @@ jobs:
           # Required to authenticate Signing certs
           API_KEY_ID: ${{ secrets.api_key_id }}
           API_KEY_ISSUER_ID: ${{ secrets.api_key_issuer_id }}
+
+      # 2.1.0: the built installers, for a manual run (and to compare with a release)
+      - name: Keep the installers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.AppImage
+            dist/*.deb
+          if-no-files-found: warn
+          retention-days: 14
+
+  # 2.1.0: a v* tag makes a DRAFT release (never published here - a person
+  # publishes it). package.json has "publish": null, so electron-builder itself
+  # uploads nothing. The notes come from RELEASE_NOTES-<version>.md, then the
+  # SHA-256 of every installer attached. An UNSIGNED Windows installer is not
+  # attached: the bench-verified local build goes there instead (by hand).
+  draft:
+    needs: release
+    if: always() && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      HAS_WIN_SIGNING: ${{ secrets.SM_API_KEY != '' && secrets.SM_CLIENT_CERT_FILE_B64 != '' && secrets.SM_CODE_SIGNING_CERT_SHA1_HASH != '' }}
+      GH_TOKEN: ${{ secrets.github_token }}
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v4
+
+      - name: Get the installers
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create the draft release
+        shell: bash
+        run: |
+          set -e
+          tag="${GITHUB_REF#refs/tags/}"
+          version="${tag#v}"
+          mkdir -p upload
+          shopt -s nullglob
+          for f in artifacts/*.dmg artifacts/*.AppImage artifacts/*.deb; do cp "$f" upload/; done
+          if [ "$HAS_WIN_SIGNING" = "true" ]; then
+            for f in artifacts/*.exe; do cp "$f" upload/; done
+          fi
+          notes="RELEASE_NOTES-${version}.md"
+          [ -f "$notes" ] || echo "UC CONTROL ${version}" > "$notes"
+          cp "$notes" notes.md
+          {
+            echo
+            echo "## SHA-256"
+            echo
+            echo '```'
+            (cd upload && for f in *; do sha256sum "$f"; done)
+            echo '```'
+            if [ "$HAS_WIN_SIGNING" != "true" ]; then
+              echo
+              echo "Windows: the CI build is unsigned and not attached; the bench-verified installer is added to this draft by hand."
+            fi
+          } >> notes.md
+          (cd upload && sha256sum * > SHA256SUMS.txt) || true
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::warning::release $tag exists already - files added, notes left as they are"
+            gh release upload "$tag" upload/* --clobber
+          else
+            gh release create "$tag" --draft --title "UC CONTROL ${version}" --notes-file notes.md upload/*
+          fi
