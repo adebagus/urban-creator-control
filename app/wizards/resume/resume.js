@@ -335,7 +335,7 @@ function recoveryHomedNow() {
 
 function recoveryFlowFor(n) {
   var key = recoveryOfferKey(n);
-  if (recoveryFlow.key !== key) recoveryFlow = { key: key, probedZ: false, probedXYZ: false, wait: '' };
+  if (recoveryFlow.key !== key) recoveryFlow = { key: key, probedZ: false, probedXYZ: false, selfZero: false, wait: '' };
   return recoveryFlow;
 }
 
@@ -348,7 +348,8 @@ function recoverySteps(n) {
       { id: 'probeZ', label: t('ui:recovery.stepProbeZ'), button: t('ui:recovery.doProbeZ'), required: false, done: f.probedZ }
     ];
   }
-  return [{ id: 'probeXYZ', label: t('ui:recovery.stepProbeXYZ'), button: t('ui:recovery.doProbeXYZ'), required: true, done: f.probedXYZ }];
+  // bench Des 2026 (9): or "Saya sudah set nol sendiri" (asked first)
+  return [{ id: 'probeXYZ', label: t('ui:recovery.stepProbeXYZ') + (f.selfZero && !f.probedXYZ ? ' <small>(' + t('ui:recovery.selfZeroDone') + ')</small>' : ''), button: t('ui:recovery.doProbeXYZ'), required: true, done: f.probedXYZ || f.selfZero, selfZero: true }];
 }
 
 function recoveryReady(n) {
@@ -364,7 +365,8 @@ function recoveryStepsHtml(n) {
   steps.forEach(function(st, i) {
     html += '<div class="recovery-step' + (st.done ? ' done' : '') + '"><span class="recovery-step-n">' + (st.done ? '✓' : i + 1) + '</span> ' +
       '<span class="recovery-step-l">' + st.label + (st.required ? '' : ' <small>(' + t('ui:recovery.optional') + ')</small>') + '</span>' +
-      '<button type="button" class="button small recovery-step-btn" data-step="' + st.id + '">' + st.button + '</button></div>';
+      '<button type="button" class="button small recovery-step-btn" data-step="' + st.id + '">' + st.button + '</button>' +
+      (st.selfZero && !st.done ? '<button type="button" class="button small recovery-self-zero">' + t('ui:recovery.skipYes') + '</button>' : '') + '</div>';
   });
   html += '<div class="recovery-step recovery-step-go"><span class="recovery-step-n">' + (steps.length + 1) + '</span> <span class="recovery-step-l">' + t('ui:recovery.stepGo', { k: recoveryKFor(n) }) + '</span></div>';
   return html + '</div>';
@@ -407,6 +409,25 @@ function recoveryWatchStatus(st) {
     recoveryFlow.wait = '';
     setTimeout(function() { showRecoveryPanel(); }, 300);
   }
+}
+
+// bench Des 2026 (9): without homing the zero may also have been set by hand -
+// asked first; then the XYZ step counts as done and Lanjut is ready
+function recoveryAskSelfZero(n) {
+  Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.selfZeroTitle'),
+    content: '<p>' + t('ui:recovery.selfZeroAsk') + '</p>',
+    clsDialog: 'dark recovery-dialog',
+    removeOnClose: true,
+    actions: [{
+      caption: t('ui:recovery.skipYes'),
+      cls: 'js-dialog-close warning',
+      onclick: function() {
+        recoveryFlowFor(n).selfZero = true;
+        setTimeout(function() { showRecoveryPanel(n); }, 300);
+      }
+    }, { caption: t('ui:recovery.cancel'), cls: 'js-dialog-close' }]
+  });
 }
 
 // Lanjut: open the file and Start from Line - straight when the steps are
@@ -492,6 +513,11 @@ function showRecoveryPanel(info) {
     if (dlg && typeof Metro !== 'undefined' && Metro.dialog.close) Metro.dialog.close(dlg);
     recoveryPanelOpen = false;
     if (typeof socket !== 'undefined' && socket) socket.emit('wcsRestore', { fromNote: true });
+  });
+  $(dlg).on('click', '.recovery-self-zero', function() {
+    if (dlg && typeof Metro !== 'undefined' && Metro.dialog.close) Metro.dialog.close(dlg);
+    recoveryPanelOpen = false;
+    recoveryAskSelfZero(n);
   });
   $(dlg).on('click', '.recovery-step-btn', function() {
     var id = $(this).attr('data-step');

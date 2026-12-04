@@ -27,7 +27,7 @@ const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine
   'recoveryNoteUsable', 'recoveryNoteSet', 'recoveryShownBefore', 'recoveryRememberShown', 'recoveryCauseText', 'recoveryWhen', 'recoveryPosText',
   'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
   'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt',
-  'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo', 'recoveryZeroHtml',
+  'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo', 'recoveryZeroHtml', 'recoveryAskSelfZero',
   'recoveryKFor', 'recoveryKInfo', 'recoveryRewindReason', 'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryCodeOf'];
 const WZ = read('app/js/wcs-zero.js');
 const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var recoveryFlow', 'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM'];
@@ -396,4 +396,39 @@ test('8: short lines -> K goes back several lines, with the reason; a long stopp
   assert.ok(b.last().content.includes('<td class="recovery-k">5</td>'));
   assert.ok(b.last().content.includes('<th>Alasan</th><td>Baris 5 panjang 85 mm → mulai dari awal baris 5.</td>'));
   for (const l of ['id', 'en']) for (const k of ['startWhy', 'rewindWhy', 'rewindLong', 'rewindEstimate']) assert.ok(UI[l].recovery[k], l + ' ' + k);
+});
+
+// bench Des 2026 (9): without homing, "Saya sudah set nol sendiri" (asked) also opens Lanjut
+test('9: homing off - "Saya sudah set nol sendiri" next to the XYZ step; asked first; then the step is ticked and Lanjut is ready', () => {
+  const e = env({ homing: false });
+  e.ctx.recoveryNoteSet(NOTE());
+  e.ctx.showRecoveryPanel(NOTE());
+  assert.match(e.last().content, /<button type="button" class="button small recovery-self-zero">Saya sudah set nol sendiri<\/button>/);
+  assert.match(e.last().actions[0].cls, /recovery-go-later/);
+  e.ctx.$ = ((orig) => (x) => (x && x.getAttribute ? { attr: () => x.getAttribute() } : orig(x)))(e.ctx.$);
+  // the panel binds two click handlers: the last one bound is the step button; find the self-zero one by its filter
+  const binds = [];
+  const realOn = e.dialogs[0].__el.opts;
+  assert.ok(realOn);
+  e.ctx.recoveryAskSelfZero(NOTE());
+  const ask = e.last();
+  assert.match(ask.title, /Nol kerja sudah di-set sendiri\?/);
+  assert.match(ask.content, /lanjutan job akan meleset/);
+  ask.actions[1].onclick && ask.actions[1].onclick(); // Batal: nothing
+  vm.runInContext('recoveryPanelOpen = false', e.ctx);
+  e.ctx.showRecoveryPanel(NOTE());
+  assert.match(e.last().actions[0].cls, /recovery-go-later/, 'still not ready after Batal');
+  ask.actions[0].onclick(); // Ya
+  vm.runInContext('recoveryPanelOpen = false', e.ctx);
+  e.flush();
+  const p = e.last();
+  assert.match(p.content, /recovery-step done[\s\S]*Probe ulang XYZ di pojok yang sama <small>\(nol di-set sendiri\)<\/small>/);
+  assert.doesNotMatch(p.content, /recovery-self-zero/);
+  assert.match(p.actions[0].cls, /warning/, 'Lanjut ready');
+  assert.match(fn('showRecoveryPanel'), /\$\(dlg\)\.on\('click', '\.recovery-self-zero', function\(\) \{[\s\S]*?recoveryAskSelfZero\(n\);/);
+  for (const l of ['id', 'en']) for (const k of ['selfZeroTitle', 'selfZeroAsk', 'selfZeroDone']) assert.ok(UI[l].recovery[k], l + ' ' + k);
+  // homing machines do not get it (their way is Homing)
+  const h = env({ homing: true });
+  h.ctx.showRecoveryPanel(NOTE());
+  assert.doesNotMatch(h.last().content, /recovery-self-zero/);
 });

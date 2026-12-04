@@ -663,7 +663,10 @@
     "feedWhy": "Feed override mulai dari nilai ini (terlihat di slider Feed), lalu naik +10% per detik ke 100% setelah melewati baris terputus. Geser slider sendiri = otomatis berhenti.",
     "startWhy": "Alasan",
     "rewindLong": "Baris {k} panjang {mm} mm → mulai dari awal baris {k}.",
-    "rewindEstimate": "Perkiraan {b} baris sebelum baris {n} - buka file-nya untuk menghitung dari panjang jalur."
+    "rewindEstimate": "Perkiraan {b} baris sebelum baris {n} - buka file-nya untuk menghitung dari panjang jalur.",
+    "selfZeroTitle": "Nol kerja sudah di-set sendiri?",
+    "selfZeroAsk": "Pastikan nol X, Y dan Z sudah benar di pojok / titik yang sama dengan job ini (mis. diukur ulang manual). Bila nol salah, lanjutan job akan meleset.",
+    "selfZeroDone": "nol di-set sendiri"
   },
   "zero": {
     "caption": "Riwayat<br>Nol",

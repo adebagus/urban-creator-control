@@ -663,7 +663,10 @@
     "feedWhy": "The feed override starts at this value (on the Feed slider), then goes up +10% a second to 100% once past the stopped line. Moving the slider yourself stops the automation.",
     "startWhy": "Why",
     "rewindLong": "Line {k} is {mm} mm long → start at the beginning of line {k}.",
-    "rewindEstimate": "An estimate of {b} lines before line {n} - open the file to work it out from the path length."
+    "rewindEstimate": "An estimate of {b} lines before line {n} - open the file to work it out from the path length.",
+    "selfZeroTitle": "Work zero set by hand?",
+    "selfZeroAsk": "Make sure X, Y and Z zero are right at the same corner / point as this job (e.g. measured again by hand). With a wrong zero the continuation will be off.",
+    "selfZeroDone": "zero set by hand"
   },
   "zero": {
     "caption": "Zero<br>History",
