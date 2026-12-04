@@ -8,11 +8,14 @@ Status per 5 Desember 2026. Ditulis untuk siapa pun yang melanjutkan repo ini.
   Installer Windows: `Urban Creator CONTROL-Setup-2.1.1.exe`, SHA-256
   `ec6f8bd006000d86f1ab88a516618bb251bb4adcdb4db825aef7b4e42e58f30a` (belum ditandatangani; dibangun dari commit
   `8d72027`; uji terpaket singkat).
-- 2.1.0 (tag `v2.1.0`) tetap sebagai arsip dan tidak dipublikasikan; draft rilisnya dihapus. Installer 2.1.0 terakhir:
-  `06139244…` (lolos bench penuh pada `de15a1021e…` + ribbon hijau).
+- Rilis GitHub: **v2.1.1 = Latest** (Windows diuji; macOS `.dmg` dan Linux `.deb` / `AppImage` eksperimental, belum
+  diuji di mesin). **v2.1.0** diterbitkan ulang (bukan Latest) dengan catatan "Digantikan oleh v2.1.1" dan installer
+  `06139244…` (lolos bench penuh pada `de15a1021e…` + ribbon hijau) — release aslinya sempat terhapus pada 5 Des 2026
+  (lihat "Aturan kerja").
 - **FREEZE**: setelah 2.1.1 tidak ada perubahan di `master` kecuali bug kritis. Pekerjaan baru di branch `wip/*`.
 - Rilis GitHub dibuat sebagai **draft** oleh workflow; dipublikasikan oleh orang, bukan oleh CI. Push tag di repo ini
-  belum pernah memicu workflow — jalankan manual: `gh workflow run build.yml --ref v<versi>`.
+  **tidak memicu workflow** (terjadi 2×: `v2.1.0` dan `v2.1.1`) — jalankan manual: `gh workflow run build.yml --ref
+  v<versi>` (`github.ref` = tag, job `draft` membuat draft). Penyebabnya diselidiki di 2.2.0.
 - Branch `wip/2.1.0` dan `wip/2.1.1` di origin dibiarkan sebagai arsip.
 
 ## Firmware pasangan
@@ -40,6 +43,16 @@ GRBL 1.1 Arduino biasa tetap jalan (fitur Mythos/grblHAL disembunyikan).
   signing dilewati, tidak gagal); run manual hanya membuat artifact; tag membuat draft rilis dengan
   `RELEASE_NOTES-<versi>.md` + SHA-256.
 - Jangan commit rahasia (`.env`, kunci, `SM_API_KEY`).
+
+## Aturan kerja (wajib)
+
+- **Jangan merangkai perintah destruktif di belakang pemeriksaan dalam satu perintah** — menghapus release / tag /
+  branch, `git push --force`, `rm`, `gh api -X DELETE` dan sejenisnya. Urutannya selalu: **periksa → laporkan → tunggu
+  konfirmasi → baru jalankan**, sebagai perintah terpisah. (5 Des 2026: release v2.1.0 yang ternyata sudah terbit
+  terhapus karena `gh api … -q .draft && gh api -X DELETE …` dijalankan sekaligus — hasil pemeriksaan `draft=false`
+  tercetak, tetapi penghapusan tetap berjalan. Release itu lalu diterbitkan ulang dari backup.)
+- Riwayat git tidak diubah (tanpa force push, tanpa rebase pada branch yang sudah di-push).
+- Laporan ke pemilik proyek dalam bahasa Indonesia; tes gagal dulu → lolos; commit per butir.
 
 ## Arsitektur fitur baru (2.1.0) dan letak tes
 
@@ -73,6 +86,7 @@ Simulator serial untuk tes pengirim: `test/helpers/serial-sim.js` (menjalankan f
 - Uji Panel Probe di mesin 4040.
 - Uji mati lampu sungguhan (Pemulihan dengan PC dan controller kehilangan daya).
 - Opsi: jog baru membatalkan jog yang sedang berjalan.
+- Selidiki kenapa push tag `v*` tidak memicu workflow `Build/release` (2× di 2.1.x; `workflow_dispatch` jalan).
 
 ## Parkir — GRBL Mythos
 
