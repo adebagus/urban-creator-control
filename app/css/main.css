@@ -861,6 +861,17 @@ td.settings-out-of-range {
   color: #666;
   margin: 2px 0 4px 0;
 }
+/* bench Des 2026 (10): dark mode - the calculator box was light grey under the
+   dark theme's white text (unreadable) */
+body.theme_dark .settings-help-calc {
+  color: #e6e8eb;
+  background-color: #2a2d31;
+  border-color: #555a60;
+}
+body.theme_dark .settings-help-calc-note {
+  color: #b8bec6;
+  background-color: #2a2d31;
+}
 .settings-help-calc-result {
   margin-top: 8px;
   font-size: 15px;

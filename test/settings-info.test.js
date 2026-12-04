@@ -227,6 +227,11 @@ test('looks: Info is a small text button with a tap-size floor, AA contrast in l
     const [fg, bg] = pair(sel);
     assert.ok(contrast(fg, bg) >= 4.5, sel + ' ' + contrast(fg, bg).toFixed(2));
   }
+  // found live: the calculator box stayed light grey under the dark theme's white text
+  for (const sel of ['body.theme_dark .settings-help-calc', 'body.theme_dark .settings-help-calc-note']) {
+    const [fg, bg] = pair(sel);
+    assert.ok(contrast(fg, bg) >= 4.5, sel + ' ' + contrast(fg, bg).toFixed(2));
+  }
   assert.match(rule('.settings-help-info'), /min-height: 24px/);
   assert.match(rule('.settings-help-info'), /font-size: 12px/);
 });
