@@ -581,5 +581,40 @@
   },
   "tabbar": {
     "langTip": "Display language (the machine stays connected)"
+  },
+  "recovery": {
+    "button": "Recovery",
+    "buttonTip": "Interrupted job note: last line, file, position - click to resume",
+    "title": "Interrupted job recovery",
+    "none": "No interrupted job on record.",
+    "file": "File",
+    "when": "Interrupted at",
+    "cause": {
+      "label": "Cause",
+      "crash": "App / PC went down (power cut / crash)",
+      "disconnect": "Connection to the controller lost (USB / port)",
+      "alarm": "ALARM on the controller",
+      "reset": "Controller reset (Restart / reset button / hard limit)",
+      "error": "Line rejected by the controller (error)",
+      "quit": "App closed while the job ran",
+      "stopped": "Stopped (Stop Job)",
+      "unknown": "Unknown"
+    },
+    "stoppedAt": "Stopped at line",
+    "lineOf": "{n} of {m}",
+    "startAt": "Suggested start line",
+    "pos": "Last work position",
+    "posUnknown": "unknown",
+    "homeFirst": "Home / set zero first before resuming (the position may have shifted).",
+    "openStart": "Open file & Start from Line {k}",
+    "copy": "Copy info",
+    "copied": "Info copied.",
+    "delete": "Delete note",
+    "deleteTitle": "Delete the recovery note?",
+    "deleteAsk": "This interrupted-job note is deleted and the Recovery button goes dim. The G-code file is not deleted.",
+    "deleteYes": "Yes, delete the note",
+    "cancel": "Cancel",
+    "close": "Close",
+    "fileMissing": "The file is no longer on the disk. Open it with Open G-CODE, then Start from Line {k}."
   }
 }

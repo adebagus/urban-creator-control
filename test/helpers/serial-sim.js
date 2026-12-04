@@ -237,7 +237,7 @@ function createSim(opts = {}) {
       },
     },
     grblStrings: { alarms: (c) => 'alarm text ' + c, errors: (c) => 'error text ' + c },
-    debug_log() {}, serialLog() {}, console: { log() {} },
+    debug_log() {}, recentPathFor() { return ''; }, serialLog() {}, console: { log() {} },
     _: { isEqual: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
     gotModals() {},
     serverText: require('../../serverText'), // C9

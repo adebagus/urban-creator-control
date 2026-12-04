@@ -215,3 +215,93 @@ body.theme_dark #c5main {
   background-color: #c2410c !important;
   border-color: #c2410c !important;
 }
+
+/* ---- Usulan UI 2: Pemulihan (dim; orange + dot with an unfinished job) ---- */
+.tabbar-recovery {
+  position: relative;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 10px;
+  border: 1px solid var(--uc-border);
+  border-radius: var(--uc-radius);
+  cursor: pointer;
+  color: var(--uc-muted);
+  background-color: var(--uc-soft);
+}
+
+.tabbar-recovery .tabbar-dot {
+  display: none;
+}
+
+.tabbar-recovery.recovery-has {
+  color: var(--uc-text);
+}
+
+.tabbar-recovery.recovery-on {
+  color: #ffffff !important;
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}
+
+.tabbar-recovery.recovery-on .tabbar-dot {
+  display: block;
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #ffd400;
+  border: 2px solid #c2410c;
+}
+
+.recovery-dialog .recovery-facts th {
+  text-align: left;
+  padding: 2px 14px 2px 0;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.recovery-dialog .recovery-facts td {
+  padding: 2px 0;
+  word-break: break-word;
+}
+
+.dialog.recovery-dialog {
+  width: 720px !important;
+  max-width: calc(100vw - 32px) !important;
+}
+
+.recovery-dialog .dialog-actions .button {
+  white-space: nowrap;
+}
+
+.recovery-dialog .recovery-k {
+  font-weight: 700;
+  color: #c2410c;
+}
+
+.recovery-dialog .recovery-path {
+  font-size: 11px;
+  color: #5f6670;
+  margin-top: 6px;
+  word-break: break-all;
+}
+
+.recovery-dialog .recovery-copied {
+  color: #166534;
+  min-height: 1em;
+}
+
+body.theme_dark .recovery-dialog .recovery-k {
+  color: #ffb36b;
+}
+
+body.theme_dark .recovery-dialog .recovery-path {
+  color: #b4bac1;
+}
+
+body.theme_dark .recovery-dialog .recovery-copied {
+  color: #8ee59a;
+}

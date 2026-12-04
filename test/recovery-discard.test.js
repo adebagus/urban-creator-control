@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
-const { createJobRecovery, RECOVERY_FILENAME } = require('../jobRecovery');
+const { createJobRecovery, RECOVERY_FILENAME, NOTE_FILENAME } = require('../jobRecovery');
 
 const INDEX_SRC = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8').replace(/\r\n/g, '\n');
 
@@ -29,18 +29,19 @@ function setup() {
   vm.createContext(ctx);
   const discard = vm.runInContext(grabSocketHandler('discardRecovery'), ctx);
   const file = path.join(dir, RECOVERY_FILENAME);
+  const note = path.join(dir, NOTE_FILENAME); // usulan UI 2: what discard deletes
   const begin = () => jobRecovery.begin({ fileName: 'part.nc', lineOffset: 0, lineCount: 50, marks: Array.from({ length: 50 }, (_, i) => ({ q: i, line: i + 1 })) });
-  return { jobRecovery, discard, file, begin };
+  return { jobRecovery, discard, file, note, begin };
 }
 
 test('an interrupted record is deleted from disk by discardRecovery, and peek() then finds nothing', () => {
   const t = setup();
   assert.ok(t.begin());
   t.jobRecovery.finish('interrupted');
-  assert.ok(fs.existsSync(t.file), 'precondition: the record is on disk');
+  assert.ok(fs.existsSync(t.note), 'precondition: the note is on disk');
   assert.ok(t.jobRecovery.peek());
   t.discard();
-  assert.equal(fs.existsSync(t.file), false, 'deleted');
+  assert.equal(fs.existsSync(t.note), false, 'deleted');
   assert.equal(t.jobRecovery.peek(), null, 'and nothing is offered at the next app start');
 });
 

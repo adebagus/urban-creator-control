@@ -55,6 +55,10 @@
           <!-- Usulan UI 1: the language at hand, right of the tabs (the same buttons as
                Troubleshooting > Bahasa; switching reloads the page, the server keeps the port) -->
           <div class="tabbar-extra" id="tabbarExtra">
+            <!-- Usulan UI 2: the unfinished-job note (Pemulihan) - dim; orange with a dot while there is one -->
+            <button type="button" class="tabbar-recovery" id="recoveryTabBtn" onclick="showRecoveryPanel()" title="Catatan job terputus: baris terakhir, file, posisi - klik untuk melanjutkan" data-i18n-title="ui:recovery.buttonTip">
+              <span class="fas fa-route"></span> <span data-i18n="ui:recovery.button">Pemulihan</span><span class="tabbar-dot"></span>
+            </button>
             <span class="tabbar-lang" title="Bahasa tampilan (koneksi mesin tidak terputus)" data-i18n-title="ui:tabbar.langTip">
               <button type="button" class="tabbar-btn i18n-lang-item" data-lang="id" onclick="i18nSetLang('id')">Indonesia</button><button type="button" class="tabbar-btn i18n-lang-item" data-lang="en" onclick="i18nSetLang('en')">English</button>
             </span>

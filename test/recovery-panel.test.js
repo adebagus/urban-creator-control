@@ -1,0 +1,242 @@
+// Usulan UI 2 (Dec 2026): "Pekerjaan belum selesai" vanished once closed, and
+// the user forgot the line by the time the machine was homed and zeroed.
+// Now a Pemulihan button on the tab bar: dim; orange with a dot while an
+// unfinished job is on record. It opens a panel with the file, when, why,
+// "terhenti di baris N dari M", "disarankan mulai baris K", the last work
+// position and "Homing / Set Zero dulu"; buttons "Buka file & Mulai dari
+// Baris K", "Salin info", "Hapus catatan" (asks first). Closing never deletes
+// the note; the app-start notice is the same panel, once per note.
+// (The server side - the note file, the kill test - is in job-recovery.test.js.)
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+const RESUME = read('app/wizards/resume/resume.js');
+const UI = { id: JSON.parse(read('app/i18n/ui.id.json')), en: JSON.parse(read('app/i18n/ui.en.json')) };
+
+function fn(name) {
+  const a = RESUME.indexOf('function ' + name + '(');
+  assert.notEqual(a, -1, name);
+  return RESUME.slice(a, RESUME.indexOf('\n}\n', a) + 2);
+}
+const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine', 'recoveryOfferKey', 'recoveryMarkOffered', 'showRecoveryOffer',
+  'recoveryNoteUsable', 'recoveryNoteSet', 'recoveryShownBefore', 'recoveryRememberShown', 'recoveryCauseText', 'recoveryWhen', 'recoveryPosText',
+  'recoveryStoppedLine', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
+  'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt'];
+const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen'];
+
+function tFor(lang) {
+  return (key, vars) => {
+    let o = UI[lang];
+    for (const p of key.replace(/^ui:/, '').split('.')) o = o && o[p];
+    let s = typeof o === 'string' ? o : key;
+    if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+    return s;
+  };
+}
+
+function env(opts = {}) {
+  const e = { dialogs: [], emitted: [], started: [], classes: {}, store: {}, pending: [], clip: null, text: {}, ack: opts.ack };
+  const ctx = {
+    t: tFor(opts.lang || 'id'),
+    i18nLang: opts.lang || 'id',
+    window: { localStorage: { getItem: (k) => (k in e.store ? e.store[k] : null), setItem: (k, v) => { e.store[k] = String(v); } } },
+    editor: { getValue: () => (opts.program === undefined ? 'G0 X0\nG1 X1 F100\n' : opts.program), session: { getLength: () => 1000 } },
+    gcode: false,
+    loadedFileName: opts.loaded || '',
+    Metro: { dialog: { create: (o) => { e.dialogs.push(o); return {}; } } },
+    socket: { emit: (ev, a) => { e.emitted.push(ev); if (typeof a === 'function' && ev === 'openRecoveryFile') a(e.ack); } },
+    setTimeout: (f) => { e.pending.push(f); },
+    navigator: { clipboard: { writeText: (s) => { e.clip = s; return { then: (ok) => ok() }; } } },
+    document: {},
+    showStartFromLine: (line, src) => e.started.push(['showStartFromLine', line, src]),
+    sendGcode: () => e.started.push('sendGcode'), runJob: () => e.started.push('runJob'), XMLHttpRequest: function() { e.started.push('xhr'); },
+    $: (sel) => {
+      if (sel === '#splash') return { is: () => false };
+      return {
+        toggleClass(c, on) { e.classes[sel] = Object.assign(e.classes[sel] || {}, { [c]: !!on }); return this; },
+        text(v) { e.text[sel] = v; return this; },
+      };
+    },
+  };
+  vm.createContext(ctx);
+  for (const d of VARS) { const i = RESUME.indexOf(d); assert.notEqual(i, -1, d); vm.runInContext(RESUME.slice(i, RESUME.indexOf('\n', i)), ctx); }
+  for (const n of FNS) vm.runInContext(fn(n), ctx);
+  e.ctx = ctx;
+  e.flush = () => { while (e.pending.length) e.pending.shift()(); };
+  e.last = () => e.dialogs[e.dialogs.length - 1];
+  return e;
+}
+
+const NOTE = (o) => Object.assign({ state: 'interrupted', cause: 'disconnect', fileName: 'tutup-kotak.nc', filePath: 'D:\\cnc\\tutup-kotak.nc', resumeLine: 1503, ackedLine: 1502, totalLines: 4200, workPos: { x: 120.5, y: 33.25, z: -3 }, startedAt: 1, savedAt: Date.UTC(2026, 11, 4, 9, 30) }, o);
+
+test('the button: dim without a note; orange + dot for an unfinished job; a job stopped on purpose is listed, not lit', () => {
+  const e = env();
+  e.ctx.recoveryNoteSet(null);
+  assert.deepEqual(e.classes['#recoveryTabBtn'], { 'recovery-on': false, 'recovery-has': false });
+  e.ctx.recoveryNoteSet(NOTE());
+  assert.deepEqual(e.classes['#recoveryTabBtn'], { 'recovery-on': true, 'recovery-has': true });
+  for (const state of ['running', 'completing']) { e.ctx.recoveryNoteSet(NOTE({ state })); assert.equal(e.classes['#recoveryTabBtn']['recovery-on'], true, state); }
+  e.ctx.recoveryNoteSet(NOTE({ state: 'stopped', cause: 'stopped' }));
+  assert.deepEqual(e.classes['#recoveryTabBtn'], { 'recovery-on': false, 'recovery-has': true });
+  e.ctx.recoveryNoteSet({ resumeLine: 0 });
+  assert.equal(e.classes['#recoveryTabBtn']['recovery-has'], false, 'an unusable note is no note');
+});
+
+test('the panel: file, when, why, "terhenti di baris N dari M", "disarankan mulai baris K", the work position, Homing / Set Zero first', () => {
+  const e = env();
+  e.ctx.recoveryNoteSet(NOTE());
+  e.ctx.showRecoveryPanel();
+  const d = e.last();
+  assert.match(d.title, /Pemulihan job terputus/);
+  const c = d.content;
+  for (const s of ['tutup-kotak.nc', 'Koneksi ke controller terputus (USB / port)', '1502 dari 4200', '<td class="recovery-k">1493</td>', 'X 120.500   Y 33.250   Z -3.000', 'Homing / Set Zero dulu', 'D:\\cnc\\tutup-kotak.nc']) {
+    assert.ok(c.includes(s), s + ' in ' + c);
+  }
+  assert.ok(/2026/.test(c), 'the time it stopped');
+  assert.deepEqual(Array.from(d.actions, (a) => a.caption.replace(/<[^>]+>\s*/g, '')), ['Buka file & Mulai dari Baris 1493', 'Salin info', 'Hapus catatan', 'Tutup']);
+  // unknown position / no total / every cause has a text in both languages
+  e.ctx.recoveryPanelOpen = false; vm.runInContext('recoveryPanelOpen = false', e.ctx);
+  e.ctx.showRecoveryPanel(NOTE({ workPos: null, totalLines: 0, ackedLine: 0 }));
+  assert.ok(e.last().content.includes('tidak diketahui'));
+  assert.ok(e.last().content.includes('<td>1503</td>'));
+  for (const l of ['id', 'en']) for (const k of ['crash', 'disconnect', 'alarm', 'reset', 'error', 'quit', 'stopped', 'unknown']) assert.ok(UI[l].recovery.cause[k], l + ' ' + k);
+});
+
+test('closing keeps the note: nothing is sent; the button opens the same panel with the same data again', () => {
+  const e = env();
+  e.ctx.recoveryNoteSet(NOTE());
+  e.ctx.showRecoveryPanel();
+  const first = e.last().content;
+  e.last().onClose();
+  e.last().actions[3].onclick && e.last().actions[3].onclick();
+  assert.deepEqual(e.emitted, []);
+  e.ctx.showRecoveryPanel();
+  assert.equal(e.dialogs.length, 2);
+  assert.equal(e.last().content, first);
+  e.ctx.showRecoveryPanel(); // one at a time
+  assert.equal(e.dialogs.length, 2);
+});
+
+test('the app-start notice is the same panel, once per note (also across restarts); never for a job stopped on purpose', () => {
+  const e = env();
+  e.ctx.showRecoveryOffer(NOTE());
+  e.flush();
+  assert.equal(e.dialogs.length, 1);
+  assert.match(e.last().title, /Pemulihan job terputus/);
+  e.last().onClose();
+  assert.deepEqual(e.emitted, [], 'closing the notice keeps the note');
+  // the app restarts (a fresh page, same localStorage): not shown again for the same note
+  const e2 = env();
+  e2.store = e.store; e2.ctx.window.localStorage = e.ctx.window.localStorage;
+  e2.ctx.showRecoveryOffer(NOTE());
+  e2.flush();
+  assert.equal(e2.dialogs.length, 0);
+  // a new note (another savedAt) is shown
+  e2.ctx.showRecoveryOffer(NOTE({ savedAt: 99 }));
+  e2.flush();
+  assert.equal(e2.dialogs.length, 1);
+  const s = env();
+  s.ctx.showRecoveryOffer(NOTE({ state: 'stopped' }));
+  s.flush();
+  assert.equal(s.dialogs.length, 0);
+});
+
+test('"Buka file & Mulai dari Baris K": the loaded file -> Start from Line (K filled in); otherwise the server opens the note\'s file first', () => {
+  const same = env({ loaded: 'tutup-kotak.nc' });
+  same.ctx.showRecoveryPanel(NOTE());
+  same.last().actions[0].onclick();
+  assert.deepEqual(same.started, [['showStartFromLine', 1503, 'recovery']], 'showStartFromLine suggests 1503 - 10 = 1493');
+  assert.deepEqual(same.emitted, []);
+  const other = env({ loaded: 'lain.nc', ack: { ok: true, path: 'D:\\cnc\\tutup-kotak.nc' } });
+  other.ctx.showRecoveryPanel(NOTE());
+  other.last().actions[0].onclick();
+  assert.deepEqual(other.emitted, ['openRecoveryFile']);
+  other.flush();
+  assert.deepEqual(other.started, [['showStartFromLine', 1503, 'recovery']]);
+  const gone = env({ loaded: '', ack: { ok: false, path: 'D:\\cnc\\tutup-kotak.nc' } });
+  gone.ctx.showRecoveryPanel(NOTE());
+  gone.last().actions[0].onclick();
+  gone.flush();
+  assert.deepEqual(gone.started, []);
+  assert.match(gone.last().content, /File tidak ditemukan lagi di disk[\s\S]*Mulai dari Baris 1493[\s\S]*tutup-kotak\.nc/);
+  // nothing in the panel sends G-code or starts a job by itself
+  for (const n of ['showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryAskDelete']) assert.doesNotMatch(fn(n), /sendGcode|runJob|XMLHttpRequest|runJobFile/, n);
+});
+
+test('"Salin info": the facts as text on the clipboard; the panel stays open', () => {
+  const e = env();
+  e.ctx.showRecoveryPanel(NOTE());
+  assert.equal(e.last().actions[1].cls, '', 'not js-dialog-close');
+  e.last().actions[1].onclick();
+  assert.match(e.clip, /^Pemulihan job terputus\nFile: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1493\nPosisi kerja terakhir: X 120\.500 {3}Y 33\.250 {3}Z -3\.000\nD:\\cnc\\tutup-kotak\.nc\nHoming \/ Set Zero dulu/);
+  assert.equal(e.text['#recoveryCopied'], 'Info tersalin.');
+});
+
+test('"Hapus catatan": asks first; only "Ya, hapus catatan" sends discardRecovery', () => {
+  const e = env();
+  e.ctx.showRecoveryPanel(NOTE());
+  e.last().actions[2].onclick();
+  const ask = e.last();
+  assert.match(ask.title, /Hapus catatan pemulihan\?/);
+  assert.deepEqual(e.emitted, []);
+  ask.actions[1].onclick && ask.actions[1].onclick();
+  assert.deepEqual(e.emitted, []);
+  ask.actions[0].onclick();
+  assert.deepEqual(e.emitted, ['discardRecovery']);
+  assert.equal((RESUME.match(/socket\.emit\('discardRecovery'\)/g) || []).length, 1, 'the only place that deletes it');
+});
+
+test('English', () => {
+  const e = env({ lang: 'en' });
+  e.ctx.showRecoveryPanel(NOTE({ cause: 'crash' }));
+  assert.match(e.last().content, /App \/ PC went down \(power cut \/ crash\)[\s\S]*1502 of 4200/);
+  assert.match(e.last().actions[0].caption, /Open file &amp; Start from Line 1493|Open file & Start from Line 1493/);
+});
+
+test('wiring: the tab bar button, the socket event, the server pushes the note on connect and on every change', () => {
+  const html = read('app/index.html');
+  const bar = html.slice(html.indexOf('<div class="tabbar-extra"'), html.indexOf('<div class="content-holder">'));
+  assert.match(bar, /<button type="button" class="tabbar-recovery" id="recoveryTabBtn" onclick="showRecoveryPanel\(\)"[^>]*data-i18n-title="ui:recovery\.buttonTip">\s*<span class="fas fa-route"><\/span> <span data-i18n="ui:recovery\.button">Pemulihan<\/span><span class="tabbar-dot"><\/span>/);
+  assert.ok(bar.indexOf('recoveryTabBtn') < bar.indexOf('tabbar-lang'), 'next to the language');
+  assert.match(read('app/js/websocket.js'), /socket\.on\('recoveryNote', function\(note\) \{\s*if \(typeof recoveryNoteSet === 'function'\) recoveryNoteSet\(note\);/);
+  const idx = read('index.js');
+  assert.match(idx, /onNoteChange: function\(note\) \{\s*if \(typeof io !== 'undefined' && io && io\.sockets\) io\.sockets\.emit\('recoveryNote', note\);/);
+  assert.match(idx, /socket\.emit\("recoveryNote", jobRecovery\.peek\(\)\);/);
+  assert.match(idx, /socket\.on\("openRecoveryFile", function\(ack\) \{\s*var note = jobRecovery\.peek\(\);\s*var p = note && note\.filePath;/);
+  assert.match(idx, /filePath: recentPathFor\(object\.fileName\)/);
+  // every way a job dies names its cause
+  for (const c of ["'stopped', 'error'", "'interrupted', 'alarm'", "recoveryState, 'reset'", "'interrupted', 'reset'", "'interrupted', 'disconnect'", "'interrupted', 'quit'", "'stopped', 'stopped'"]) {
+    assert.ok(idx.includes('jobRecovery.finish(' + c + ')'), c);
+  }
+  assert.doesNotMatch(idx.replace(/\/\/.*$/gm, ''), /jobRecovery\.finish\('[a-z]+'\)/, 'no finish without a cause');
+});
+
+test('looks: AA contrast for the lit button; the dot shows only when lit', () => {
+  const css = read('app/css/refresh.css');
+  const rule = (sel) => { const i = css.indexOf(sel + ' {'); assert.notEqual(i, -1, sel); return css.slice(i, css.indexOf('}', i)); };
+  assert.match(rule('.tabbar-recovery.recovery-on'), /color: #ffffff !important;\s*background-color: #c2410c !important;/);
+  assert.match(rule('.tabbar-recovery .tabbar-dot'), /display: none;/);
+  assert.match(rule('.tabbar-recovery.recovery-on .tabbar-dot'), /display: block;/);
+  assert.match(rule('.tabbar-recovery'), /color: var\(--uc-muted\);/);
+  // the panel body: white (light) / #222 (dark) - measured in the app
+  const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (x, y) => { const [p, q] = [lum(x), lum(y)].sort((m, n) => n - m); return (p + 0.05) / (q + 0.05); };
+  const col = (sel) => /color: (#[0-9a-f]{6})/i.exec(rule(sel))[1];
+  for (const [sel, bg] of [['.recovery-dialog .recovery-k', '#ffffff'], ['.recovery-dialog .recovery-path', '#ffffff'], ['.recovery-dialog .recovery-copied', '#ffffff'],
+    ['body.theme_dark .recovery-dialog .recovery-k', '#222222'], ['body.theme_dark .recovery-dialog .recovery-path', '#222222'], ['body.theme_dark .recovery-dialog .recovery-copied', '#222222']]) {
+    assert.ok(contrast(col(sel), bg) >= 4.5, sel + ' ' + contrast(col(sel), bg).toFixed(2));
+  }
+  assert.ok(contrast('#ffffff', '#c2410c') >= 4.5);
+  assert.match(rule('.dialog.recovery-dialog'), /width: 720px !important;\s*max-width: calc\(100vw - 32px\) !important;/);
+});
+
+test('texts in both languages', () => {
+  const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, p + k + '.') : [p + k]));
+  assert.deepEqual(keys(UI.id.recovery).sort(), keys(UI.en.recovery).sort());
+  assert.equal(UI.id.recovery.button, 'Pemulihan');
+});

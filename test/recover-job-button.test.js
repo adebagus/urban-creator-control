@@ -110,7 +110,7 @@ test('END TO END (a real CAM-shaped job: arcs, no spaces, spindle after the firs
 
 // --- the automatic notifications cannot start any of this
 
-test('the notifications only inform: neither the banner nor the app-start modal has anything that opens the dialog or starts a job', () => {
+test('the reconnect banner only informs: nothing in it opens the dialog or starts a job', () => {
   const banner = makeEnv();
   banner.ctx.showRecoveryBanner(info());
   assert.ok(banner.banner);
@@ -120,17 +120,7 @@ test('the notifications only inform: neither the banner nor the app-start modal 
   assert.equal(banner.dialogs.length, 0);
   assert.equal(banner.posted.length, 0);
 
-  const modal = makeEnv();
-  modal.ctx.showRecoveryOffer(info());
-  modal.flush();
-  assert.equal(modal.dialogs.length, 1);
-  assert.equal(Array.from(modal.dlg().actions, (a) => a.caption).join(), 'Tutup / Close');
-  modal.dlg().actions[0].onclick();
-  modal.dlg().onClose();
-  modal.flush();
-  assert.equal(modal.dialogs.length, 1, 'closing opens nothing');
-  assert.equal(modal.posted.length, 0);
-  assert.deepEqual(modal.emits, ['discardRecovery'], 'closing the app-start modal only tells the server to forget the job - nothing else');
+  // the app-start notice is the Pemulihan panel now (test/recovery-panel.test.js)
 });
 
 test('the ribbon Start from Line button is the deliberate way in - it still works after a notification was closed', () => {

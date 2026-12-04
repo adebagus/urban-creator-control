@@ -810,6 +810,16 @@ function loadRecentFiles() {
   }
 }
 
+// The newest recent file called "name" (the file opened under that name), or ''
+function recentPathFor(name) {
+  if (typeof name !== 'string' || !name) return '';
+  var list = loadRecentFiles();
+  for (var i = 0; i < list.length; i++) {
+    if (path.basename(list[i]) === name) return list[i];
+  }
+  return '';
+}
+
 function rememberRecentFile(p) {
   var list = loadRecentFiles().filter(function(x) { return x !== p; });
   list.unshift(p);
@@ -822,6 +832,14 @@ const serverText = require('./serverText'); // C9: log messages in the app langu
 const jobRecovery = require('./jobRecovery').createJobRecovery({
   getDir: getUserDataDir,
   log: serialLog,
+  // usulan UI 2: the note shows the last work position known and lights the
+  // Pemulihan button on every page as soon as it changes
+  getWorkPosition: function() {
+    return status && status.machine && status.machine.position ? status.machine.position.work : null;
+  },
+  onNoteChange: function(note) {
+    if (typeof io !== 'undefined' && io && io.sockets) io.sockets.emit('recoveryNote', note);
+  },
   // Queue index of the oldest line the controller has NOT yet acknowledged:
   // lines sent minus lines still awaiting their "ok" (sentBuffer holds exactly
   // those, in order - send1Q is the only non-realtime sender). "sent" is not
@@ -1081,20 +1099,37 @@ io.on("connection", function(socket) {
       socket.emit("recoveryOffer", pendingRecovery);
     }
   }
+  socket.emit("recoveryNote", jobRecovery.peek()); // usulan UI 2: the Pemulihan button
 
   // On-demand read for the "Recover Job" ribbon button: always current, so the
   // client never holds a stale copy. Answered through the socket.io ack.
+  // usulan UI 2: the note is apart from the running job, so it is read (and
+  // the Pemulihan button lit) while another job runs too.
   socket.on("getRecoveryInfo", function(ack) {
     if (typeof ack !== 'function') return;
-    ack(jobRecovery.isTracking() ? null : jobRecovery.peek());
+    ack(jobRecovery.peek());
   });
 
-  // The user explicitly declined to recover: forget it. Never while a job is
-  // running - that record belongs to the live job, not to a leftover.
+  // Pemulihan > Hapus catatan (after its confirmation): forget the note. A
+  // running job's own live record is never touched by this.
   socket.on("discardRecovery", function() {
-    if (!jobRecovery.isTracking()) {
-      jobRecovery.clear('discarded by user');
+    jobRecovery.discardNote('discarded by user');
+  });
+
+  // Pemulihan > "Buka file & Mulai dari Baris K": the note's own file, read
+  // as by Buka G-CODE (gcodeupload first, then the answer). Only the path the
+  // server wrote into the note - never a path from the page.
+  socket.on("openRecoveryFile", function(ack) {
+    var note = jobRecovery.peek();
+    var p = note && note.filePath;
+    if (typeof ack !== 'function') ack = function() {};
+    if (!p || !fs.existsSync(p)) {
+      ack({ ok: false, path: p || '' });
+      return;
     }
+    readFile(p, function(ok) {
+      ack({ ok: ok, path: p });
+    });
   });
 
   socket.on("scannetwork", function(data) {
@@ -1761,7 +1796,7 @@ io.on("connection", function(socket) {
             // the machine before the operator's own command. Recovery snapshot
             // first, while the rejected line still heads sentBuffer, so the
             // record points at it.
-            jobRecovery.finish('stopped');
+            jobRecovery.finish('stopped', 'error');
             reportDroppedLines(dropUnsentLines('error'), serverText.text('why.error'));
             sentBuffer.shift();
             sentBufferInternal.shift();
@@ -2457,7 +2492,7 @@ io.on("connection", function(socket) {
           // stop() and stopPort()) - otherwise the next "ok" on the emptied queue
           // looks like "every line sent" and, once the controller is Idle, the
           // record is wiped as "completed".
-          jobRecovery.finish('interrupted');
+          jobRecovery.finish('interrupted', 'alarm');
           resetSenderState('alarm-reset');
           debug_log('Clearing Lockout');
           switch (status.machine.firmware.type) {
@@ -2515,7 +2550,8 @@ io.on("connection", function(socket) {
 
 });
 
-function readFile(filePath) {
+function readFile(filePath, done) {
+  if (typeof done !== 'function') done = function() {};
   if (filePath) {
     if (filePath.length > 1) {
       var filename = path.parse(filePath)
@@ -2530,6 +2566,7 @@ function readFile(filePath) {
               ...serverText.msg('upload.failed')
             }
             uploadedgcode = "";
+            done(false);
           }
           if (data) {
             var payload = {
@@ -2539,6 +2576,7 @@ function readFile(filePath) {
             rememberRecentFile(filePath); // after-bench 5: "File terakhir" in the open dialog
             io.sockets.emit('gcodeupload', payload);
             uploadedgcode = data;
+            done(true);
             return data
           }
         });
@@ -2776,6 +2814,7 @@ function runJob(object) {
         if (trackRecovery) {
           jobRecovery.begin({
             fileName: object.fileName,
+            filePath: recentPathFor(object.fileName), // usulan UI 2: to open it again from Pemulihan
             lineOffset: object.lineOffset, // set by callers that send a slice of the editor
             lineCount: data.length,
             marks: recoveryMarks
@@ -2929,7 +2968,7 @@ function reportUnansweredLines(lines, why) {
 // job, and its own sentBuffer entry never got an "ok". The reset discards
 // whatever the controller had not yet answered, so the sender forgets it too.
 function resetController(recoveryState, reason) {
-  jobRecovery.finish(recoveryState);
+  jobRecovery.finish(recoveryState, 'reset');
   resetSenderState(reason);
   if (status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4) {
     status.comms.connectionStatus = 2;
@@ -2948,7 +2987,7 @@ function resetController(recoveryState, reason) {
 function onFirmwareBanner() {
   status.machine.pendingReset309 = false; // the reset applied the stored $309
   mythos309NeedsReset = false;
-  jobRecovery.finish('interrupted');
+  jobRecovery.finish('interrupted', 'reset');
   resetSenderState('firmware-reset');
   if (status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4) {
     status.comms.connectionStatus = 2;
@@ -2998,7 +3037,7 @@ function commandRejection(line) {
 // be answered, and those answers must still pair with them.
 function onAlarmReported() {
   alarmActive = true;
-  jobRecovery.finish('interrupted');
+  jobRecovery.finish('interrupted', 'alarm');
   reportDroppedLines(dropUnsentLines('alarm'), serverText.text('why.alarm'));
   clearTimeout(alarmAnswerTimer);
   alarmAnswerTimer = null;
@@ -3177,7 +3216,7 @@ function stopPort() {
   // pulled -> port "close"/"error", the Disconnect button, firmware flashing).
   // Snapshot BEFORE the queue is wiped a few lines down. No-op if no tracked
   // job is running.
-  jobRecovery.finish('interrupted');
+  jobRecovery.finish('interrupted', 'disconnect');
   // The queue is gone, so everything that goes with it must go too.
   // queuePointer used to be left at its old value: after a USB pull mid-job
   // the first command sent on reconnect saw "length 1 - pointer 151 < 0", was
@@ -3481,7 +3520,7 @@ function beginQuit(exitCode) {
   // P9: the quit is going ahead (any confirmation above has been answered).
   // Sync-write the recovery snapshot NOW, before the stop sequence and port
   // close below change the picture - the process may exit right after.
-  jobRecovery.finish('interrupted');
+  jobRecovery.finish('interrupted', 'quit');
 
   serialLog('info', 'Quit requested - beginning shutdown cleanup');
 
@@ -4573,7 +4612,7 @@ function stop(data) {
     // user discards it, or when the next job starts. A jog-cancel (data.jog)
     // is not a job stop.
     if (!jogOnly) {
-      jobRecovery.finish('stopped');
+      jobRecovery.finish('stopped', 'stopped');
     }
     if (!jogOnly && data && typeof data.key === 'string' && data.key) {
       // The keyboard's "Abort / Emergency" shortcut (Esc by default, upstream

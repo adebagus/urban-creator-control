@@ -197,32 +197,224 @@ function showRecoveryOffer(info) {
       return;
     }
     if (recoveryOfferOpen) return;
-    recoveryOfferOpen = true;
     recoveryMarkOffered(info); // the auto-offer on reconnect must not repeat this one
-
-    // No button starts anything. Closing it - "Tutup / Close" or the (x) - means "I no longer care
-    // about this job": the saved data is discarded (same server call as before, discardRecovery),
-    // otherwise it would be offered again at every app start. The reconnect BANNER is different:
-    // it appears mid-session, and closing it keeps the data.
-    Metro.dialog.create({
-      title: "<i class='fas fa-fw fa-route'></i> Pekerjaan belum selesai ditemukan" +
-        "<div class='recovery-title-en'>Unfinished job found</div>",
-      content: '<div class="remark warning">' + recoveryOfferInfoHtml(info) + '</div>' +
-        '<p class="text-small">' + RECOVERY_MODAL_HINT + '</p>',
-      clsDialog: 'dark',
-      closeButton: true,
-      onClose: function() {
-        recoveryOfferOpen = false;
-        // the server ignores this while a live job is being tracked
-        if (typeof socket !== 'undefined' && socket) socket.emit('discardRecovery');
-      },
-      actions: [{
-        caption: "Tutup / Close",
-        cls: "js-dialog-close",
-        onclick: function() {}
-      }]
-    });
+    // Usulan UI 2: once per note (also across app starts); closing it KEEPS the
+    // note - the Pemulihan button stays lit as the reminder.
+    if (recoveryShownBefore(info)) return;
+    recoveryRememberShown(info);
+    showRecoveryPanel(info);
   })();
+}
+
+// ---- Usulan UI 2: the Pemulihan button and its panel ------------------------
+// The note lives on the server (jobRecovery.js, job-recovery-note.json): it is
+// gone only after "Hapus catatan" or when a job of the same file completes.
+var recoveryNote = null;
+
+function recoveryNoteUsable(n) {
+  return !!n && Number.isInteger(n.resumeLine) && n.resumeLine >= 1;
+}
+
+// The tab bar button: dim without a note; orange with a dot for an unfinished
+// job (interrupted / crash...). A job stopped on purpose is listed, not lit.
+function recoveryNoteSet(note) {
+  recoveryNote = recoveryNoteUsable(note) ? note : null;
+  var lit = !!recoveryNote && RECOVERY_AUTO_OFFER_STATES.indexOf(recoveryNote.state) !== -1;
+  $('#recoveryTabBtn').toggleClass('recovery-on', lit).toggleClass('recovery-has', !!recoveryNote);
+}
+
+function recoveryShownBefore(info) {
+  try {
+    return window.localStorage.getItem('recoveryShown') === recoveryOfferKey(info);
+  } catch (e) {
+    return false;
+  }
+}
+
+function recoveryRememberShown(info) {
+  try {
+    window.localStorage.setItem('recoveryShown', recoveryOfferKey(info));
+  } catch (e) {}
+}
+
+function recoveryCauseText(cause) {
+  return t('ui:recovery.cause.' + (['crash', 'disconnect', 'alarm', 'reset', 'error', 'quit', 'stopped'].indexOf(cause) !== -1 ? cause : 'unknown'));
+}
+
+function recoveryWhen(ms) {
+  if (!(ms > 0)) return '-';
+  try {
+    return new Date(ms).toLocaleString(typeof i18nLang !== 'undefined' && i18nLang === 'en' ? 'en-GB' : 'id-ID');
+  } catch (e) {
+    return String(new Date(ms));
+  }
+}
+
+function recoveryPosText(p) {
+  if (!p) return t('ui:recovery.posUnknown');
+  return 'X ' + Number(p.x).toFixed(3) + '   Y ' + Number(p.y).toFixed(3) + '   Z ' + Number(p.z).toFixed(3);
+}
+
+// "terhenti di baris N dari M": N = the last line the controller acknowledged
+function recoveryStoppedLine(n) {
+  return n.ackedLine > 0 ? n.ackedLine : n.resumeLine;
+}
+
+// the facts of a note, [label, value] (the panel and "Salin info" use the same)
+function recoveryFacts(n) {
+  var of = n.totalLines > 0 ? t('ui:recovery.lineOf', { n: recoveryStoppedLine(n), m: n.totalLines }) : String(recoveryStoppedLine(n));
+  return [
+    [t('ui:recovery.file'), n.fileName || '-'],
+    [t('ui:recovery.when'), recoveryWhen(n.savedAt)],
+    [t('ui:recovery.cause.label'), recoveryCauseText(n.cause)],
+    [t('ui:recovery.stoppedAt'), of],
+    [t('ui:recovery.startAt'), String(recoverySuggestedLine(n.resumeLine))],
+    [t('ui:recovery.pos'), recoveryPosText(n.workPos)]
+  ];
+}
+
+function recoveryInfoText(n) {
+  var lines = [t('ui:recovery.title')].concat(recoveryFacts(n).map(function(f) {
+    return f[0] + ': ' + f[1];
+  }));
+  if (n.filePath) lines.push(n.filePath);
+  lines.push(t('ui:recovery.homeFirst'));
+  return lines.join('\n');
+}
+
+var recoveryPanelOpen = false;
+
+// The tab bar button (and the app-start notice). Nothing here moves the
+// machine: "Buka file & Mulai dari Baris K" opens the Start from Line dialog,
+// which has its own checks and its own start button. Closing keeps the note.
+function showRecoveryPanel(info) {
+  var n = recoveryNoteUsable(info) ? info : recoveryNote;
+  if (recoveryPanelOpen) return;
+  if (!n) {
+    Metro.dialog.create({
+      title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
+      content: '<p>' + t('ui:recovery.none') + '</p>',
+      clsDialog: 'dark recovery-dialog',
+      removeOnClose: true,
+      actions: [{ caption: t('ui:recovery.close'), cls: 'js-dialog-close' }]
+    });
+    return;
+  }
+  recoveryPanelOpen = true;
+  var k = recoverySuggestedLine(n.resumeLine);
+  var rows = recoveryFacts(n).map(function(f, i) {
+    return '<tr><th>' + recoveryEscapeHtml(f[0]) + '</th><td' + (i === 4 ? ' class="recovery-k"' : '') + '>' + recoveryEscapeHtml(f[1]) + '</td></tr>';
+  }).join('');
+  Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
+    content: '<table class="recovery-facts">' + rows + '</table>' +
+      (n.filePath ? '<div class="recovery-path" title="' + recoveryEscapeHtml(n.filePath) + '">' + recoveryEscapeHtml(n.filePath) + '</div>' : '') +
+      '<div class="remark warning recovery-home">' + t('ui:recovery.homeFirst') + '</div>' +
+      '<div class="recovery-copied text-small" id="recoveryCopied"></div>',
+    clsDialog: 'dark recovery-dialog',
+    closeButton: true,
+    removeOnClose: true,
+    onClose: function() {
+      recoveryPanelOpen = false; // the note stays
+    },
+    actions: [{
+      caption: '<span class="fas fa-folder-open"></span> ' + t('ui:recovery.openStart', { k: k }),
+      cls: 'js-dialog-close warning',
+      onclick: function() {
+        recoveryOpenAndStart(n);
+      }
+    }, {
+      caption: '<span class="fas fa-copy"></span> ' + t('ui:recovery.copy'),
+      cls: '',
+      onclick: function() {
+        recoveryCopyInfo(n);
+      }
+    }, {
+      caption: '<span class="fas fa-trash"></span> ' + t('ui:recovery.delete'),
+      cls: 'js-dialog-close alert',
+      onclick: function() {
+        recoveryAskDelete();
+      }
+    }, {
+      caption: t('ui:recovery.close'),
+      cls: 'js-dialog-close'
+    }]
+  });
+}
+
+// The file in the editor is the note's: straight to Start from Line (K filled
+// in). Otherwise the server opens the note's file from disk (if it is still
+// there), then the same dialog.
+function recoveryOpenAndStart(n) {
+  if (recoveryEditorHasProgram() && typeof loadedFileName !== 'undefined' && loadedFileName === n.fileName) {
+    recoveryStartAt(n.resumeLine);
+    return;
+  }
+  if (typeof socket === 'undefined' || !socket) return;
+  socket.emit('openRecoveryFile', function(r) {
+    if (r && r.ok) {
+      setTimeout(function() {
+        recoveryStartAt(n.resumeLine);
+      }, 300); // the editor has the file (gcodeupload came first); let the view settle
+      return;
+    }
+    Metro.dialog.create({
+      title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
+      content: '<p>' + t('ui:recovery.fileMissing', { k: recoverySuggestedLine(n.resumeLine) }) + '</p>' +
+        (r && r.path ? '<div class="recovery-path">' + recoveryEscapeHtml(r.path) + '</div>' : ''),
+      clsDialog: 'dark recovery-dialog',
+      removeOnClose: true,
+      actions: [{ caption: t('ui:recovery.close'), cls: 'js-dialog-close' }]
+    });
+  });
+}
+
+function recoveryCopyInfo(n) {
+  var text = recoveryInfoText(n);
+  var done = function() {
+    $('#recoveryCopied').text(t('ui:recovery.copied'));
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function() {
+        recoveryCopyFallback(text);
+        done();
+      });
+      return;
+    }
+  } catch (e) {}
+  recoveryCopyFallback(text);
+  done();
+}
+
+function recoveryCopyFallback(text) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) {}
+}
+
+function recoveryAskDelete() {
+  Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-trash'></i> " + t('ui:recovery.deleteTitle'),
+    content: '<p>' + t('ui:recovery.deleteAsk') + '</p>',
+    clsDialog: 'dark recovery-dialog',
+    removeOnClose: true,
+    actions: [{
+      caption: t('ui:recovery.deleteYes'),
+      cls: 'js-dialog-close alert',
+      onclick: function() {
+        if (typeof socket !== 'undefined' && socket) socket.emit('discardRecovery');
+      }
+    }, {
+      caption: t('ui:recovery.cancel'),
+      cls: 'js-dialog-close'
+    }]
+  });
 }
 
 // ---- Offer on controller (re)connect --------------------------------------

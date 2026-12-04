@@ -497,6 +497,11 @@ function initSocket() {
   // connection this session) and is offering to recover it. The LAN
   // Jog-from-Phone page shares this file but has no recovery UI - and must
   // not pop a dialog on a phone - so it ignores this.
+  // usulan UI 2: the Pemulihan button follows the note (sent on connect and whenever it changes)
+  socket.on('recoveryNote', function(note) {
+    if (typeof recoveryNoteSet === 'function') recoveryNoteSet(note);
+  });
+
   socket.on('recoveryOffer', function(info) {
     if (isJogWidget) return;
     if (typeof showRecoveryOffer === 'function') {

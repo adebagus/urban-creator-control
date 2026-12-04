@@ -581,5 +581,40 @@
   },
   "tabbar": {
     "langTip": "Bahasa tampilan (koneksi mesin tidak terputus)"
+  },
+  "recovery": {
+    "button": "Pemulihan",
+    "buttonTip": "Catatan job terputus: baris terakhir, file, posisi - klik untuk melanjutkan",
+    "title": "Pemulihan job terputus",
+    "none": "Tidak ada catatan job terputus.",
+    "file": "File",
+    "when": "Waktu terputus",
+    "cause": {
+      "label": "Penyebab",
+      "crash": "App / PC mati mendadak (mati lampu / crash)",
+      "disconnect": "Koneksi ke controller terputus (USB / port)",
+      "alarm": "ALARM di controller",
+      "reset": "Controller ter-reset (Restart / tombol reset / hard limit)",
+      "error": "Baris ditolak controller (error)",
+      "quit": "App ditutup saat job berjalan",
+      "stopped": "Dihentikan (Hentikan Job)",
+      "unknown": "Tidak diketahui"
+    },
+    "stoppedAt": "Terhenti di baris",
+    "lineOf": "{n} dari {m}",
+    "startAt": "Disarankan mulai baris",
+    "pos": "Posisi kerja terakhir",
+    "posUnknown": "tidak diketahui",
+    "homeFirst": "Homing / Set Zero dulu sebelum melanjutkan (posisi bisa bergeser setelah terputus).",
+    "openStart": "Buka file & Mulai dari Baris {k}",
+    "copy": "Salin info",
+    "copied": "Info tersalin.",
+    "delete": "Hapus catatan",
+    "deleteTitle": "Hapus catatan pemulihan?",
+    "deleteAsk": "Catatan job terputus ini dihapus dan tombol Pemulihan padam. File G-code tidak ikut terhapus.",
+    "deleteYes": "Ya, hapus catatan",
+    "cancel": "Batal",
+    "close": "Tutup",
+    "fileMissing": "File tidak ditemukan lagi di disk. Buka file-nya lewat Buka G-CODE, lalu Mulai dari Baris {k}."
   }
 }
