@@ -628,6 +628,21 @@
     "close": "Close",
     "fileMissing": "The file is no longer on the disk. Open it with Open G-CODE, then Start from Line {k}.",
     "wcs": "Coordinate system",
-    "modals": "Last modal state"
+    "modals": "Last modal state",
+    "flowHoming": "Steps to resume (machine with homing)",
+    "flowNoHoming": "Steps to resume (machine without homing)",
+    "noHomingWhy": "Without homing the zero is lost after a power cut; probe again at the same corner.",
+    "stepHome": "Homing",
+    "doHome": "Home",
+    "stepProbeZ": "Probe Z (if the bit was changed / taken out)",
+    "doProbeZ": "Open the Probe Z tab",
+    "stepProbeXYZ": "Probe XYZ again at the same corner",
+    "doProbeXYZ": "Open the XYZ Corner tab",
+    "optional": "optional",
+    "stepGo": "Continue: Start from Line {k}",
+    "goStart": "Continue: Start from Line {k}",
+    "skipTitle": "Steps not done yet",
+    "skipAsk": "The required step is not marked done. Continue only if the work zero is right.",
+    "skipYes": "I set the zero myself"
   }
 }

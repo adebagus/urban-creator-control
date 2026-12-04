@@ -1027,6 +1027,7 @@ function initSocket() {
 
 
     laststatus = status;
+    if (typeof recoveryWatchStatus === 'function') recoveryWatchStatus(status); // Pemulihan 2b: homing done
     waitingForStatus = false;
 
     // P8: current-tool overlay on the 3D View (only shown while ATC is

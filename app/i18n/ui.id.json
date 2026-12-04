@@ -628,6 +628,21 @@
     "close": "Tutup",
     "fileMissing": "File tidak ditemukan lagi di disk. Buka file-nya lewat Buka G-CODE, lalu Mulai dari Baris {k}.",
     "wcs": "Sistem koordinat",
-    "modals": "Modal terakhir"
+    "modals": "Modal terakhir",
+    "flowHoming": "Langkah melanjutkan (mesin dengan homing)",
+    "flowNoHoming": "Langkah melanjutkan (mesin tanpa homing)",
+    "noHomingWhy": "Tanpa homing, posisi nol hilang setelah mati listrik; probe ulang di pojok yang sama.",
+    "stepHome": "Homing",
+    "doHome": "Homing",
+    "stepProbeZ": "Probe Z (bila bit diganti / dilepas)",
+    "doProbeZ": "Buka tab Probe Z",
+    "stepProbeXYZ": "Probe ulang XYZ di pojok yang sama",
+    "doProbeXYZ": "Buka tab XYZ Pojok",
+    "optional": "opsional",
+    "stepGo": "Lanjut: Mulai dari Baris {k}",
+    "goStart": "Lanjut: Mulai dari Baris {k}",
+    "skipTitle": "Langkah belum selesai",
+    "skipAsk": "Langkah wajib belum ditandai selesai. Lanjut hanya bila nol kerja sudah benar.",
+    "skipYes": "Saya sudah set nol sendiri"
   }
 }

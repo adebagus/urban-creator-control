@@ -293,6 +293,114 @@ function recoveryInfoText(n) {
 
 var recoveryPanelOpen = false;
 
+// ---- Pemulihan 2b: the way back depends on the machine ($22) ----
+// Homing on:  1 Homing -> 2 (optional) Probe Z -> 3 Lanjut
+// Homing off: 1 Probe XYZ again at the same corner -> 2 Lanjut (without
+//             homing the zero is lost after a power cut)
+// Each step has its own button and a tick once done; Lanjut opens once the
+// required step is done - or after "Saya sudah set nol sendiri" (asked).
+var recoveryFlow = { key: '', probedZ: false, probedXYZ: false, wait: '' };
+
+function recoveryHomingOn() {
+  var v = typeof grblParams !== 'undefined' && grblParams ? parseInt(grblParams.$22, 10) : NaN;
+  return isFinite(v) && (v & 1) === 1;
+}
+
+function recoveryHomedNow() {
+  return typeof laststatus !== 'undefined' && !!laststatus && !!laststatus.machine && !!laststatus.machine.modals && laststatus.machine.modals.homedOk === true;
+}
+
+function recoveryFlowFor(n) {
+  var key = recoveryOfferKey(n);
+  if (recoveryFlow.key !== key) recoveryFlow = { key: key, probedZ: false, probedXYZ: false, wait: '' };
+  return recoveryFlow;
+}
+
+// [{ id, label, button, required, done }]
+function recoverySteps(n) {
+  var f = recoveryFlowFor(n);
+  if (recoveryHomingOn()) {
+    return [
+      { id: 'home', label: t('ui:recovery.stepHome'), button: t('ui:recovery.doHome'), required: true, done: recoveryHomedNow() },
+      { id: 'probeZ', label: t('ui:recovery.stepProbeZ'), button: t('ui:recovery.doProbeZ'), required: false, done: f.probedZ }
+    ];
+  }
+  return [{ id: 'probeXYZ', label: t('ui:recovery.stepProbeXYZ'), button: t('ui:recovery.doProbeXYZ'), required: true, done: f.probedXYZ }];
+}
+
+function recoveryReady(n) {
+  return recoverySteps(n).every(function(st) {
+    return st.done || !st.required;
+  });
+}
+
+function recoveryStepsHtml(n) {
+  var steps = recoverySteps(n);
+  var html = '<div class="recovery-steps"><div class="recovery-steps-h">' + t(recoveryHomingOn() ? 'ui:recovery.flowHoming' : 'ui:recovery.flowNoHoming') + '</div>';
+  if (!recoveryHomingOn()) html += '<p class="recovery-why">' + t('ui:recovery.noHomingWhy') + '</p>';
+  steps.forEach(function(st, i) {
+    html += '<div class="recovery-step' + (st.done ? ' done' : '') + '"><span class="recovery-step-n">' + (st.done ? '✓' : i + 1) + '</span> ' +
+      '<span class="recovery-step-l">' + st.label + (st.required ? '' : ' <small>(' + t('ui:recovery.optional') + ')</small>') + '</span>' +
+      '<button type="button" class="button small recovery-step-btn" data-step="' + st.id + '">' + st.button + '</button></div>';
+  });
+  html += '<div class="recovery-step recovery-step-go"><span class="recovery-step-n">' + (steps.length + 1) + '</span> <span class="recovery-step-l">' + t('ui:recovery.stepGo', { k: recoverySuggestedLine(n.resumeLine) }) + '</span></div>';
+  return html + '</div>';
+}
+
+// a step's button: the dialog closes, the user does it, the panel comes back
+function recoveryDoStep(id, n) {
+  var f = recoveryFlowFor(n);
+  if (id === 'home') {
+    f.wait = 'home';
+    if (typeof home === 'function') home();
+    return;
+  }
+  f.wait = id;
+  if (typeof probePanelOpen === 'function') probePanelOpen(id === 'probeZ' ? 'z' : 'xyz');
+}
+
+// the Probe panel finished a probe (probe-panel.js)
+function recoveryProbeDone(tab) {
+  if (!recoveryNote || recoveryFlow.key !== recoveryOfferKey(recoveryNote)) return;
+  if (tab === 'z') recoveryFlow.probedZ = true;
+  if (tab === 'xyz') recoveryFlow.probedXYZ = true;
+  if (recoveryFlow.wait === 'probeZ' || recoveryFlow.wait === 'probeXYZ') {
+    recoveryFlow.wait = '';
+    setTimeout(function() { showRecoveryPanel(); }, 600);
+  }
+}
+
+// every status (websocket.js): homing came back done -> the panel again
+function recoveryWatchStatus(st) {
+  if (recoveryFlow.wait !== 'home' || !st || !st.machine || !st.machine.modals) return;
+  if (st.machine.modals.homedOk === true && st.comms && (st.comms.connectionStatus === 1 || st.comms.connectionStatus === 2)) {
+    recoveryFlow.wait = '';
+    setTimeout(function() { showRecoveryPanel(); }, 300);
+  }
+}
+
+// Lanjut: open the file and Start from Line - straight when the steps are
+// done, otherwise only after "Saya sudah set nol sendiri"
+function recoveryGo(n) {
+  if (recoveryReady(n)) {
+    recoveryOpenAndStart(n);
+    return;
+  }
+  Metro.dialog.create({
+    title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.skipTitle'),
+    content: '<p>' + t('ui:recovery.skipAsk') + '</p>',
+    clsDialog: 'dark recovery-dialog',
+    removeOnClose: true,
+    actions: [{
+      caption: t('ui:recovery.skipYes'),
+      cls: 'js-dialog-close warning',
+      onclick: function() {
+        recoveryOpenAndStart(n);
+      }
+    }, { caption: t('ui:recovery.cancel'), cls: 'js-dialog-close' }]
+  });
+}
+
 // The tab bar button (and the app-start notice). Nothing here moves the
 // machine: "Buka file & Mulai dari Baris K" opens the Start from Line dialog,
 // which has its own checks and its own start button. Closing keeps the note.
@@ -314,11 +422,11 @@ function showRecoveryPanel(info) {
   var rows = recoveryFacts(n).map(function(f, i) {
     return '<tr><th>' + recoveryEscapeHtml(f[0]) + '</th><td' + (i === 4 ? ' class="recovery-k"' : '') + '>' + recoveryEscapeHtml(f[1]) + '</td></tr>';
   }).join('');
-  Metro.dialog.create({
+  var dlg = Metro.dialog.create({
     title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
     content: '<table class="recovery-facts">' + rows + '</table>' +
       (n.filePath ? '<div class="recovery-path" title="' + recoveryEscapeHtml(n.filePath) + '">' + recoveryEscapeHtml(n.filePath) + '</div>' : '') +
-      '<div class="remark warning recovery-home">' + t('ui:recovery.homeFirst') + '</div>' +
+      recoveryStepsHtml(n) +
       '<div class="recovery-copied text-small" id="recoveryCopied"></div>',
     clsDialog: 'dark recovery-dialog',
     closeButton: true,
@@ -327,10 +435,10 @@ function showRecoveryPanel(info) {
       recoveryPanelOpen = false; // the note stays
     },
     actions: [{
-      caption: '<span class="fas fa-folder-open"></span> ' + t('ui:recovery.openStart', { k: k }),
-      cls: 'js-dialog-close warning',
+      caption: '<span class="fas fa-play"></span> ' + t('ui:recovery.goStart', { k: k }),
+      cls: 'js-dialog-close ' + (recoveryReady(n) ? 'warning' : 'recovery-go-later'),
       onclick: function() {
-        recoveryOpenAndStart(n);
+        recoveryGo(n);
       }
     }, {
       caption: '<span class="fas fa-copy"></span> ' + t('ui:recovery.copy'),
@@ -348,6 +456,12 @@ function showRecoveryPanel(info) {
       caption: t('ui:recovery.close'),
       cls: 'js-dialog-close'
     }]
+  });
+  $(dlg).on('click', '.recovery-step-btn', function() {
+    var id = $(this).attr('data-step');
+    if (dlg && typeof Metro !== 'undefined' && Metro.dialog.close) Metro.dialog.close(dlg);
+    recoveryPanelOpen = false;
+    recoveryDoStep(id, n);
   });
 }
 

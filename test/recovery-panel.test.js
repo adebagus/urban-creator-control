@@ -26,8 +26,9 @@ function fn(name) {
 const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine', 'recoveryOfferKey', 'recoveryMarkOffered', 'showRecoveryOffer',
   'recoveryNoteUsable', 'recoveryNoteSet', 'recoveryShownBefore', 'recoveryRememberShown', 'recoveryCauseText', 'recoveryWhen', 'recoveryPosText',
   'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
-  'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt'];
-const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen'];
+  'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt',
+  'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo'];
+const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var recoveryFlow'];
 
 function tFor(lang) {
   return (key, vars) => {
@@ -48,7 +49,11 @@ function env(opts = {}) {
     editor: { getValue: () => (opts.program === undefined ? 'G0 X0\nG1 X1 F100\n' : opts.program), session: { getLength: () => 1000 } },
     gcode: false,
     loadedFileName: opts.loaded || '',
-    Metro: { dialog: { create: (o) => { e.dialogs.push(o); return {}; } } },
+    Metro: { dialog: { create: (o) => { const d = { opts: o }; o.__el = d; e.dialogs.push(o); return d; }, close: () => { e.closed = (e.closed || 0) + 1; } } },
+    grblParams: opts.homing === undefined ? {} : { $22: opts.homing ? '1' : '0' },
+    laststatus: { machine: { modals: { homedOk: !!opts.homed } }, comms: { connectionStatus: 2 } },
+    home: () => e.started.push('home'),
+    probePanelOpen: (tab) => e.started.push(['probePanelOpen', tab]),
     socket: { emit: (ev, a) => { e.emitted.push(ev); if (typeof a === 'function' && ev === 'openRecoveryFile') a(e.ack); } },
     setTimeout: (f) => { e.pending.push(f); },
     navigator: { clipboard: { writeText: (s) => { e.clip = s; return { then: (ok) => ok() }; } } },
@@ -60,6 +65,7 @@ function env(opts = {}) {
       return {
         toggleClass(c, on) { e.classes[sel] = Object.assign(e.classes[sel] || {}, { [c]: !!on }); return this; },
         text(v) { e.text[sel] = v; return this; },
+        on(ev, filter, f) { if (sel && sel.opts) sel.opts.__on = { ev, filter, f }; return this; },
       };
     },
   };
@@ -94,11 +100,11 @@ test('the panel: file, when, why, "terhenti di baris N dari M", "disarankan mula
   const d = e.last();
   assert.match(d.title, /Pemulihan job terputus/);
   const c = d.content;
-  for (const s of ['tutup-kotak.nc', 'Koneksi ke controller terputus (USB / port)', '1502 dari 4200', '<td class="recovery-k">1493</td>', 'X 120.500   Y 33.250   Z -3.000', 'Homing / Set Zero dulu', 'D:\\cnc\\tutup-kotak.nc']) {
+  for (const s of ['tutup-kotak.nc', 'Koneksi ke controller terputus (USB / port)', '1502 dari 4200', '<td class="recovery-k">1493</td>', 'X 120.500   Y 33.250   Z -3.000', 'Probe ulang XYZ di pojok yang sama', 'D:\\cnc\\tutup-kotak.nc']) {
     assert.ok(c.includes(s), s + ' in ' + c);
   }
   assert.ok(/2026/.test(c), 'the time it stopped');
-  assert.deepEqual(Array.from(d.actions, (a) => a.caption.replace(/<[^>]+>\s*/g, '')), ['Buka file & Mulai dari Baris 1493', 'Salin info', 'Hapus catatan', 'Tutup']);
+  assert.deepEqual(Array.from(d.actions, (a) => a.caption.replace(/<[^>]+>\s*/g, '')), ['Lanjut: Mulai dari Baris 1493', 'Salin info', 'Hapus catatan', 'Tutup']);
   // unknown position / no total / every cause has a text in both languages
   e.ctx.recoveryPanelOpen = false; vm.runInContext('recoveryPanelOpen = false', e.ctx);
   e.ctx.showRecoveryPanel(NOTE({ workPos: null, totalLines: 0, ackedLine: 0 }));
@@ -147,18 +153,18 @@ test('the app-start notice is the same panel, once per note (also across restart
 });
 
 test('"Buka file & Mulai dari Baris K": the loaded file -> Start from Line (K filled in); otherwise the server opens the note\'s file first', () => {
-  const same = env({ loaded: 'tutup-kotak.nc' });
+  const same = env({ loaded: 'tutup-kotak.nc', homing: true, homed: true });
   same.ctx.showRecoveryPanel(NOTE());
   same.last().actions[0].onclick();
   assert.deepEqual(same.started, [['showStartFromLine', 1503, 'recovery']], 'showStartFromLine suggests 1503 - 10 = 1493');
   assert.deepEqual(same.emitted, []);
-  const other = env({ loaded: 'lain.nc', ack: { ok: true, path: 'D:\\cnc\\tutup-kotak.nc' } });
+  const other = env({ loaded: 'lain.nc', ack: { ok: true, path: 'D:\\cnc\\tutup-kotak.nc' }, homing: true, homed: true });
   other.ctx.showRecoveryPanel(NOTE());
   other.last().actions[0].onclick();
   assert.deepEqual(other.emitted, ['openRecoveryFile']);
   other.flush();
   assert.deepEqual(other.started, [['showStartFromLine', 1503, 'recovery']]);
-  const gone = env({ loaded: '', ack: { ok: false, path: 'D:\\cnc\\tutup-kotak.nc' } });
+  const gone = env({ loaded: '', ack: { ok: false, path: 'D:\\cnc\\tutup-kotak.nc' }, homing: true, homed: true });
   gone.ctx.showRecoveryPanel(NOTE());
   gone.last().actions[0].onclick();
   gone.flush();
@@ -195,7 +201,7 @@ test('English', () => {
   const e = env({ lang: 'en' });
   e.ctx.showRecoveryPanel(NOTE({ cause: 'crash' }));
   assert.match(e.last().content, /App \/ PC went down \(power cut \/ crash\)[\s\S]*1502 of 4200/);
-  assert.match(e.last().actions[0].caption, /Open file &amp; Start from Line 1493|Open file & Start from Line 1493/);
+  assert.match(e.last().actions[0].caption, /Continue: Start from Line 1493/);
 });
 
 test('wiring: the tab bar button, the socket event, the server pushes the note on connect and on every change', () => {
@@ -249,4 +255,71 @@ test('2a: the panel shows the coordinate system and the last modal state', () =>
   vm.runInContext('recoveryPanelOpen = false', e.ctx);
   e.ctx.showRecoveryPanel(NOTE({ modals: null }));
   assert.ok(e.last().content.includes('<th>Sistem koordinat</th><td>-</td>'));
+});
+
+// ---- Pemulihan 2b: the steps depend on $22 ----
+const stepIds = (e) => [...e.last().content.matchAll(/data-step="(\w+)"/g)].map((m) => m[1]);
+
+test('2b: homing on ($22=1): 1 Homing -> 2 (optional) Probe Z -> 3 Lanjut; Lanjut waits for homing', () => {
+  const e = env({ homing: true, homed: false });
+  e.ctx.recoveryNoteSet(NOTE()); // as the server sends it
+  e.ctx.showRecoveryPanel(NOTE());
+  assert.deepEqual(stepIds(e), ['home', 'probeZ']);
+  assert.match(e.last().content, /Langkah melanjutkan \(mesin dengan homing\)/);
+  assert.match(e.last().content, /Probe Z \(bila bit diganti \/ dilepas\) <small>\(opsional\)<\/small>/);
+  assert.doesNotMatch(e.last().content, /Tanpa homing, posisi nol hilang/);
+  assert.match(e.last().actions[0].cls, /recovery-go-later/, 'not ready yet');
+  // Homing: the dialog goes, $H, and the panel comes back when homing answered ok
+  const btn = e.dialogs[0].__el.opts.__on;
+  assert.equal(btn.filter, '.recovery-step-btn');
+  e.ctx.$ = ((orig) => (x) => (x && x.getAttribute ? { attr: () => x.getAttribute() } : orig(x)))(e.ctx.$);
+  btn.f.call({ getAttribute: () => 'home' });
+  assert.ok(e.started.includes('home'));
+  e.ctx.recoveryWatchStatus({ machine: { modals: { homedOk: true } }, comms: { connectionStatus: 2 } });
+  e.ctx.laststatus.machine.modals.homedOk = true;
+  vm.runInContext('recoveryPanelOpen = false', e.ctx);
+  e.flush();
+  const again = e.last();
+  assert.match(again.content, /<div class="recovery-step done"><span class="recovery-step-n">✓<\/span> <span class="recovery-step-l">Homing/);
+  assert.match(again.actions[0].cls, /warning/, 'Lanjut ready after homing (Probe Z is optional)');
+});
+
+test('2b: homing off ($22=0): 1 Probe XYZ again at the same corner -> 2 Lanjut, with the reason', () => {
+  const e = env({ homing: false });
+  e.ctx.showRecoveryPanel(NOTE());
+  assert.deepEqual(stepIds(e), ['probeXYZ']);
+  assert.match(e.last().content, /Tanpa homing, posisi nol hilang setelah mati listrik; probe ulang di pojok yang sama\./);
+  assert.match(e.last().content, /Lanjut: Mulai dari Baris 1493/);
+  // the XYZ probe done (the Probe panel tells us) -> tick, the panel back, Lanjut ready
+  e.ctx.recoveryNoteSet(NOTE());
+  e.ctx.$ = ((orig) => (x) => (x && x.getAttribute ? { attr: () => x.getAttribute() } : orig(x)))(e.ctx.$);
+  e.last().__el.opts.__on.f.call({ getAttribute: () => 'probeXYZ' });
+  assert.deepEqual(e.started.pop(), ['probePanelOpen', 'xyz']);
+  e.ctx.recoveryProbeDone('z'); // a Z probe is not the XYZ one
+  e.ctx.recoveryProbeDone('xyz');
+  vm.runInContext('recoveryPanelOpen = false', e.ctx);
+  e.flush();
+  assert.match(e.last().content, /recovery-step done[\s\S]*Probe ulang XYZ/);
+  assert.match(e.last().actions[0].cls, /warning/);
+});
+
+test('2b: Lanjut before the required step: asks "Saya sudah set nol sendiri" first; only that goes on', () => {
+  const e = env({ homing: false, loaded: 'tutup-kotak.nc' });
+  e.ctx.showRecoveryPanel(NOTE());
+  e.last().actions[0].onclick();
+  const ask = e.last();
+  assert.match(ask.title, /Langkah belum selesai/);
+  assert.equal(ask.actions[0].caption, 'Saya sudah set nol sendiri');
+  assert.deepEqual(e.started, []);
+  ask.actions[0].onclick();
+  assert.deepEqual(e.started, [['showStartFromLine', 1503, 'recovery']]);
+  for (const l of ['id', 'en']) for (const k of ['flowHoming', 'flowNoHoming', 'noHomingWhy', 'stepHome', 'doHome', 'stepProbeZ', 'doProbeZ', 'stepProbeXYZ', 'doProbeXYZ', 'optional', 'stepGo', 'goStart', 'skipTitle', 'skipAsk', 'skipYes']) assert.ok(UI[l].recovery[k], l + ' ' + k);
+});
+
+test('2b: wiring - homedOk only from a full $H answered ok, gone at a reset / disconnect; the Probe panel and the status feed the steps', () => {
+  const idx = read('index.js');
+  assert.match(idx, /command = sentBuffer\.shift\(\);\s*sentBufferInternal\.shift\(\);\s*noteAnswerAfterAlarm\(\);\s*if \(typeof command === 'string' && \/\^\\\$H\$\/i\.test\(command\.trim\(\)\)\) status\.machine\.modals\.homedOk = true;/);
+  assert.equal((idx.match(/status\.machine\.modals\.homedOk = false;/g) || []).length, 3);
+  assert.match(read('app/js/probe-panel.js'), /if \(typeof recoveryProbeDone === 'function'\) recoveryProbeDone\(plan\.tab\);/);
+  assert.match(read('app/js/websocket.js'), /laststatus = status;\s*if \(typeof recoveryWatchStatus === 'function'\) recoveryWatchStatus\(status\);/);
 });

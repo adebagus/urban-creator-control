@@ -722,7 +722,8 @@ var status = {
       // programmode: "M0", // M0, M1, M2, M30
       spindlestate: "M5", // M3, M4, M5
       coolantstate: "M9", // M7, M8, M9
-      homedRecently: false
+      homedRecently: false,
+      homedOk: false // Pemulihan 2b/2c: a full $H answered "ok" since the last reset / connect
       // tool: "0",
       // spindle: "0",
       // feedrate: "0"
@@ -1697,6 +1698,7 @@ io.on("connection", function(socket) {
             //   }
             // }, 200);
             status.machine.modals.homedRecently = false;
+            status.machine.modals.homedOk = false; // a reset: the position is gone
           } else if (data.indexOf("LPC176") >= 0) { // LPC1768 or LPC1769 should be Smoothieware
             status.comms.blocked = false;
             debug_log("Smoothieware detected");
@@ -1743,6 +1745,7 @@ io.on("connection", function(socket) {
               command = sentBuffer.shift();
               sentBufferInternal.shift();
               noteAnswerAfterAlarm();
+              if (typeof command === 'string' && /^\$H$/i.test(command.trim())) status.machine.modals.homedOk = true; // Pemulihan 2b
               if (/^\$RST=/i.test(String(command).trim())) {
                 controllerSettings = {}; // restored: unknown until the next $$
               } else {
@@ -2011,6 +2014,7 @@ io.on("connection", function(socket) {
               lastControllerRx = Date.now(); // the watchdog's window starts now
               statusLoop = setInterval(statusTick, 200);
               status.machine.modals.homedRecently = false;
+              status.machine.modals.homedOk = false; // a reset: the position is gone
             }
 
             if (data.type == "usb") {
@@ -3242,6 +3246,7 @@ function stopPort() {
   // Snapshot BEFORE the queue is wiped a few lines down. No-op if no tracked
   // job is running.
   jobRecovery.finish('interrupted', 'disconnect');
+  status.machine.modals.homedOk = false; // Pemulihan 2b: a new connection has to home again
   // The queue is gone, so everything that goes with it must go too.
   // queuePointer used to be left at its old value: after a USB pull mid-job
   // the first command sent on reconnect saw "length 1 - pointer 151 < 0", was
