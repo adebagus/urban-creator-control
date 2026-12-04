@@ -45,6 +45,9 @@ var xmin = 0,
 var machineCoordinateSpace = false;
 
 function drawWorkspace(xmin, xmax, ymin, ymax) {
+  // bench Des 2026 (7): a redraw (theme) added a second simulation marker,
+  // grid and lights to the same group - the simulation moved the new marker
+  while (workspace.children.length) workspace.remove(workspace.children[0]);
 
   if (!xmin) xmin = 0;
   if (!ymin) ymin = 0;

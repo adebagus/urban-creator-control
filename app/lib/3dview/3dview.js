@@ -1,7 +1,42 @@
 var object;
-var simIdx, draw, line, timefactor = 1,
+var simIdx = 0, draw, line, timefactor = 1,
   object, simRunning = false,
   simSingleLine = -1;
+var simPaused = false;
+
+// Bench Des 2026 (7): "Simulasi - alat diam saja". The worker times a G0
+// without an F at 100 mm/min (its run-time estimate), so at 1x the first rapid
+// of a file took ~40 s and the bit looked frozen. The simulation times a rapid
+// from its length and the machine's rapid rate ($110-$112, else 3000 mm/min);
+// cutting moves keep the time from their F. Display only: nothing is sent.
+var SIM_SPEEDS = [1, 2, 5, 10];
+var SIM_RAPID_DEFAULT = 3000; // mm/min
+
+function simRapidRate() {
+  var r = [];
+  if (typeof grblParams !== 'undefined' && grblParams) {
+    ['$110', '$111', '$112'].forEach(function(k) {
+      var v = parseFloat(grblParams[k]);
+      if (v > 0) r.push(v);
+    });
+  }
+  return r.length ? Math.min.apply(null, r) : SIM_RAPID_DEFAULT;
+}
+
+// seconds for the move that ends at points[i] (pure: the tests run it)
+function simSegmentSeconds(points, i, inch, rapid, factor) {
+  var p = points[i];
+  if (!p) return 0;
+  var sec;
+  if (p.g === 0) {
+    var q = points[i - 1] || p;
+    var d = Math.sqrt(Math.pow(p.x - q.x, 2) + Math.pow(p.y - q.y, 2) + Math.pow(p.z - q.z, 2)) * (inch ? 25.4 : 1);
+    sec = d / (rapid > 0 ? rapid : SIM_RAPID_DEFAULT) * 60;
+  } else {
+    sec = (p.timeMins || 0) * 60;
+  }
+  return sec / (factor > 0 ? factor : 1);
+}
 
 var loader = new THREE.ObjectLoader();
 
@@ -175,10 +210,21 @@ function parseGcodeInWebWorker(gcode) {
   }
 };
 
+// 1x -> 2x -> 5x -> 10x -> 1x (a running simulation follows from its next move)
 function simSpeed() {
-  timefactor = timefactor * 10;
-  if (timefactor > 1024) timefactor = 0.1;
+  var i = SIM_SPEEDS.indexOf(timefactor);
+  timefactor = SIM_SPEEDS[(i + 1) % SIM_SPEEDS.length];
   $('#simspeedval').text(timefactor);
+}
+
+// Jeda / Lanjut: the bit stops where it is and goes on from there
+function simPause() {
+  if (!simRunning) return;
+  simPaused = !simPaused;
+  if (simPaused) TweenMax.pauseAll(true, true);
+  else TweenMax.resumeAll(true, true);
+  $('#pauseSimBtn').toggleClass('sim-paused', simPaused);
+  $('#pauseSimLabel').text(t(simPaused ? 'ui:view.resumeSim' : 'ui:view.pauseSim'));
 }
 
 function runSimFrom(startindex, singleLineOnly) {
@@ -240,8 +286,10 @@ function sim() {
 
     $('#runSimBtn').hide()
     $('#stopSimBtn').show()
+    $('#pauseSimBtn').show()
     clearSceneFlag = true;
     simRunning = true;
+    simPaused = false;
     // timefactor = 1;
     $('#simspeedval').text(timefactor);
     $('#simstartbtn').attr('disabled', true);
@@ -270,10 +318,8 @@ function runSim() {
   //$("#conetext").html(`<span class="tally success drop-shadow">Line ` + simIdx + ": " + editor.session.getLine(simIdx) + `</span>`);
 
 
-  var simTime = object.userData.linePoints[simIdx].timeMins / timefactor;
-  $('#gcodesent').html("Sim Line: " + parseInt(simIdx) - 1);
-
-  var simTimeInSec = simTime * 60;
+  var simTimeInSec = simSegmentSeconds(object.userData.linePoints, simIdx, object.userData.inch, simRapidRate(), timefactor);
+  $('#gcodesent').html("Sim Line: " + (parseInt(simIdx, 10) - 1));
 
   if (!disable3Drealtimepos) {
     if (!object.userData.linePoints[simIdx].fake) {
@@ -320,11 +366,16 @@ function runSim() {
 
 
 function simstop() {
+  if (typeof TweenMax !== 'undefined' && typeof cone !== 'undefined' && cone) TweenMax.killTweensOf(cone.position); // the bit stops now, not at the end of its move
+  if (simPaused && typeof TweenMax !== 'undefined') TweenMax.resumeAll(true, true);
+  simPaused = false;
   simIdx = 0;
   simRunning = false;
   simSingleLine = -1;
   $('#runSimBtn').show()
   $('#stopSimBtn').hide()
+  $('#pauseSimBtn').hide().removeClass('sim-paused')
+  $('#pauseSimLabel').text(t('ui:view.pauseSim'))
   // timefactor = 1;
   $('#simspeedval').text(timefactor);
   editor.gotoLine(0)

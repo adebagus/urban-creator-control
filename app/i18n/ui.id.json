@@ -235,7 +235,10 @@
     "right": "Kanan",
     "rightTip": "Tampak kanan",
     "iso": "Iso",
-    "isoTip": "Tampak isometrik"
+    "isoTip": "Tampak isometrik",
+    "pauseSim": "Jeda Sim",
+    "resumeSim": "Lanjut Sim",
+    "pauseSimTip": "Jeda / lanjutkan simulasi (hanya tampilan, tidak ada yang dikirim ke mesin)"
   },
   "update": {
     "console": "Klik \"Download Updates\" di atas",

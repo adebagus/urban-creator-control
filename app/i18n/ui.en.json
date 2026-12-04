@@ -235,7 +235,10 @@
     "right": "Right",
     "rightTip": "Right view",
     "iso": "Iso",
-    "isoTip": "Isometric view"
+    "isoTip": "Isometric view",
+    "pauseSim": "Pause Sim",
+    "resumeSim": "Resume Sim",
+    "pauseSimTip": "Pause / resume the simulation (display only, nothing is sent to the machine)"
   },
   "update": {
     "console": "Click \"Download Updates\" above",
