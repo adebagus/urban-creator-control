@@ -99,12 +99,12 @@ test('the list dialog runs the ORIGINAL item (its onclick, or its file input) - 
   assert.match(SRC, /rememberRecentFile\(filePath\);/);
 });
 
-test('recent files: newest first, no duplicates, at most 8, a broken store is an empty list', () => {
+test('recent files: newest first, no duplicates, at most 5 (usulan UI 5), a broken store is an empty list', () => {
   const SRC = read('index.js');
   const grab = (n) => SRC.slice(SRC.indexOf('function ' + n + '('), SRC.indexOf('\n}\n', SRC.indexOf('function ' + n + '(')) + 2);
   let disk = {};
   const ctx = {
-    RECENT_FILES_MAX: 8,
+    RECENT_FILES_MAX: 5,
     path: require('node:path'),
     getUserDataDir: () => '/ud',
     fs: { readFileSync: (p) => { if (!(p in disk)) throw new Error('none'); return disk[p]; }, writeFileSync: (p, d) => { disk[p] = d; } },
@@ -115,7 +115,7 @@ test('recent files: newest first, no duplicates, at most 8, a broken store is an
   for (let i = 1; i <= 10; i++) ctx.rememberRecentFile('C:/jobs/' + i + '.nc');
   ctx.rememberRecentFile('C:/jobs/5.nc');
   const l = [...ctx.loadRecentFiles()];
-  assert.equal(l.length, 8);
+  assert.equal(l.length, 5);
   assert.equal(l[0], 'C:/jobs/5.nc');
   assert.equal(l.filter((p) => p === 'C:/jobs/5.nc').length, 1);
   disk = { [ctx.recentFilesPath()]: '{oops' };

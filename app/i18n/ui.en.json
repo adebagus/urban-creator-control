@@ -587,7 +587,8 @@
     "powerPct": "Power {p} %",
     "powerFullAsk": "The spindle will run at full speed (M3 S{s}). Continue?",
     "powerYes": "Yes, turn it on",
-    "powerLaserMsg": "In Laser mode GRBL only fires the laser while moving. To check the PWM, switch to Router first."
+    "powerLaserMsg": "In Laser mode GRBL only fires the laser while moving. To check the PWM, switch to Router first.",
+    "clearRecent": "Clear list"
   },
   "tabbar": {
     "langTip": "Display language (the machine stays connected)"

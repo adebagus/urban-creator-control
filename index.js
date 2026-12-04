@@ -795,7 +795,7 @@ var lastSupportBundlePath = '';
 // After-bench 5: the recent G-code files for the "Buka G-CODE" dialog -
 // newest first, no duplicates, at most RECENT_FILES_MAX, in
 // userData/recent-files.json. The page only ever sends an index into this list.
-var RECENT_FILES_MAX = 8;
+var RECENT_FILES_MAX = 5; // usulan UI 5: 8 made the list too long
 
 function recentFilesPath() {
   return path.join(getUserDataDir(), 'recent-files.json');
@@ -808,6 +808,17 @@ function loadRecentFiles() {
   } catch (e) {
     return [];
   }
+}
+
+// usulan UI 5: what the open dialog lists - files still on the disk, newest
+// first, at most RECENT_FILES_MAX, each with its index in the stored list
+function recentFilesShown(list, exists) {
+  var out = [];
+  for (var i = 0; i < list.length && out.length < RECENT_FILES_MAX; i++) {
+    if (!exists(list[i])) continue;
+    out.push({ i: i, name: path.basename(list[i]), dir: path.dirname(list[i]), path: list[i] });
+  }
+  return out;
 }
 
 // The newest recent file called "name" (the file opened under that name), or ''
@@ -1136,12 +1147,20 @@ io.on("connection", function(socket) {
     scanForTelnetDevices(data)
   })
 
-  // after-bench 5: the recent files for the open dialog (name, folder, still there?)
+  // after-bench 5 / usulan UI 5: the recent files for the open dialog -
+  // newest first, at most RECENT_FILES_MAX, only those still on the disk;
+  // i = the index in the server's own list (openRecentFile takes that)
   socket.on("getRecentFiles", function(ack) {
     if (typeof ack !== 'function') return;
-    ack(loadRecentFiles().map(function(p) {
-      return { name: path.basename(p), dir: path.dirname(p), exists: fs.existsSync(p) };
-    }));
+    ack(recentFilesShown(loadRecentFiles(), fs.existsSync));
+  });
+
+  // usulan UI 5: "Bersihkan daftar" - the list only, never a file
+  socket.on("clearRecentFiles", function(ack) {
+    try {
+      fs.writeFileSync(recentFilesPath(), '[]');
+    } catch (e) {}
+    if (typeof ack === 'function') ack([]);
   });
 
   // only an index into the server's own list - never a path from the page

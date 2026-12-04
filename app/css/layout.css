@@ -1027,9 +1027,46 @@
 }
 
 .ribbon-list-item small {
-  color: #777;
+  color: #6b6b6b;
   margin-left: auto;
   word-break: break-all;
+}
+
+/* usulan UI 5: the recent files - one line each, never taller than the screen */
+.open-recent-item {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.open-recent-item b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.open-recent-item small {
+  flex: 0 1 auto;
+  min-width: 0;
+  word-break: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#openGcodeRecent {
+  max-height: min(50vh, 260px);
+}
+
+.open-gcode-clear {
+  float: right;
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 8px;
+  border: 1px solid var(--uc-border);
+  border-radius: var(--uc-radius);
+  background: var(--uc-soft);
+  color: var(--uc-text);
+  cursor: pointer;
 }
 
 .ribbon-list-check {

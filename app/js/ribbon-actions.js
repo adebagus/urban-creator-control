@@ -60,7 +60,8 @@ function openGcodeDialog() {
     title: '<span class="far fa-folder-open fg-amber"></span> ' + t('ui:ribbonX.openTitle'),
     content: '<div class="open-gcode">' +
       '<button type="button" class="button primary open-gcode-pick"><span class="far fa-folder-open"></span> ' + t('ui:ribbonX.pickFile') + '</button>' +
-      '<div class="open-gcode-h">' + t('ui:ribbonX.recent') + '</div><div class="ribbon-list" id="openGcodeRecent"><p class="ribbon-list-empty">…</p></div>' +
+      '<div class="open-gcode-h">' + t('ui:ribbonX.recent') + '<button type="button" class="open-gcode-clear" style="display: none;">' + t('ui:ribbonX.clearRecent') + '</button></div>' +
+      '<div class="ribbon-list" id="openGcodeRecent"><p class="ribbon-list-empty">…</p></div>' +
       '<div class="open-gcode-cam">' + t('ui:ribbonX.camLinks') +
       ' <a href="#" class="open-gcode-cam-link" data-cam="lightburn"><img width="16" src="affiliates/lightburn/lightburn.png"> LightBurn</a>' +
       ' <a href="#" class="open-gcode-cam-link" data-cam="vectric"><img width="16" src="affiliates/vectric/vectric.svg"> Vectric</a></div>' +
@@ -82,9 +83,17 @@ function openGcodeDialog() {
     Metro.dialog.close(dlg);
     socket.emit('openRecentFile', i); // the server's own list - no path from the page
   });
+  // usulan UI 5: "Bersihkan daftar" - the list, not the files
+  $(dlg).on('click', '.open-gcode-clear', function() {
+    socket.emit('clearRecentFiles', function(files) {
+      $('#openGcodeRecent').html(openGcodeRecentHtml(files));
+      $(dlg).find('.open-gcode-clear').hide();
+    });
+  });
   if (electron && typeof socket !== 'undefined' && socket) {
     socket.emit('getRecentFiles', function(files) {
       $('#openGcodeRecent').html(openGcodeRecentHtml(files));
+      $(dlg).find('.open-gcode-clear').toggle(!!(files && files.length));
     });
   } else {
     $('#openGcodeRecent').html(openGcodeRecentHtml([]));
@@ -95,11 +104,25 @@ function openGcodeDialog() {
   return dlg;
 }
 
+// usulan UI 5: one line each - the name, then the folder cut in the MIDDLE
+// ("D:\Proyek\…\Box Lid") when long; the whole path in the tooltip
+var OPEN_RECENT_DIR_MAX = 34;
+
+function openGcodeShortDir(dir, max) {
+  dir = String(dir || '');
+  max = max || OPEN_RECENT_DIR_MAX;
+  if (dir.length <= max) return dir;
+  var keep = max - 1;
+  var head = Math.ceil(keep * 0.4);
+  return dir.slice(0, head) + '…' + dir.slice(dir.length - (keep - head));
+}
+
 function openGcodeRecentHtml(files) {
   if (!files || !files.length) return '<p class="ribbon-list-empty">' + t('ui:ribbonX.noRecent') + '</p>';
-  return files.map(function(f, i) {
-    return '<button type="button" class="ribbon-list-item" data-i="' + i + '"' + (f.exists ? '' : ' disabled') + '>' +
-      '<span class="far fa-file-code"></span> <b>' + ribbonEsc(f.name) + '</b> <small>' + ribbonEsc(f.dir) + (f.exists ? '' : ' - ' + t('ui:ribbonX.missing')) + '</small></button>';
+  return files.map(function(f) {
+    var full = f.path || (f.dir + '/' + f.name);
+    return '<button type="button" class="ribbon-list-item open-recent-item" data-i="' + parseInt(f.i, 10) + '" title="' + ribbonEsc(full) + '">' +
+      '<span class="far fa-file-code"></span> <b>' + ribbonEsc(f.name) + '</b> <small>' + ribbonEsc(openGcodeShortDir(f.dir)) + '</small></button>';
   }).join('');
 }
 
