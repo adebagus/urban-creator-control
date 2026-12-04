@@ -223,11 +223,19 @@
     "sim": "Simulate",
     "stopSimTip": "Stop Sim",
     "stopSim": "Stop Sim",
-    "resetTip": "Resets camera angle and zoom",
+    "resetTip": "Fit the file (keeps the angle). Mouse: left = rotate, right/middle = pan, wheel = zoom to the cursor.",
     "reset": "Reset View",
     "laser": "Laser Preview",
     "laserTip": "Laser file detected (S varying along the moves, or $32=1): line colour follows the S power, G0 and S0 moves are not drawn. Click for the normal view. Display only - the G-code sent is unchanged.",
-    "laserLegend": "Power S"
+    "laserLegend": "Power S",
+    "top": "Top",
+    "topTip": "Top view",
+    "front": "Front",
+    "frontTip": "Front view",
+    "right": "Right",
+    "rightTip": "Right view",
+    "iso": "Iso",
+    "isoTip": "Isometric view"
   },
   "update": {
     "console": "Click \"Download Updates\" above",

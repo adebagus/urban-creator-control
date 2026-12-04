@@ -337,22 +337,12 @@ function init3D() {
     camera.updateProjectionMatrix();
 
 
-    if (!disable3Dcontrols) {
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.target.set(0, 0, 0); // view direction perpendicular to XY-plane
-
-      if (!isMac) {
-        controls.mouseButtons = {
-          ORBIT: THREE.MOUSE.MIDDLE,
-          ZOOM: false,
-          PAN: THREE.MOUSE.RIGHT
-        };
-      }
-      controls.enableRotate = true;
-      controls.enableZoom = true; // optional
-      controls.maxDistance = 8000; // limit max zoom out
-      controls.enableKeys = false; // Disable Keyboard on canvas
-    }
+    // usulan UI 4: gSender-like camera (view-camera.js) - left drag rotates,
+    // right / middle drag pans, the wheel zooms to the cursor, touch too;
+    // the last angle comes back. "Disable 3D controls" keeps the mouse off.
+    controls = viewCamCreate(camera);
+    if (!disable3Dcontrols) viewCamAttach(renderer.domElement);
+    viewMarkPreset();
 
 
     //drawWorkspace(xmin, xmax, ymin, ymax)
@@ -407,85 +397,14 @@ function animate() {
 }
 
 function viewExtents(objecttosee) {
-  if (!disable3Dcontrols) {
-    // console.log("viewExtents. object:", objecttosee);
-    // console.log("controls:", controls);
-    //wakeAnimate();
-
-    // lets override the bounding box with a newly
-    // generated one
-    // get its bounding box
-    if (objecttosee) {
-      // console.log(objecttosee)
-      var helper = new THREE.BoxHelper(objecttosee);
-      helper.update();
-      var box3 = new THREE.Box3();
-      box3.setFromObject(helper);
-      var minx = box3.min.x;
-      var miny = box3.min.y;
-      var maxx = box3.max.x;
-      var maxy = box3.max.y;
-      var minz = box3.min.z;
-      var maxz = box3.max.z;
-
-
-      controls.reset();
-
-      var lenx = maxx - minx;
-      var leny = maxy - miny;
-      var lenz = maxz - minz;
-      var centerx = minx + (lenx / 2);
-      var centery = miny + (leny / 2);
-      var centerz = minz + (lenz / 2);
-
-      // console.log("lenx:", lenx, "leny:", leny, "lenz:", lenz);
-      var maxlen = Math.max(lenx, leny, lenz);
-      var dist = 2 * maxlen;
-      // center camera on gcode objects center pos, but twice the maxlen
-      controls.object.position.x = centerx;
-      controls.object.position.y = centery;
-      controls.object.position.z = centerz + dist;
-      controls.target.x = centerx;
-      controls.target.y = centery;
-      controls.target.z = centerz;
-      // console.log("maxlen:", maxlen, "dist:", dist);
-      var fov = 2.2 * Math.atan(maxlen / (2 * dist)) * (180 / Math.PI);
-      // console.log("new fov:", fov, " old fov:", controls.object.fov);
-      if (isNaN(fov)) {
-        // console.log("giving up on viewing extents because fov could not be calculated");
-        return;
-      } else {
-        // console.log("fov: ", fov);
-        controls.object.fov = fov;
-        var L = dist;
-        var camera2 = controls.object;
-        var vector = controls.target.clone();
-        var l = (new THREE.Vector3()).subVectors(camera2.position, vector).length();
-        var up = camera.up.clone();
-        var quaternion = new THREE.Quaternion();
-
-        // Zoom correction
-        camera2.translateZ(L - l);
-        // console.log("up:", up);
-        up.y = 1;
-        up.x = 0;
-        up.z = 0;
-        quaternion.setFromAxisAngle(up, 0);
-        camera2.position.applyQuaternion(quaternion);
-        up.y = 0;
-        up.x = 1;
-        up.z = 0;
-        quaternion.setFromAxisAngle(up, 0);
-        camera2.position.applyQuaternion(quaternion);
-        up.y = 0;
-        up.x = 0;
-        up.z = 1;
-        quaternion.setFromAxisAngle(up, 0);
-        camera2.lookAt(vector);
-        controls.object.updateProjectionMatrix();
-      }
-    }
-  }
+  // usulan UI 4: fit the file (or the workspace) in view at the CURRENT angle
+  // (Atas / Depan / Kanan / Iso or wherever the user turned it) - view-camera.js
+  if (!objecttosee || typeof viewFitBox !== 'function') return;
+  var helper = new THREE.BoxHelper(objecttosee);
+  helper.update();
+  var box3 = new THREE.Box3();
+  box3.setFromObject(helper);
+  viewFitBox(box3);
 };
 
 function makeSprite(scene, rendererType, vals) {
@@ -555,9 +474,6 @@ function fixRenderSize() {
       //renderer.setSize(window.innerWidth, window.innerHeight);
       camera.aspect = sceneWidth / sceneHeight;
       camera.updateProjectionMatrix();
-      if (!disable3Dcontrols) {
-        controls.reset();
-      }
       setTimeout(function() {
         resetView();
       }, 10);

@@ -708,6 +708,13 @@
                          app/css/main.css; this is just the positioned container,
                          gap between badges when shown as flex. -->
                     <div style="position: absolute; top: 10px; left: 10px; z-index: 1; display: none; gap: 6px;" id="toolNumberOverlay"></div>
+                    <!-- usulan UI 4: the camera angles (view-camera.js); Reset Tampilan = fit the file -->
+                    <div class="view-presets" id="viewPresets">
+                      <button type="button" class="view-preset" data-view="top" onclick="viewSetPreset('top')" title="Tampak atas" data-i18n-title="ui:view.topTip"><span data-i18n="ui:view.top">Atas</span></button>
+                      <button type="button" class="view-preset" data-view="front" onclick="viewSetPreset('front')" title="Tampak depan" data-i18n-title="ui:view.frontTip"><span data-i18n="ui:view.front">Depan</span></button>
+                      <button type="button" class="view-preset" data-view="right" onclick="viewSetPreset('right')" title="Tampak kanan" data-i18n-title="ui:view.rightTip"><span data-i18n="ui:view.right">Kanan</span></button>
+                      <button type="button" class="view-preset" data-view="iso" onclick="viewSetPreset('iso')" title="Tampak isometrik" data-i18n-title="ui:view.isoTip"><span data-i18n="ui:view.iso">Iso</span></button>
+                    </div>
                     <!-- C13: laser preview legend (app/js/laser-preview.js) -->
                     <div id="laserLegend" style="display: none;"><span data-i18n="ui:view.laserLegend">Daya S</span> <span>0</span> <span class="laser-legend-bar"></span> <span id="laserLegendMax"></span></div>
                     <div class="fixed-bottom m-3 mb-9">
@@ -715,7 +722,7 @@
                       </button>
                       <button id="runSimBtn" title="Jalankan simulasi" data-i18n-title="ui:view.simTip" class="button dark drop-shadow" onclick="sim(0)"><i class="fas fa-fighter-jet"></i> <span data-i18n="ui:view.sim">Simulasi</span></button>&nbsp;
                       <button id="stopSimBtn" style="display: none;" title="Hentikan simulasi" data-i18n-title="ui:view.stopSimTip" class="button dark drop-shadow" onclick="simstop()"><i class="fas fa-stop"></i> <span data-i18n="ui:view.stopSim">Hentikan Sim</span></button>&nbsp;
-                      <button id="resetViewBtn" title="Kembalikan sudut kamera dan zoom" data-i18n-title="ui:view.resetTip" class="button dark drop-shadow" onclick="resetView(object)"><i class="fas fa-stop"></i> <span data-i18n="ui:view.reset">Reset Tampilan</span></button>&nbsp;
+                      <button id="resetViewBtn" title="Pas ke ukuran file (sudut tetap). Mouse: kiri = putar, kanan/tengah = geser, roda = zoom ke kursor." data-i18n-title="ui:view.resetTip" class="button dark drop-shadow" onclick="resetView(object)"><i class="fas fa-stop"></i> <span data-i18n="ui:view.reset">Reset Tampilan</span></button>&nbsp;
                       <button id="laserPreviewBtn" style="display: none;" title="File laser terdeteksi (S berubah sepanjang gerak, atau $32=1): warna garis mengikuti daya S, gerak G0 dan S0 tidak digambar. Klik untuk tampilan biasa. Hanya tampilan - G-code yang dikirim tidak berubah." data-i18n-title="ui:view.laserTip" class="button dark drop-shadow" onclick="toggleLaserPreview()"><i class="fas fa-bolt"></i> <span data-i18n="ui:view.laser">Preview Laser</span></button>
                     </div>
                     <div id="conetext" style="position:absolute;top:0px;left:0px; padding: 0px; display:none; z-index:100;"></div>
@@ -1775,6 +1782,7 @@
   <script type="text/javascript" src="lib/threejs/TweenMax.min.js"></script>
   <script type="text/javascript" src="lib/threejs/STLLoader.js"></script>
 
+  <script type="text/javascript" src="js/view-camera.js"></script> <!-- usulan UI 4: the 3D View camera -->
   <script type="text/javascript" src="js/viewer.js"></script>
   <script type="text/javascript" src="js/viewer-ruler.js"></script>
   <script type="text/javascript" src="js/laser-preview.js"></script>

@@ -223,11 +223,19 @@
     "sim": "Simulasi",
     "stopSimTip": "Hentikan simulasi",
     "stopSim": "Hentikan Sim",
-    "resetTip": "Kembalikan sudut kamera dan zoom",
+    "resetTip": "Pas ke ukuran file (sudut tetap). Mouse: kiri = putar, kanan/tengah = geser, roda = zoom ke kursor.",
     "reset": "Reset Tampilan",
     "laser": "Preview Laser",
     "laserTip": "File laser terdeteksi (S berubah sepanjang gerak, atau $32=1): warna garis mengikuti daya S, gerak G0 dan S0 tidak digambar. Klik untuk tampilan biasa. Hanya tampilan - G-code yang dikirim tidak berubah.",
-    "laserLegend": "Daya S"
+    "laserLegend": "Daya S",
+    "top": "Atas",
+    "topTip": "Tampak atas",
+    "front": "Depan",
+    "frontTip": "Tampak depan",
+    "right": "Kanan",
+    "rightTip": "Tampak kanan",
+    "iso": "Iso",
+    "isoTip": "Tampak isometrik"
   },
   "update": {
     "console": "Klik \"Download Updates\" di atas",

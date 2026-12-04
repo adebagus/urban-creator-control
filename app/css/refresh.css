@@ -305,3 +305,39 @@ body.theme_dark .recovery-dialog .recovery-path {
 body.theme_dark .recovery-dialog .recovery-copied {
   color: #8ee59a;
 }
+
+/* ---- Usulan UI 4: the 3D View's camera angles, top right of the view ---- */
+.view-presets {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  border: 1px solid var(--uc-border);
+  border-radius: var(--uc-radius);
+  overflow: hidden;
+  box-shadow: var(--uc-shadow);
+}
+
+.view-preset {
+  font-size: 12px;
+  line-height: 24px;
+  padding: 0 10px;
+  border: 0;
+  cursor: pointer;
+  color: var(--uc-text);
+  background-color: var(--uc-panel);
+}
+
+.view-preset + .view-preset {
+  border-left: 1px solid var(--uc-border);
+}
+
+.view-preset:hover {
+  background-color: var(--uc-soft-hover);
+}
+
+.view-preset.active {
+  color: #ffffff;
+  background-color: #c2410c;
+}
