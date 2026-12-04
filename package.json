@@ -116,6 +116,7 @@
       "package.json",
       "index.js",
       "jobRecovery.js",
+      "wcsHistory.js",
       "userDataLocation.js",
       "supportBundle.js",
       "serverText.js",

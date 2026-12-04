@@ -359,6 +359,13 @@ function recoveryDoStep(id, n) {
   if (typeof probePanelOpen === 'function') probePanelOpen(id === 'probeZ' ? 'z' : 'xyz');
 }
 
+// Pemulihan 2c: the zero now vs the zero the job ran with (wcs-zero.js)
+function recoveryZeroHtml(n) {
+  if (typeof wcsCompareNote !== 'function') return '';
+  if (typeof socket !== 'undefined' && socket) socket.emit('refreshWcs'); // fresh values for the next look
+  return wcsCompareNote(n, typeof laststatus !== 'undefined' ? laststatus : null, recoveryHomingOn(), recoveryHomedNow()).html;
+}
+
 // the Probe panel finished a probe (probe-panel.js)
 function recoveryProbeDone(tab) {
   if (!recoveryNote || recoveryFlow.key !== recoveryOfferKey(recoveryNote)) return;
@@ -426,6 +433,7 @@ function showRecoveryPanel(info) {
     title: "<i class='fas fa-fw fa-route'></i> " + t('ui:recovery.title'),
     content: '<table class="recovery-facts">' + rows + '</table>' +
       (n.filePath ? '<div class="recovery-path" title="' + recoveryEscapeHtml(n.filePath) + '">' + recoveryEscapeHtml(n.filePath) + '</div>' : '') +
+      recoveryZeroHtml(n) +
       recoveryStepsHtml(n) +
       '<div class="recovery-copied text-small" id="recoveryCopied"></div>',
     clsDialog: 'dark recovery-dialog',
@@ -456,6 +464,11 @@ function showRecoveryPanel(info) {
       caption: t('ui:recovery.close'),
       cls: 'js-dialog-close'
     }]
+  });
+  $(dlg).on('click', '.recovery-zero-restore', function() {
+    if (dlg && typeof Metro !== 'undefined' && Metro.dialog.close) Metro.dialog.close(dlg);
+    recoveryPanelOpen = false;
+    if (typeof socket !== 'undefined' && socket) socket.emit('wcsRestore', { fromNote: true });
   });
   $(dlg).on('click', '.recovery-step-btn', function() {
     var id = $(this).attr('data-step');

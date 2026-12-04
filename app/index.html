@@ -550,6 +550,11 @@
               <div class="group">
                 <!-- after-bench 5: no dropdowns - Diagnostik opens its list in a dialog, the
                      languages are two buttons, two app settings as ON/OFF buttons -->
+                <!-- Pemulihan 2c: the last 10 work zeros, each can be restored (homing rule) -->
+                <button class="ribbon-button" id="wcsHistoryBtn" onclick="wcsHistoryDialog()">
+                  <span class="icon"><i class="fas fa-history"></i></span>
+                  <span class="caption" data-i18n-html="ui:zero.caption">Riwayat<br>Nol</span>
+                </button>
                 <button class="ribbon-button" id="diagbtn" onclick="diagnosticsDialog()">
                   <span class="icon"><i class="fas fa-stethoscope"></i></span>
                   <span class="caption" data-i18n-html="ui:diag.caption">Diagnostik<br>Aplikasi</span>
@@ -1830,6 +1835,7 @@
 
   <script type="text/javascript" src="wizards/jobstats/jobstats.js"></script>
 
+  <script type="text/javascript" src="js/wcs-zero.js"></script> <!-- Pemulihan 2c: work-zero history, Urungkan -->
   <script type="text/javascript" src="wizards/resume/resume.js"></script>
 
   <script type="text/javascript" src="js/toolchange.js"></script>

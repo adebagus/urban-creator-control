@@ -728,6 +728,7 @@ var status = {
       // spindle: "0",
       // feedrate: "0"
     },
+    wcs: {}, // Pemulihan 2c: G54..G59 / G92 offsets from the last $# ({ x, y, z })
     probe: {
       x: 0.00,
       y: 0.00,
@@ -840,6 +841,10 @@ function rememberRecentFile(p) {
   } catch (e) {}
 }
 const serverText = require('./serverText'); // C9: log messages in the app language
+
+// Pemulihan 2c: the work-zero history (wcs-history.json, the last 10)
+const WCS = require('./wcsHistory');
+const wcsHistory = WCS.createWcsHistory({ getDir: getUserDataDir, log: serialLog });
 
 const jobRecovery = require('./jobRecovery').createJobRecovery({
   getDir: getUserDataDir,
@@ -1121,6 +1126,32 @@ io.on("connection", function(socket) {
 
   // On-demand read for the "Recover Job" ribbon button: always current, so the
   // client never holds a stale copy. Answered through the socket.io ack.
+  // Pemulihan 2c: the work zero - fresh values, the history, Urungkan, Pulihkan
+  socket.on("refreshWcs", function() {
+    wcsWanted = true;
+  });
+  socket.on("getWcsHistory", function(ack) {
+    if (typeof ack === 'function') ack({ list: wcsHistory.list(), restoreAllowed: wcsRestoreAllowed(), wcs: status.machine.wcs || {}, active: status.machine.modals.coordinatesys || 'G54' });
+  });
+  socket.on("wcsUndo", function(id) {
+    var e = wcsHistory.get(parseInt(id, 10));
+    if (!e || !e.before) return;
+    wcsSendG10(e.wcs, e.before, e.axes, 'undo');
+  });
+  socket.on("wcsRestore", function(req) {
+    if (!wcsRestoreAllowed()) {
+      rejectCommand('G10 L2', serverText.text('reject.restoreNeedsHoming'));
+      return;
+    }
+    if (req && req.fromNote) {
+      var note = jobRecovery.peek();
+      if (note && note.wcsAtJob) wcsSendG10(note.wcsAtJob.wcs, note.wcsAtJob, ['X', 'Y', 'Z'], 'restore');
+      return;
+    }
+    var e = wcsHistory.get(parseInt(req && req.id, 10));
+    if (e) wcsSendG10(e.wcs, e.after, ['X', 'Y', 'Z'], 'restore');
+  });
+
   // usulan UI 2: the note is apart from the running job, so it is read (and
   // the Pemulihan button lit) while another job runs too.
   socket.on("getRecoveryInfo", function(ack) {
@@ -1632,6 +1663,7 @@ io.on("connection", function(socket) {
           if (data.indexOf("[GC:") === 0) {
             gotModals(data)
           }
+          if (/^\[(G5[4-9]|G92):/.test(data)) gotWcsLine(data); // Pemulihan 2c: $#
 
           // Machine Identification
           if (data.indexOf("Grbl") === 0 || data.indexOf("[FIRMWARE:grblHAL]") === 0) { // Check if it's Grbl
@@ -2841,9 +2873,13 @@ function runJob(object) {
       }
       if (i > 0) {
         if (trackRecovery) {
+          var wcsName = status.machine.modals.coordinatesys || 'G54';
+          var wcsNow = status.machine.wcs ? status.machine.wcs[wcsName] : null;
+          wcsNoteJobStart(wcsName, wcsNow); // Pemulihan 2c
           jobRecovery.begin({
             fileName: object.fileName,
             filePath: recentPathFor(object.fileName), // usulan UI 2: to open it again from Pemulihan
+            wcsAtJob: wcsNow ? { wcs: wcsName, x: wcsNow.x, y: wcsNow.y, z: wcsNow.z } : null, // Pemulihan 2c
             lineOffset: object.lineOffset, // set by callers that send a slice of the editor
             lineCount: data.length,
             marks: recoveryMarks
@@ -3619,6 +3655,7 @@ function parseFeedback(data) {
   var stateEnd = data.search(/(,|\||>)/);
   var state = data.substring(1, stateEnd === -1 ? data.length : stateEnd);
   status.comms.runStatus = state
+  wcsMaybeQuery(state); // Pemulihan 2c: a G10 / G92 went out - read $# once idle
   alarmActive = state.indexOf('Alarm') === 0; // the controller's own word on it
   if (status.comms.toolChangeHold) {
     // C14: in "Tool" the operator changes the tool (and may jog); it ends with
@@ -4036,6 +4073,108 @@ function gotModals(data) {
   }
 } // end gotModals
 
+// ---- Pemulihan 2c: work-zero history, Urungkan, Pulihkan ----
+// $# is refused (error:8) while the machine moves, so it is never queued into
+// a stream: a G10 / G92 from the app (Set Zero, the Probe panel, typed) marks
+// "read $# back", and the first Idle with nothing in flight sends it.
+var wcsPending = null; // { before: { G54: {x,y,z}, ... }, source, tries }
+var wcsWanted = false; // a page asked for fresh values (refreshWcs)
+var wcsQueryAt = -1; // the queue index of our $# while it is out
+var wcsNextSource = ''; // undo / restore name their own G10
+
+function wcsSourceOf(up) {
+  if (/G10\s*L20\s*P0/.test(up)) return 'probe';
+  if (/G10\s*P0\s*L20/.test(up)) return 'setzero';
+  if (/G92/.test(up)) return 'g92';
+  return 'g10';
+}
+
+function wcsNoteLine(line) {
+  var up = String(line).toUpperCase().replace(/^N\d+\s*/, '');
+  if (!/^(G10|G92)\b/.test(up) || jobRecovery.isTracking()) return;
+  if (!wcsPending) wcsPending = { before: JSON.parse(JSON.stringify(status.machine.wcs || {})), source: wcsNextSource || wcsSourceOf(up), tries: 0 };
+  wcsNextSource = '';
+}
+
+function wcsMaybeQuery(state) {
+  if (wcsQueryAt !== -1) {
+    // ours went out: answered (its G92 line) or refused - either way it is done once gone
+    if (gcodeQueue.length === 0 && sentBuffer.indexOf('$#') === -1) wcsQueryAt = -1;
+    else return;
+  }
+  if (!wcsPending && !wcsWanted) return;
+  if (state !== 'Idle' || !(status.comms.connectionStatus == 1 || status.comms.connectionStatus == 2)) return;
+  if (gcodeQueue.length > 0 || sentBuffer.length > 0 || !controllerReady) return;
+  if (wcsPending && wcsPending.tries++ >= 2) { // the board never answers $# - give up quietly
+    wcsPending = null;
+    return;
+  }
+  wcsWanted = false;
+  addQToEnd('$#');
+  wcsQueryAt = gcodeQueue.length - 1;
+  internalQ.add(wcsQueryAt); // the sender's own question
+  send1Q();
+}
+
+// "[G54:12.000,-3.500,0.000]" ($#); the G92 line ends the coordinate systems
+function gotWcsLine(data) {
+  var m = /^\[(G5[4-9]|G92):(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(data);
+  if (!m) return;
+  if (!status.machine.wcs) status.machine.wcs = {};
+  status.machine.wcs[m[1]] = { x: parseFloat(m[2]), y: parseFloat(m[3]), z: parseFloat(m[4]) };
+  if (m[1] === 'G92') wcsCheckPending();
+}
+
+// after $#: what the G10 / G92 changed -> the history, and the pages (Urungkan)
+function wcsCheckPending() {
+  var p = wcsPending;
+  wcsPending = null;
+  io.sockets.emit('wcsValues', { wcs: status.machine.wcs, active: status.machine.modals.coordinatesys || 'G54' });
+  if (!p) return;
+  var active = status.machine.modals.coordinatesys || 'G54';
+  WCS.WCS_NAMES.forEach(function(name) {
+    var after = status.machine.wcs[name], before = p.before[name] || null;
+    if (!after) return;
+    if (before ? WCS.changedAxes(before, after).length === 0 : name !== active) return;
+    var entry = wcsHistory.add({ wcs: name, source: p.source, before: before, after: after });
+    if (entry) {
+      serialLog('info', 'Work zero ' + name + ' changed (' + p.source + '): ' + JSON.stringify(before) + ' -> ' + JSON.stringify(after));
+      io.sockets.emit('wcsChanged', entry);
+    }
+  });
+}
+
+// a job starts: its zero goes to the history when it differs from the last one kept
+function wcsNoteJobStart(name, off) {
+  if (!off) return;
+  var last = wcsHistory.list().filter(function(e) { return e.wcs === name; })[0];
+  if (last && WCS.changedAxes(last.after, off).length === 0) return;
+  wcsHistory.add({ wcs: name, source: 'job', before: null, after: off });
+}
+
+// Pulihkan only where the zero can mean the same place again: homing on ($22)
+// and homed in this session - otherwise the machine position is not the one
+// the values were measured in
+function wcsRestoreAllowed() {
+  var h = parseInt(controllerSettings['22'], 10);
+  return isFinite(h) && (h & 1) === 1 && status.machine.modals.homedOk === true;
+}
+
+// G10 L2 P<n> with the given values for the given axes
+function wcsSendG10(name, values, axes, source) {
+  if (status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4) {
+    rejectCommand('G10 L2', serverText.text('reject.jobRunning'));
+    return false;
+  }
+  var words = (axes && axes.length ? axes : ['X', 'Y', 'Z']).map(function(a) {
+    return a + Number(values[a.toLowerCase()]).toFixed(3);
+  });
+  var line = 'G10 L2 P' + WCS.wcsIndex(name) + ' ' + words.join(' ');
+  wcsNextSource = source;
+  if (queueOperatorLine(line)) send1Q();
+  return true;
+}
+
 function laserTest(data) {
   if (status.comms.connectionStatus > 0) {
     data = data.split(',');
@@ -4222,6 +4361,7 @@ var modalCommandsRegExp = new RegExp(modalCommands.join("|"));
 function addQToEnd(gcode) {
   // debug_log('added ' + gcode)
   gcodeQueue.push(gcode);
+  wcsNoteLine(gcode); // Pemulihan 2c
   // if (gcode.indexOf("G54") != -1 || gcode.indexOf("G55") != -1 || gcode.indexOf("G56") != -1 || gcode.indexOf("G57") != -1 || gcode.indexOf("G58") != -1 || gcode.indexOf("G59") != -1) {
   //   gcodeQueue.push("$G");
   // }

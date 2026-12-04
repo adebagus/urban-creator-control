@@ -42,7 +42,7 @@ function harness() {
       machine: { modals: {}, firmware: { type: 'grbl', platform: 'grbl', rxBufferSize: 254, blockBufferSize: '35', version: '', date: '', buffer: '' }, tool: { nexttool: {} } },
     },
     fluidncConfig: '', jobStartTime: false, uploadedgcode: '', jobCompletedMsg: '', laserTestOn: false,
-    jogWindow: null, debug_log() {}, recentPathFor() { return ''; }, serialLog() {}, setInterval() { return 1; }, clearInterval() {}, setTimeout() { return 1; },
+    jogWindow: null, debug_log() {}, recentPathFor() { return ''; }, wcsNoteLine() {}, wcsMaybeQuery() {}, wcsNoteJobStart() {}, serialLog() {}, setInterval() { return 1; }, clearInterval() {}, setTimeout() { return 1; },
     port: { isOpen: true, write(s) { sent.push(s.replace(/\n$/, '')); } },
     io: { sockets: { emit(ev, d) { if (ev === 'queueCount') counts.push([ctx.gcodeQueue[ctx.queuePointer - 1], d.slice()]); } } },
   };

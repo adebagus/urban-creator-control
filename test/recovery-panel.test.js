@@ -27,7 +27,8 @@ const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine
   'recoveryNoteUsable', 'recoveryNoteSet', 'recoveryShownBefore', 'recoveryRememberShown', 'recoveryCauseText', 'recoveryWhen', 'recoveryPosText',
   'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
   'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt',
-  'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo'];
+  'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo', 'recoveryZeroHtml'];
+const WZ = read('app/js/wcs-zero.js');
 const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var recoveryFlow'];
 
 function tFor(lang) {
@@ -54,7 +55,7 @@ function env(opts = {}) {
     laststatus: { machine: { modals: { homedOk: !!opts.homed } }, comms: { connectionStatus: 2 } },
     home: () => e.started.push('home'),
     probePanelOpen: (tab) => e.started.push(['probePanelOpen', tab]),
-    socket: { emit: (ev, a) => { e.emitted.push(ev); if (typeof a === 'function' && ev === 'openRecoveryFile') a(e.ack); } },
+    socket: { emit: (ev, a) => { if (ev === 'refreshWcs') { e.refresh = (e.refresh || 0) + 1; return; } e.emitted.push(a && typeof a === 'object' ? [ev, a] : ev); if (typeof a === 'function' && ev === 'openRecoveryFile') a(e.ack); } },
     setTimeout: (f) => { e.pending.push(f); },
     navigator: { clipboard: { writeText: (s) => { e.clip = s; return { then: (ok) => ok() }; } } },
     document: {},
@@ -72,6 +73,8 @@ function env(opts = {}) {
   vm.createContext(ctx);
   for (const d of VARS) { const i = RESUME.indexOf(d); assert.notEqual(i, -1, d); vm.runInContext(RESUME.slice(i, RESUME.indexOf('\n', i)), ctx); }
   for (const n of FNS) vm.runInContext(fn(n), ctx);
+  for (const n of ['wcsNum', 'wcsSigned', 'wcsCompareNote']) { const a = WZ.indexOf('function ' + n + '('); vm.runInContext(WZ.slice(a, WZ.indexOf('\n}\n', a) + 2), ctx); }
+  if (opts.wcs) ctx.laststatus.machine.wcs = opts.wcs;
   e.ctx = ctx;
   e.flush = () => { while (e.pending.length) e.pending.shift()(); };
   e.last = () => e.dialogs[e.dialogs.length - 1];
@@ -322,4 +325,42 @@ test('2b: wiring - homedOk only from a full $H answered ok, gone at a reset / di
   assert.equal((idx.match(/status\.machine\.modals\.homedOk = false;/g) || []).length, 3);
   assert.match(read('app/js/probe-panel.js'), /if \(typeof recoveryProbeDone === 'function'\) recoveryProbeDone\(plan\.tab\);/);
   assert.match(read('app/js/websocket.js'), /laststatus = status;\s*if \(typeof recoveryWatchStatus === 'function'\) recoveryWatchStatus\(status\);/);
+});
+
+// ---- Pemulihan 2c: the zero now vs the zero the job ran with ----
+const JOBZERO = { wcs: 'G54', x: 100.5, y: 50, z: -12.25 };
+
+test('2c: G54 the same -> "Nol kerja masih sama"; changed -> the axes and how much; Pulihkan only homing on + homed', () => {
+  const same = env({ homing: true, homed: true, wcs: { G54: { x: 100.5, y: 50, z: -12.25 } } });
+  same.ctx.showRecoveryPanel(NOTE({ wcsAtJob: JOBZERO }));
+  assert.match(same.last().content, /<div class="wcs-check wcs-same">✅ Nol kerja masih sama \(G54\)\.<\/div>/);
+  assert.ok(same.refresh >= 1, 'fresh $# values asked for');
+  const moved = { G54: { x: 112.8, y: 50, z: -12.25 } };
+  const ok = env({ homing: true, homed: true, wcs: moved });
+  ok.ctx.showRecoveryPanel(NOTE({ wcsAtJob: JOBZERO }));
+  assert.match(ok.last().content, /⚠️ Nol berubah \(G54: X \+12,3 mm\)\./);
+  assert.match(ok.last().content, /<button type="button" class="button small warning recovery-zero-restore">Pulihkan nol dari catatan job<\/button>/);
+  ok.last().__el.opts.__on = null;
+  // the button: G10 L2 from the note - the server sends it (and checks the rule again)
+  const handler = ok.dialogs[0].__el.opts;
+  assert.ok(ok.ctx.recoveryZeroHtml);
+  const noHoming = env({ homing: false, wcs: moved });
+  noHoming.ctx.showRecoveryPanel(NOTE({ wcsAtJob: JOBZERO }));
+  assert.match(noHoming.last().content, /Tidak bisa dipulihkan tanpa homing — probe ulang XYZ\./);
+  assert.doesNotMatch(noHoming.last().content, /recovery-zero-restore/);
+  const notHomed = env({ homing: true, homed: false, wcs: moved });
+  notHomed.ctx.showRecoveryPanel(NOTE({ wcsAtJob: JOBZERO }));
+  assert.match(notHomed.last().content, /Homing dulu \(langkah 1\)/);
+  assert.doesNotMatch(notHomed.last().content, /recovery-zero-restore/);
+  const unknown = env({ homing: true, homed: true });
+  unknown.ctx.showRecoveryPanel(NOTE({ wcsAtJob: null }));
+  assert.match(unknown.last().content, /Nol saat job berjalan tidak tercatat/);
+});
+
+test('2c: the restore button asks the server for the note\'s zero (wcsRestore fromNote)', () => {
+  const e = env({ homing: true, homed: true, wcs: { G54: { x: 1, y: 2, z: 3 } } });
+  e.ctx.showRecoveryPanel(NOTE({ wcsAtJob: JOBZERO }));
+  const on = e.dialogs[0].__el.opts.__on;
+  assert.ok(on, 'handlers bound');
+  assert.match(fn('showRecoveryPanel'), /\$\(dlg\)\.on\('click', '\.recovery-zero-restore', function\(\) \{[\s\S]*?socket\.emit\('wcsRestore', \{ fromNote: true \}\);/);
 });

@@ -390,3 +390,84 @@ body.theme_dark .recovery-dialog .recovery-copied {
 .recovery-dialog .recovery-go-later {
   opacity: 0.75;
 }
+
+/* ---- Pemulihan 2c: the work zero ---- */
+.wcs-notice {
+  position: fixed;
+  right: 16px;
+  bottom: 44px;
+  z-index: 1600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--uc-radius-lg);
+  border-left: 4px solid #fa6800;
+  background-color: #2b2f33;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.wcs-notice-undo {
+  border: 0;
+  border-radius: var(--uc-radius);
+  padding: 2px 10px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #ffffff;
+  background-color: #c2410c;
+}
+
+.recovery-dialog .wcs-check {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--uc-radius);
+}
+
+.recovery-dialog .wcs-same {
+  background-color: #e8f5e9;
+  color: #14532d;
+}
+
+.recovery-dialog .wcs-changed {
+  background-color: #fff4e5;
+  color: #7c2d12;
+}
+
+.recovery-dialog .wcs-unknown {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.recovery-dialog .wcs-check-note {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+body.theme_dark .recovery-dialog .wcs-same {
+  background-color: #14301c;
+  color: #b7f0c4;
+}
+
+body.theme_dark .recovery-dialog .wcs-changed {
+  background-color: #3a2410;
+  color: #ffd2a8;
+}
+
+body.theme_dark .recovery-dialog .wcs-unknown {
+  background-color: #2a2d31;
+  color: #d5d8dc;
+}
+
+.wcs-history td {
+  vertical-align: top;
+  font-size: 12px;
+}
+
+.wcs-history .wcs-vals small {
+  color: #5f6670;
+}
+
+body.theme_dark .wcs-history .wcs-vals small {
+  color: #b4bac1;
+}

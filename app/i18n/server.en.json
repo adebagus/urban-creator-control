@@ -58,7 +58,9 @@
     "paused": "the job is paused — Resume Job or Stop Job first",
     "alarmAnswers": "waiting for the answers to lines sent before the ALARM (max {s} s) - try again shortly",
     "alarm": "Machine in ALARM — send $X/$H first",
-    "bufferFull": "controller buffer full - try again in a moment"
+    "bufferFull": "controller buffer full - try again in a moment",
+    "jobRunning": "a job is running - wait for it to end or Stop the job first",
+    "restoreNeedsHoming": "Restoring the zero needs homing ($22=1) and a homing in this session - without homing, probe XYZ again"
   },
   "pins": {
     "hold": "Urban Creator CONTROL received a FEEDHOLD notification from Grbl: someone may have pressed the HOLD button (if connected)",

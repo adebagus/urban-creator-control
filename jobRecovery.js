@@ -71,6 +71,13 @@ function sanitizeModals(m) {
   return out.wcs || out.units || out.spindle ? out : null;
 }
 
+// 2c: the active coordinate system's offset when the job started ($#)
+function sanitizeWcsAtJob(w) {
+  if (!w || typeof w !== 'object' || ['G54', 'G55', 'G56', 'G57', 'G58', 'G59'].indexOf(w.wcs) === -1) return null;
+  const p = sanitizePos(w);
+  return p ? { wcs: w.wcs, x: p.x, y: p.y, z: p.z } : null;
+}
+
 // { x, y, z } finite numbers (work coordinates), or null
 function sanitizePos(p) {
   if (!p || typeof p !== 'object') return null;
@@ -196,6 +203,7 @@ function createJobRecovery(opts) {
       plannerBlocks: a.plannerBlocks,
       workPos: a.workPos || null,
       modals: a.modals || null,
+      wcsAtJob: a.wcsAtJob || null,
       cause: a.cause || '',
       startedAt: a.startedAt,
       savedAt: now()
@@ -323,6 +331,7 @@ function createJobRecovery(opts) {
     active = {
       fileName: sanitizeFileName(info.fileName),
       filePath: sanitizePath(info.filePath),
+      wcsAtJob: sanitizeWcsAtJob(info.wcsAtJob),
       marks: info.marks,
       lineOffset: lineOffset,
       totalLines: lineOffset + lineCount,
@@ -418,6 +427,7 @@ function createJobRecovery(opts) {
       plannerBlocks: isNonNegInt(rec.plannerBlocks) ? rec.plannerBlocks : 0,
       workPos: sanitizePos(rec.workPos),
       modals: sanitizeModals(rec.modals),
+      wcsAtJob: sanitizeWcsAtJob(rec.wcsAtJob),
       cause: VALID_CAUSES.indexOf(rec.cause) !== -1 ? rec.cause : (rec.state === 'stopped' ? 'stopped' : 'unknown'),
       startedAt: typeof rec.startedAt === 'number' && isFinite(rec.startedAt) ? rec.startedAt : 0,
       savedAt: typeof rec.savedAt === 'number' && isFinite(rec.savedAt) ? rec.savedAt : 0

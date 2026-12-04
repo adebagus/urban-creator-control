@@ -392,7 +392,7 @@ test('peek() sanitises fields and never passes unknown properties through', () =
   assert.equal(info.startedAt, 0);
   assert.equal(info.savedAt, 12);
   assert.deepEqual(Object.keys(info).sort(), [
-    'ackedLine', 'cause', 'fileName', 'filePath', 'modals', 'plannerBlocks', 'resumeLine', 'savedAt', 'startedAt', 'state', 'totalLines', 'workPos',
+    'ackedLine', 'cause', 'fileName', 'filePath', 'modals', 'plannerBlocks', 'resumeLine', 'savedAt', 'startedAt', 'state', 'totalLines', 'wcsAtJob', 'workPos',
   ]);
   assert.equal(info.cause, 'unknown');
   assert.equal(info.workPos, null);

@@ -58,7 +58,9 @@
     "paused": "job sedang jeda — Lanjutkan Job atau Hentikan Job dulu",
     "alarmAnswers": "menunggu jawaban baris yang terkirim sebelum ALARM (maks {s} detik) - coba lagi sebentar",
     "alarm": "Mesin ALARM — kirim $X/$H dulu",
-    "bufferFull": "buffer controller penuh - coba lagi sebentar"
+    "bufferFull": "buffer controller penuh - coba lagi sebentar",
+    "jobRunning": "ada job yang berjalan — tunggu sampai selesai atau Hentikan Job dulu",
+    "restoreNeedsHoming": "Pulihkan nol hanya untuk mesin dengan homing ($22=1) dan sesudah homing di sesi ini - tanpa homing, probe ulang XYZ"
   },
   "pins": {
     "hold": "Urban Creator CONTROL menerima notifikasi FEEDHOLD dari Grbl: mungkin tombol HOLD ditekan (bila terpasang)",
