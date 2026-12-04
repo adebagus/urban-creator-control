@@ -1200,6 +1200,7 @@ function showStartFromLine(stoppedLine, source) {
     }
   }
   session.stoppedLine = stoppedLine;
+  session.source = source;
 
   recoveryShowLine(suggested);
   Metro.dialog.create({
@@ -1236,6 +1237,8 @@ function recoveryInitStartForm(session) {
     cache = { key: key, plan: plan };
     $('#recoveryStartMessages').html(recoveryStartMessagesHtml(plan));
     $('.recovery-start-button').prop('disabled', !plan.ok);
+    // Pemulihan 2g: the 3D View - before K grey, K..N yellow, the start point
+    if (typeof recoveryPreviewShow === 'function' && session.source !== 'manual' && plan.start >= 1) recoveryPreviewShow(plan.start, session.stoppedLine);
   };
   $('#recoveryStartLine').on('input', refresh);
   $('#recoverySafeZ').on('input', refresh);
@@ -1261,6 +1264,7 @@ function recoveryInitStartForm(session) {
   var timer = setInterval(function() {
     if (!$('#recoveryStartForm').length) {
       clearInterval(timer); // dialog closed
+      if (!session.started && typeof recoveryPreviewClear === 'function') recoveryPreviewClear(); // closed without a start
       return;
     }
     refresh();
@@ -1328,6 +1332,7 @@ function recoveryStartRun(session) {
     recoveryStartLocked = false;
   }, 3000);
   var payload = recoveryRunPayload(session.text, plan.start, plan.targetZ, session.facts, plan.preMove);
+  session.started = true; // the preview stays while the restart runs (Pemulihan 2g)
   recoveryShowLine(plan.start);
   recoveryShow3DView();
   if (!payload.entry) {

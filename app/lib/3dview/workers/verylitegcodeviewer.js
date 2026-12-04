@@ -4,7 +4,7 @@ self.addEventListener('message', function(e) {
   var data = e.data;
   var result = createObjectFromGCode(e.data.data)
   // C13: typed arrays, transferred (not copied, no JSON) - see packPoints()
-  self.postMessage(result, [result.pos.buffer, result.g.buffer, result.fake.buffer, result.time.buffer, result.power.buffer]);
+  self.postMessage(result, [result.pos.buffer, result.g.buffer, result.fake.buffer, result.time.buffer, result.power.buffer, result.line.buffer]);
 }, false);
 
 // C13 (2.1.0) laser preview - display only, nothing here is sent anywhere.
@@ -72,7 +72,10 @@ function laserPowerFor(g) {
 
 // The points, as plain number arrays while parsing (much lighter than one
 // object per point), packed into typed arrays at the end.
-var ptPos, ptG, ptFake, ptTime, ptPower;
+// Pemulihan 2g: ptLine = the 1-based file line each point comes from (the
+// recovery preview colours "before K" and "K..N" by it)
+var ptPos, ptG, ptFake, ptTime, ptPower, ptLine;
+var parseLineNo = 0;
 
 function pointsReset() {
   ptPos = [];
@@ -80,6 +83,7 @@ function pointsReset() {
   ptFake = [];
   ptTime = [];
   ptPower = [];
+  ptLine = [];
 }
 pointsReset();
 
@@ -89,6 +93,7 @@ function pushPoint(x, y, z, g, timeMins, fake, power) {
   ptFake.push(fake ? 1 : 0);
   ptTime.push(timeMins || 0);
   ptPower.push(power || 0);
+  ptLine.push(parseLineNo);
 }
 
 function packPoints() {
@@ -100,6 +105,7 @@ function packPoints() {
     fake: Uint8Array.from(ptFake),
     time: Float64Array.from(ptTime),
     power: Float32Array.from(ptPower),
+    line: Uint32Array.from(ptLine),
   };
 }
 
@@ -328,6 +334,7 @@ GCodeParser = function(handlers, modecmdhandlers) {
         }
 
 
+        parseLineNo = i + 1; // Pemulihan 2g
         if (this.parseLine(lines[i], i) === false) {
           break;
         }
