@@ -377,7 +377,6 @@ function probePanelRun(plan) {
       $('#probePanelStatus').html(probePanel.lastResult);
       if (typeof printLog === 'function') printLog('[ PROBE ] ' + msg.replace(/<br>/g, ' - ') + ' (' + r.zero + ')');
       probePanelUpdate(laststatus);
-      if (typeof recoveryProbeDone === 'function') recoveryProbeDone(plan.tab); // Pemulihan 2b: a step done
     },
     fail: function(reason, info) {
       probePanel.touched = false;

@@ -61,14 +61,16 @@ test('the line-count rewind (configurable) is the fallback when no path length c
 test('dialog: title, description, job info, suggestion and note - the requested texts', () => {
   const env = open(120);
   const d = env.dlg();
-  assert.match(d.title, /Lanjutkan dari Baris/);
+  // v2.1.1: one general dialog - no "job pemulihan" wording; the line it opened with is a reference
+  assert.match(d.title, /Mulai dari Baris/);
   assert.match(d.title, /class='recovery-title-en'>Start from Line</);
-  assert.ok(d.content.includes('Melanjutkan pekerjaan setelah listrik mati, koneksi putus, atau gangguan lain.'));
-  assert.ok(d.content.includes('Pekerjaan Anda (total <b>200</b> baris) terhenti sekitar baris <b>120</b>.'));
+  assert.ok(d.content.includes('Menjalankan program yang dimuat mulai dari baris yang dipilih.'));
+  assert.ok(d.content.includes('Baris acuan <b>120</b> (total <b>200</b> baris).'));
+  assert.doesNotMatch(d.title + d.content, /Lanjutkan dari Baris|Pekerjaan Anda|listrik mati|terhenti/);
   // Pemulihan 2d: 20 mm of cutting path back from line 120 - lines 119 (6.08 mm), 118..113 (6 x 1.41) and 112 (6.08) = 20.65 mm
   assert.ok(d.content.includes('Disarankan mulai sekitar baris <b id="recoverySuggested">112</b> untuk hasil lebih aman.'));
   assert.ok(d.content.includes('Mundur ±22,1 mm jalur dari baris 120 → mulai dari awal baris 112.'));
-  assert.ok(d.content.includes('Pastikan mesin sudah di-Home dan Set Zero ulang sebelum melanjutkan.'));
+  assert.ok(d.content.includes('Sebelum mulai: homing atau set nol ulang bila posisi berubah.'));
 });
 
 test('dialog: the button is "Mulai dari Baris Ini / Start from Line", the only action, plus a close (x)', () => {
@@ -133,7 +135,7 @@ test('dialog: from the GCODE Editor right-click it is pre-filled from the chosen
   const env = makeEnv();
   env.ctx.startFromHere(50);
   assert.equal(env.prefill().start, 42); // 49 (6.08) + 48..43 (6 x 1.41) + 42 (6.08)
-  assert.ok(env.dlg().content.includes('Anda memilih baris <b>50</b> (total <b>200</b> baris).'));
+  assert.ok(env.dlg().content.includes('Baris acuan <b>50</b> (total <b>200</b> baris).'));
   assert.ok(!/terhenti/.test(env.dlg().content), 'a chosen line is not a "stopped" line');
   assert.ok(env.dlg().content.includes('Disarankan mulai sekitar baris <b id="recoverySuggested">42</b>'));
   assert.equal(env.dlg().actions[0].caption, 'Mulai dari Baris Ini / Start from Line', 'the same dialog');
@@ -153,7 +155,8 @@ const enabled = (env) => env.disabled['.recovery-start-button'] === false;
 test('validation: with the pre-filled values and a connected, idle machine the button is enabled, and it shows where Z goes', () => {
   const env = open();
   assert.ok(enabled(env));
-  assert.match(env.htmlOf['#recoveryStartMessages'], /Urutan \(mm\): <b>G21 G90 G54<\/b> &rarr; <b>Z15<\/b>.*&rarr; <b>JEDA<\/b>.*&rarr; baris <b>112<\/b>/);
+  assert.match(env.htmlOf['#recoveryStartMessages'], /Urutan \(mm\): <b>G21 G90 G54<\/b> &rarr; <b>Z15<\/b>.*&rarr; <b>G4 P2<\/b> &rarr; <b>Z-1 \(F300\)<\/b>.*&rarr; baris <b>112<\/b>/);
+  assert.doesNotMatch(env.htmlOf['#recoveryStartMessages'], /JEDA/, 'v2.1.1: no pause in the sequence');
 });
 
 test('validation: an invalid start line disables the button and says why; fixing it re-enables', () => {
@@ -294,7 +297,7 @@ test('header: harmless lines are kept', () => {
 const SAFE = 15; // PROGRAM's highest Z is 5, plus the default Safe Height 10
 const payloadOf = (start) => makeEnv().ctx.recoveryRunPayload(PROGRAM.join('\n'), start, SAFE);
 
-test('payload: the file\'s opening lines, then the entry lines, then the file from the start line - in that order; prep and cut apart (2e)', () => {
+test('payload: the file\'s opening lines, then the entry lines, then the file from the start line - in that order; ONE job (v2.1.1)', () => {
   const p = payloadOf(110);
   const out = lines(p.text);
   assert.equal(p.headerLines, 2);
@@ -304,27 +307,28 @@ test('payload: the file\'s opening lines, then the entry lines, then the file fr
   assert.equal(out[8], lineText(110), 'then the start line, untouched');
   assert.equal(out[out.length - 1], lineText(200));
   assert.equal(out.length, 1 + 7 + (200 - 110 + 1));
-  // the two jobs: prep = opening lines + up to the spin-up; cut = plunge, feed, the file from 110
-  assert.deepEqual(lines(p.prepText), ['G21 G90 G54', ...expectedEntry(110, SAFE).slice(0, 5)]);
-  assert.deepEqual(lines(p.goText).slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(110)]);
-  assert.equal(p.lineOffset, 107, 'the cut job: 110 - 2 entry lines - 1');
+  // v2.1.1: no prep job / cut job apart
+  assert.equal(p.prepText, undefined);
+  assert.equal(p.goText, undefined);
+  assert.equal(p.lineOffset, 101, '110 - 1 - (1 opening line + 7 entry lines)');
 });
 
-test('payload: every line of the cut job past its 2 entry lines maps back to the SAME text at its original line (lineOffset math)', () => {
+test('payload: every line of the slice maps back to the SAME text at its original line (lineOffset math)', () => {
   for (const start of [8, 20, 85, 199, 200]) {
     const p = payloadOf(start);
-    const out = lines(p.goText);
-    for (let i = 2; i < out.length; i++) {
+    const out = lines(p.text);
+    const first = 1 + p.entryLines; // 1 opening line (its spindle line dropped) + the entry
+    for (let i = first; i < out.length; i++) {
       const originalLine = (i + 1) + p.lineOffset;
-      assert.equal(out[i], lineText(originalLine), 'start=' + start + ' cut line ' + (i + 1) + ' -> file line ' + originalLine);
+      assert.equal(out[i], lineText(originalLine), 'start=' + start + ' job line ' + (i + 1) + ' -> file line ' + originalLine);
     }
   }
 });
 
-test('payload: the total the server records stays the ORIGINAL file length (lineOffset + cut job lines)', () => {
+test('payload: the total the server records stays the ORIGINAL file length (lineOffset + job lines)', () => {
   for (const start of [8, 50, 200]) {
     const p = payloadOf(start);
-    assert.equal(p.lineOffset + lines(p.goText).length, 200, 'start=' + start);
+    assert.equal(p.lineOffset + lines(p.text).length, 200, 'start=' + start);
   }
 });
 
@@ -338,13 +342,13 @@ test('payload: a start line inside (or right after) the opening lines sends the 
   }
 });
 
-test('payload: near the top the offset is never negative, and the text is still right', () => {
-  for (const start of [4, 5, 6, 7]) assert.ok(payloadOf(start).lineOffset >= 0, 'start=' + start);
+test('payload: near the top the offset goes negative (the entry is in front of the slice) - the slice still maps exactly; the server clamps to line 1', () => {
   const p = payloadOf(7);
   const out = lines(p.text);
   assert.deepEqual(out.slice(1, 8), expectedEntry(7, SAFE));
   assert.equal(out[8], lineText(7));
-  assert.equal(p.lineOffset, 4);
+  assert.equal(p.lineOffset, -2, '7 - 1 - 8');
+  assert.equal(out[(7 - p.lineOffset) - 1], lineText(7));
 });
 
 test('payload: the last line', () => {
@@ -380,8 +384,8 @@ test('entry, real-job shape: the full payload for that start line', () => {
   assert.deepEqual(out.slice(0, 4), ['T1', 'G17', 'G21', 'G90'], 'opening lines (stop at G0Z20)');
   assert.deepEqual(out.slice(4, 12), ['G21 G90 G17', 'T1', 'G0 Z15', 'G0 X10.263 Y11.576', 'M3 S16000', 'G4 P2', 'G1 Z-4.365 F150.0', 'F800.0']);
   assert.equal(out[12], 'G3X9.263Y10.576I0.000J-1.000', 'file line 22, untouched');
-  assert.equal(lines(p.goText)[2], 'G3X9.263Y10.576I0.000J-1.000');
-  assert.equal(p.lineOffset, 22 - 2 - 1);
+  assert.equal(p.lineOffset, 22 - 1 - 12, 'v2.1.1: one job - 4 opening lines + 8 entry lines in front');
+  assert.equal(out[(22 - p.lineOffset) - 1], 'G3X9.263Y10.576I0.000J-1.000');
 });
 
 test('entry: the spindle command that sits AFTER the first moves ("S16000M3", no spaces) is restored - only once Z is up AND the bit is over the start point', () => {
@@ -543,8 +547,9 @@ test('entry: the dialog shows what will be sent before the start line - so nothi
   env.type(22);
   const m = env.htmlOf['#recoveryStartMessages'];
   assert.match(m, /Urutan \(mm\):.*&rarr; baris <b>22<\/b>/);
-  for (const w of ['G21 G90 G17 T1', 'Z30', 'X10.263 Y11.576', 'M3 S16000', 'G4 P2', 'JEDA', 'Z-4.365 (F150.0)', 'F800.0']) assert.ok(m.includes('<b>' + w + '</b>'), w);
-  const order = ['Z30', 'X10.263', 'M3 S16000', 'JEDA', 'Z-4.365'].map((w) => m.indexOf(w));
+  for (const w of ['G21 G90 G17 T1', 'Z30', 'X10.263 Y11.576', 'M3 S16000', 'G4 P2', 'Z-4.365 (F150.0)', 'F800.0']) assert.ok(m.includes('<b>' + w + '</b>'), w);
+  assert.ok(!m.includes('JEDA'), 'v2.1.1: no pause');
+  const order = ['Z30', 'X10.263', 'M3 S16000', 'G4 P2', 'Z-4.365'].map((w) => m.indexOf(w));
   assert.deepEqual(order, order.slice().sort((a, b) => a - b), 'in the order they are sent');
 });
 
@@ -587,8 +592,8 @@ test('manual: the same dialog, but no crash wording and no crash recommendation'
   const html = openManual().dlg().content;
   assert.ok(html.includes('File ini punya <b>200</b> baris. Anda bebas mulai dari baris mana pun.'));
   assert.ok(!/terhenti|Disarankan|Anda memilih|melebihi/.test(html));
-  assert.ok(html.includes('Melanjutkan pekerjaan setelah listrik mati'), 'same description');
-  assert.ok(html.includes('Pastikan mesin sudah di-Home dan Set Zero ulang sebelum melanjutkan.'), 'same safety note');
+  assert.ok(html.includes('Menjalankan program yang dimuat mulai dari baris yang dipilih.'), 'same description');
+  assert.ok(html.includes('Sebelum mulai: homing atau set nol ulang bila posisi berubah.'), 'same safety note');
   assert.match(html, /id="recoveryStartLine"/);
   assert.match(html, /id="recoverySafeZ"[^]*?value="10"/);
 });
@@ -627,21 +632,20 @@ test('manual: an unreadable editor position falls back to line 1 (no crash)', ()
   assert.equal(makeEnv().ctx.recoveryEditorLine(), 1);
 });
 
-test('manual: everything after the dialog is identical - validation, the prep job with the raise first, the pause, the cut, 3D View', () => {
+test('manual: everything after the dialog is identical - validation, ONE job with the raise first, the entry, the cut (v2.1.1: no pause)', () => {
   const env = openManual();
   assert.ok(enabled(env));
   env.type('0');
   assert.equal(env.disabled['.recovery-start-button'], true);
   env.type(75, 5);
   assert.ok(env.startAll());
-  assert.equal(env.prepJobs.length, 1);
-  const prep = lines(env.prep().data);
-  assert.equal(prep[0], 'G21 G90 G0 Z10');
-  assert.deepEqual(prep.slice(2), expectedEntry(75, 10).slice(0, 5));
+  assert.equal(env.prepJobs.length, 0, 'no prep job');
   assert.equal(env.posted.length, 1);
-  const cut = lines(env.job().body);
-  assert.deepEqual(cut.slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(75)]);
-  assert.equal(env.job().lineOffset, '72'); // 75 - 2 - 1
+  const out = lines(env.job().body);
+  assert.equal(out[0], 'G21 G90 G0 Z10');
+  assert.deepEqual(out.slice(2, 9), expectedEntry(75, 10));
+  assert.equal(out[9], lineText(75));
+  assert.equal(env.job().lineOffset, '65'); // 75 - 1 - 9
 });
 
 test('manual: the machine must still be connected and idle', () => {
@@ -711,49 +715,30 @@ test('plan: an invalid form produces no Z move at all', () => {
 const go = (x = 120, over) => { const env = open(x, over); assert.ok(env.clickStart(), 'the button must be enabled'); return env; };
 const PRE15 = 'G21 G90 G0 Z15'; // the raise: mm, absolute - the first line of the job
 
-test('button: ONE click sends the prep job (the Z raise first, up to the spin-up) and NOTHING cuts until "Lanjutkan" (Pemulihan 2e)', () => {
+test('button: ONE click sends ONE job - the raise, the opening lines, the entry (modal, Z safe, XY, spindle, spin-up, plunge, feed), then line K - no pause, no prep job (v2.1.1)', () => {
   const env = open(120);
   assert.ok(env.clickStart());
-  assert.equal(env.posted.length, 0, 'no cut yet');
   assert.deepEqual(env.gcodeSent, [], 'no separate runCommand');
-  assert.equal(env.prepJobs.length, 1, 'exactly one prep job');
-  assert.equal(env.prep().isJob, false, 'a short job: not tracked - the recovery note is left alone');
-  const prep = lines(env.prep().data);
-  assert.equal(prep[0], PRE15, 'the raise comes first');
-  assert.deepEqual(prep.slice(1, 2), ['G21 G90 G54'], 'then the file\'s opening lines - without their M3 S12000');
-  assert.deepEqual(prep.slice(2), expectedEntry(112, 15).slice(0, 5), 'modal state, Z up, over the start point, spindle, spin-up');
-  assert.equal(prep.filter((l) => /M3/.test(l)).length, 1, 'the spindle starts once - over the start point');
-  // the prep job ends -> the pause asks
-  env.prepDone();
-  assert.match(env.dlg().content, /Mata pisau di atas titik mulai\. Periksa posisi\. Lanjutkan\?/);
-  assert.equal(env.dlg().closeButton, false, 'an answer is needed');
-  env.pauseGo();
-  assert.equal(env.posted.length, 1, 'now the cut');
+  assert.equal(env.prepJobs.length, 0, 'no prep job');
+  assert.equal(env.posted.length, 1, 'the job');
+  assert.equal(env.dialogs.length, 1, 'no pause dialog');
   const job = env.job();
   assert.equal(job.url, '/runjob', 'the same endpoint as the ordinary Run button');
   assert.equal(job.fileName, 'part.nc');
-  assert.equal(job.lineOffset, '109'); // 112 - 2 entry lines - 1
   const out = lines(job.body);
-  assert.deepEqual(out.slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(112)], 'down at the plunge feed, the feed, then the start line');
+  assert.equal(out[0], PRE15, 'the raise comes first');
+  assert.deepEqual(out.slice(1, 2), ['G21 G90 G54'], 'then the opening lines - without their M3 S12000');
+  assert.deepEqual(out.slice(2, 9), expectedEntry(112, 15), 'modal state, Z up, over the start point, spindle, spin-up, plunge, feed');
+  assert.equal(out.filter((l) => /M3/.test(l)).length, 1, 'the spindle starts once - over the start point');
+  assert.equal(out[9], lineText(112), 'then the start line');
+  assert.equal(job.lineOffset, '102'); // 112 - 1 - 9
   assert.equal(out[out.length - 1], lineText(200));
   for (const n of [6, 50, 100, 111]) assert.ok(!out.includes(lineText(n)), 'finished line ' + n + ' must not be sent');
 });
 
-test('button: "Batal" at the pause is a safe stop - spindle and coolant off, Z stays up, no cut; a later Run is an ordinary job', () => {
+test('button: after a Start from Line an ordinary Run is an ordinary job (the whole file, no offset)', () => {
   const env = open(120);
   assert.ok(env.clickStart());
-  env.prepDone();
-  env.pauseCancel();
-  assert.equal(env.posted.length, 0, 'nothing cut');
-  assert.deepEqual(env.gcodeSent, ['M5', 'M9']);
-  assert.ok(!env.gcodeSent.some((g) => /Z|\x18/.test(g)), 'Z is not moved, no reset');
-  // a prep job that did not finish (stopped / alarm): no pause dialog at all
-  const stopped = open(120);
-  stopped.clickStart();
-  const before = stopped.dialogs.length;
-  stopped.ctx.recoveryPrepStopped();
-  stopped.prepDone();
-  assert.equal(stopped.dialogs.length, before);
   const later = env.run();
   assert.equal(later.body, PROGRAM.join('\n'), 'the ordinary Run still sends the whole file from line 1');
   assert.equal(later.lineOffset, undefined);
@@ -763,11 +748,11 @@ test('button: uses what the user typed - another start line and another Safe Hei
   const env = open(120);
   env.type(60, 20);
   assert.ok(env.startAll());
-  assert.equal(lines(env.prep().data)[0], 'G21 G90 G0 Z25');
-  assert.deepEqual(lines(env.prep().data).slice(2), expectedEntry(60, 25).slice(0, 5));
   const out = lines(env.job().body);
-  assert.deepEqual(out.slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(60)]);
-  assert.equal(env.job().lineOffset, '57');
+  assert.equal(out[0], 'G21 G90 G0 Z25');
+  assert.deepEqual(out.slice(2, 9), expectedEntry(60, 25));
+  assert.equal(out[9], lineText(60));
+  assert.equal(env.job().lineOffset, '50'); // 60 - 1 - 9
   assert.equal(env.cursor, 60);
 });
 
@@ -814,7 +799,7 @@ test('3D View: no WebGL (no 3D View on this computer) -> the tab is left alone, 
   env.viewerVisible = false; env.viewerActive = false;
   assert.ok(env.clickStart());
   assert.deepEqual(env.tabs, []);
-  assert.equal(env.prepJobs.length, 1, 'the job still starts');
+  assert.equal(env.posted.length, 1, 'the job still starts');
 });
 
 test('3D View: it is shown AFTER the job was sent, and never before the checks pass (a refused start switches nothing)', () => {
@@ -880,11 +865,11 @@ test('button: a double click sends the job ONCE; a genuine second start (after 3
   const env = open(120);
   env.startButton().onclick();
   env.startButton().onclick();
-  assert.equal(env.prepJobs.length, 1, 'the second click of a double click is ignored');
+  assert.equal(env.posted.length, 1, 'the second click of a double click is ignored');
   assert.equal(env.timers[env.timers.length - 1].ms, 3000);
   env.flush();
   env.startButton().onclick();
-  assert.equal(env.prepJobs.length, 2);
+  assert.equal(env.posted.length, 2);
 });
 
 test('button: a refused start does not take the double-click lock', () => {
@@ -893,7 +878,7 @@ test('button: a refused start does not take the double-click lock', () => {
   env.startButton().onclick();
   env.setStatus(1);
   env.startButton().onclick();
-  assert.equal(env.prepJobs.length, 1, 'the refused click did not block the real one');
+  assert.equal(env.posted.length, 1, 'the refused click did not block the real one');
 });
 
 test('button: the start-inside-the-opening-lines case still gets the raise first, then the whole file', () => {
@@ -912,11 +897,11 @@ test('button: very large files (the global gcode holds the text) work the same w
   env.ctx.showStartFromLine(120, 'recovery');
   assert.match(env.dlg().content, /total <b>200<\/b> baris/);
   assert.ok(env.startAll());
-  const prep = lines(env.prep().data);
-  assert.equal(prep[0], PRE15);
-  assert.deepEqual(prep.slice(2), expectedEntry(112, 15).slice(0, 5));
-  assert.deepEqual(lines(env.job().body).slice(0, 3), ['G1 Z-1 F300', 'F800', lineText(112)]);
-  assert.equal(env.job().lineOffset, '109');
+  const out = lines(env.job().body);
+  assert.equal(out[0], PRE15);
+  assert.deepEqual(out.slice(2, 9), expectedEntry(112, 15));
+  assert.equal(out[9], lineText(112));
+  assert.equal(env.job().lineOffset, '102');
 });
 
 test('button: on the real-job shape (arcs, no spaces, spindle after the first moves) the cut never starts with a bare arc', () => {
@@ -925,25 +910,25 @@ test('button: on the real-job shape (arcs, no spaces, spindle after the first mo
   env.ctx.showStartFromLine(1, 'manual');
   env.type(22, 10);
   assert.ok(env.startAll());
-  assert.deepEqual(lines(env.prep().data), ['G21 G90 G0 Z30', 'T1', 'G17', 'G21', 'G90', 'G21 G90 G17', 'T1', 'G0 Z30', 'G0 X10.263 Y11.576', 'M3 S16000', 'G4 P2']);
   const out = lines(env.job().body);
-  assert.deepEqual(out.slice(0, 3), ['G1 Z-4.365 F150.0', 'F800.0', 'G3X9.263Y10.576I0.000J-1.000']);
+  assert.deepEqual(out.slice(0, 14), ['G21 G90 G0 Z30', 'T1', 'G17', 'G21', 'G90', 'G21 G90 G17', 'T1', 'G0 Z30', 'G0 X10.263 Y11.576', 'M3 S16000', 'G4 P2', 'G1 Z-4.365 F150.0', 'F800.0', 'G3X9.263Y10.576I0.000J-1.000']);
 });
 
 // --- what the dialog says before the final click
 
-test('dialog: a red-orange warning says the machine moves IMMEDIATELY - and that it stops to ask before going down - above the button, with the safety note', () => {
+test('dialog: a red-orange warning says the machine moves IMMEDIATELY - down and cutting without stopping (v2.1.1) - above the button, with the safety note', () => {
   const html = open(120).dlg().content;
-  assert.match(html, /<div class="recovery-start-warn" role="alert"><b>Mesin akan LANGSUNG bergerak begitu tombol di bawah diklik:<\/b> Z naik, gerak cepat ke atas titik awal, spindle menyala, lalu BERHENTI dan bertanya sebelum turun dan memotong dari baris yang dipilih\. Pantau di 3D View dan siap menekan Stop\.<\/div>/);
+  assert.match(html, /<div class="recovery-start-warn" role="alert"><b>Mesin akan LANGSUNG bergerak begitu tombol di bawah diklik:<\/b> Z naik, gerak cepat ke atas titik awal, spindle \/ laser menyala dan menunggu putaran, lalu turun dengan feed plunge dan memotong dari baris yang dipilih - tanpa berhenti\. Pantau di 3D View dan siap menekan Stop\.<\/div>/);
+  assert.doesNotMatch(html, /BERHENTI dan bertanya/);
   assert.ok(html.indexOf('recovery-start-warn') > html.indexOf('id="recoveryStartMessages"'), 'after the preview of what will run');
-  assert.ok(html.indexOf('Pastikan mesin sudah di-Home dan Set Zero ulang') > html.indexOf('recovery-start-warn'));
+  assert.ok(html.indexOf('Sebelum mulai: homing atau set nol ulang') > html.indexOf('recovery-start-warn'));
   assert.ok(!/Run berikutnya|Run baris|tekan Run|klik Run/.test(html), 'no mention of a separate Run step');
 });
 
 test('dialog: the preview of what will run is still shown (it must be reviewed BEFORE the final click)', () => {
   const env = open(120);
   const m = env.htmlOf['#recoveryStartMessages'];
-  assert.match(m, /Urutan \(mm\): <b>G21 G90 G54<\/b> &rarr; <b>Z15<\/b> &rarr; <b>X111 Y6<\/b> &rarr; <b>M3 S12000<\/b> &rarr; <b>G4 P2<\/b> &rarr; <b>JEDA<\/b> &rarr; <b>Z-1 \(F300\)<\/b> &rarr; <b>F800<\/b> &rarr; baris <b>112<\/b>/);
+  assert.match(m, /Urutan \(mm\): <b>G21 G90 G54<\/b> &rarr; <b>Z15<\/b> &rarr; <b>X111 Y6<\/b> &rarr; <b>M3 S12000<\/b> &rarr; <b>G4 P2<\/b> &rarr; <b>Z-1 \(F300\)<\/b> &rarr; <b>F800<\/b> &rarr; baris <b>112<\/b>/);
 });
 
 // ============================================================ nothing is left armed - the mechanism is gone
@@ -966,20 +951,19 @@ test('gone: the editor is never switched to and never focused by this feature', 
 
 // ============================================================ server side
 
-test('server: /runjob accepts a validated lineOffset and passes it to runJob', () => {
-  assert.match(INDEX_JS, /var recoveryLineOffset = \(req\.body && typeof req\.body\.lineOffset === 'string' && \/\^\\d\{1,9\}\$\/\.test\(req\.body\.lineOffset\)\) \? parseInt\(req\.body\.lineOffset, 10\) : 0;/);
+test('server: /runjob accepts a validated lineOffset (v2.1.1: also negative) and passes it to runJob', () => {
+  assert.match(INDEX_JS, /var recoveryLineOffset = \(req\.body && typeof req\.body\.lineOffset === 'string' && \/\^-\?\\d\{1,9\}\$\/\.test\(req\.body\.lineOffset\)\) \? parseInt\(req\.body\.lineOffset, 10\) : 0;/);
   assert.match(INDEX_JS, /fileName: recoveryFileName,\s*lineOffset: recoveryLineOffset,\s*source: jobSource\.source,\s*sourceLabel: jobSource\.label,\s*\}\s*runJob\(object\)/);
 });
 
-test('server: the cut job - the recorded resume line is a line of the ORIGINAL file (also through its entry lines)', () => {
+function recordedLines(start) {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
   const { createJobRecovery, RECOVERY_FILENAME } = require('../jobRecovery');
-  const p = makeEnv().ctx.recoveryRunPayload(PROGRAM.join('\n'), 85, 15, { inch: false }, PRE15); // cut = 2 entry + file lines 85..200
-  const payload = lines(p.goText);
+  const p = makeEnv().ctx.recoveryRunPayload(PROGRAM.join('\n'), start, 15, { inch: false }, PRE15);
+  const payload = lines(p.text);
   const n = payload.length;
-  assert.equal(n, 2 + 116);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uc-startline-'));
   const state = { q: 0, t: 1e6 };
   const rec = createJobRecovery({ getDir: () => dir, getFirstUnackedQ: () => state.q, getPlannerBlocks: () => 0, now: () => state.t, log() {}, autoTimer: false });
@@ -987,34 +971,39 @@ test('server: the cut job - the recorded resume line is a line of the ORIGINAL f
   const marks = Array.from({ length: n }, (_, i) => ({ q: i, line: i + 1 }));
   rec.begin({ fileName: 'part.nc', lineOffset: p.lineOffset, lineCount: n, marks });
   const saved = () => JSON.parse(fs.readFileSync(path.join(dir, RECOVERY_FILENAME), 'utf8'));
-  for (const q of [2, 3, 40, n - 1]) {
-    state.q = q;
-    state.t += 5000; // past the write throttle
-    rec.tick();
-    assert.equal(lineText(saved().resumeLine), payload[q], 'cut entry ' + q + ' -> file line ' + saved().resumeLine);
-  }
-  for (const q of [0, 1]) { // interrupted in the plunge / feed lines: an EARLIER line, never a later one
-    state.q = q;
-    state.t += 5000;
-    rec.tick();
-    assert.ok(saved().resumeLine <= 85, 'resumes at or before the start line (' + saved().resumeLine + ')');
-  }
-  assert.equal(saved().totalLines, 200, 'and the total stays the original file length');
+  const at = (q) => { state.q = q; state.t += 5000; rec.tick(); return saved(); };
+  return { p, payload, n, at };
+}
+
+test('server: ONE job - the recorded resume line is a line of the ORIGINAL file; the inserted lines map to the start line or earlier', () => {
+  const { p, payload, n, at } = recordedLines(85); // 1 raise + 1 opening line + 7 entry lines + file lines 85..200
+  assert.equal(n, 9 + 116);
+  for (const q of [9, 10, 40, n - 1]) assert.equal(lineText(at(q).resumeLine), payload[q], 'job line ' + (q + 1) + ' -> file line ' + at(q).resumeLine);
+  for (const q of [0, 3, 8]) assert.ok(at(q).resumeLine <= 85, 'in the entry: at or before the start line (' + at(q).resumeLine + ')');
+  assert.equal(at(9).totalLines, 200, 'and the total stays the original file length');
+  assert.equal(p.lineOffset, 85 - 1 - 9);
 });
 
-test('payload: the raise line goes into the prep job only; the cut job (and its offset) does not change', () => {
+test('server: near the top (negative lineOffset) the entry lines are recorded as line 1, the slice exactly', () => {
+  const { p, payload, n, at } = recordedLines(7);
+  assert.ok(p.lineOffset < 0, 'negative: ' + p.lineOffset);
+  for (const q of [0, 1, 2]) assert.equal(at(q).resumeLine, 1, 'clamped to line 1');
+  for (const q of [9, 20, n - 1]) assert.equal(lineText(at(q).resumeLine), payload[q]);
+  assert.equal(at(9).totalLines, 200);
+});
+
+test('payload: the raise line comes first; it moves the slice by one line and the offset follows', () => {
   const ctx = makeEnv().ctx;
   const withPre = ctx.recoveryRunPayload(PROGRAM.join('\n'), 110, 15, { inch: false }, PRE15);
   const without = ctx.recoveryRunPayload(PROGRAM.join('\n'), 110, 15, { inch: false });
-  assert.equal(lines(withPre.prepText)[0], PRE15);
-  assert.equal(lines(withPre.prepText).length, lines(without.prepText).length + 1);
-  assert.equal(withPre.goText, without.goText);
-  assert.equal(withPre.lineOffset, without.lineOffset);
+  assert.equal(lines(withPre.text)[0], PRE15);
+  assert.deepEqual(lines(withPre.text).slice(1), lines(without.text));
+  assert.equal(withPre.lineOffset, without.lineOffset - 1);
   assert.equal(withPre.preLines, 1);
   assert.equal(without.preLines, 0);
   const whole = ctx.recoveryRunPayload(PROGRAM.join('\n'), 2, 15, { inch: false }, PRE15);
   assert.deepEqual(lines(whole.text), [PRE15, ...PROGRAM]);
-  assert.equal(whole.lineOffset, 0, 'clamped: the recorded lines are at worst one line late, before anything was cut');
+  assert.equal(whole.lineOffset, 0, 'the recorded lines are at worst one line late, before anything was cut');
 });
 
 // ============================================================ visuals
@@ -1072,7 +1061,7 @@ test('compact: the entry sequence is ONE dense line, always visible (no collapse
   assert.ok(!/<details|display:\s*none|hidden/.test(env.dlg().content + m), 'nothing the user must see is hidden behind a toggle');
   const html = env.dlg().content;
   assert.ok(!/rinciannya tampil|dikirim ulang lebih dulu/.test(html), 'the explanatory paragraph under the Home/Set Zero note is gone');
-  assert.ok(html.includes('Pastikan mesin sudah di-Home dan Set Zero ulang sebelum melanjutkan.'), 'the safety note stays');
+  assert.ok(html.includes('Sebelum mulai: homing atau set nol ulang bila posisi berubah.'), 'the safety note stays');
   assert.ok(html.includes('recovery-start-warn'), 'the orange warning stays');
 });
 
@@ -1146,20 +1135,25 @@ test('2f: the dialog offers 50 % (the default) / 75 % / 100 %', () => {
   assert.match(c, /recovery-feed-pct active" data-pct="50"/);
 });
 
-test('2f: Lanjutkan sets the feed override to 50 % BEFORE the cut; nothing changes until the cut is past N (+ the lines the controller holds); then +10 % a second to 100 %', () => {
+// v2.1.1 (3): the feed for EVERY Start from Line - the right-click, the Pemulihan tab, the ribbon
+const pickFeed = (env, pct) => {
+  const on = env.handlers['.recovery-feed-pct'].click;
+  const orig = env.ctx.$;
+  env.ctx.$ = (x) => (x && x.pct ? { attr: () => String(x.pct), addClass() { return this; }, removeClass() { return this; } } : orig(x));
+  try { on.call({ pct }); } finally { env.ctx.$ = orig; }
+};
+
+test('2f: the click sets the feed override to 50 % BEFORE the job; nothing changes until the cut is past K + 40 sent lines; then +10 % a second to 100 %', () => {
   const env = feedEnv();
   assert.ok(env.clickStart());
-  env.prepDone();
-  assert.deepEqual(env.fro, [], 'the prep job runs at the normal feed');
-  env.pauseGo();
-  assert.deepEqual(env.fro, [50]);
+  assert.deepEqual(env.fro, [50], '50 % at once - no pause first');
   assert.equal(env.posted.length, 1);
   const before = env.intervals.length;
-  env.ctx.recoveryFeedOnLine(130); // N = 120: past N, but within the 40 lines the controller may still hold
-  env.ctx.recoveryFeedOnLine(159);
+  env.ctx.recoveryFeedOnLine(120); // K = 112: past K, but within the 40 lines the controller may still hold
+  env.ctx.recoveryFeedOnLine(151);
   assert.equal(env.intervals.length, before, 'no ramp yet');
-  env.ctx.recoveryFeedOnLine(160);
-  assert.equal(env.intervals.length, before + 1, 'the ramp starts');
+  env.ctx.recoveryFeedOnLine(152);
+  assert.equal(env.intervals.length, before + 1, 'the ramp starts at K + 40');
   env.ctx.recoveryFeedOnLine(170);
   assert.equal(env.intervals.length, before + 1, 'once');
   const tick = env.intervals[env.intervals.length - 1];
@@ -1168,37 +1162,49 @@ test('2f: Lanjutkan sets the feed override to 50 % BEFORE the cut; nothing chang
   assert.ok(env.cleared.length >= 1, 'the timer is stopped at 100 %');
 });
 
+test('2f: for a general Start from Line too (the ribbon, any program) - from the line the user chose', () => {
+  const env = makeEnv();
+  env.fro = [];
+  env.ctx.feedOverride = (p) => { env.ctx.recoveryFeedUserTouched(); env.fro.push(p); };
+  env.ctx.showStartFromLine(1, 'manual');
+  env.type(60);
+  assert.ok(env.clickStart());
+  assert.deepEqual(env.fro, [50]);
+  env.ctx.recoveryFeedOnLine(99);
+  const n = env.intervals.length;
+  env.ctx.recoveryFeedOnLine(100);
+  assert.equal(env.intervals.length, n + 1, 'K 60 + 40');
+});
+
 test('2f: the user moves the Feed slider -> the automation stops and their value stays; 75 % and 100 % choices', () => {
   const env = feedEnv();
-  env.clickStart(); env.prepDone(); env.pauseGo();
+  env.clickStart();
   env.ctx.recoveryFeedOnLine(200);
   env.ctx.feedOverride(120); // the slider
   const tick = env.intervals[env.intervals.length - 1];
   tick(); tick();
   assert.deepEqual(env.fro, [50, 120], 'no more automatic steps after the user\'s own value');
-  // 75 %
   const e75 = feedEnv();
+  pickFeed(e75, 75);
   e75.clickStart();
-  e75.ctx.recoveryPrep.feedPct = 75; // as the 75 % button sets it on the session
-  e75.prepDone(); e75.pauseGo();
   assert.deepEqual(e75.fro, [75]);
-  // 100 %: nothing touched at all
   const e100 = feedEnv();
+  pickFeed(e100, 100);
   e100.clickStart();
-  e100.ctx.recoveryPrep.feedPct = 100;
-  e100.prepDone(); e100.pauseGo();
-  assert.deepEqual(e100.fro, []);
+  assert.deepEqual(e100.fro, [], '100 %: nothing touched at all');
 });
 
 test('2f: the job stops or ends while still slow -> back to 100 % (the next job is not slowed); wiring', () => {
   const env = feedEnv();
-  env.clickStart(); env.prepDone(); env.pauseGo();
+  env.clickStart();
   env.ctx.recoveryFeedStop(true);
   assert.deepEqual(env.fro, [50, 100]);
   const ws = read('app/js/websocket.js');
   assert.match(ws, /function feedOverride\(step\) \{\s*if \(typeof recoveryFeedUserTouched === 'function'\) recoveryFeedUserTouched\(\);/);
   assert.match(ws, /socket\.on\("queueCount", function\(data\) \{\s*if \(typeof recoveryFeedOnLine === 'function' && data && data\.length > 2\) recoveryFeedOnLine\(data\[2\]\);/);
-  assert.match(ws, /recoveryFeedStop\(true\); \/\/ Pemulihan 2f: the cut ended/);
-  assert.match(ws, /socket\.on\("jobStopped", function\(data\) \{[\s\S]*?recoveryFeedStop\(true\);/);
+  assert.match(ws, /socket\.on\("jobComplete", function\(data\) \{\s*if \(typeof recoveryFeedStop === 'function' && data && data\.jobStartTime\) recoveryFeedStop\(true\);/);
+  assert.match(ws, /socket\.on\("jobStopped", function\(data\) \{\s*if \(typeof recoveryFeedStop === 'function'\) recoveryFeedStop\(true\);/);
+  assert.doesNotMatch(ws, /recoveryPrepDone|recoveryPrepStopped/, 'no prep job any more');
   for (const l of ['id', 'en']) for (const k of ['feedLabel', 'feedWhy']) assert.ok(JSON.parse(read('app/i18n/ui.' + l + '.json')).recovery[k], l + ' ' + k);
+  assert.match(JSON.parse(read('app/i18n/ui.id.json')).recovery.feedWhy, /baris awal/);
 });

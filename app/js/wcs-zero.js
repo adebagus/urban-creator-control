@@ -2,14 +2,13 @@
 //  - after every change of the zero the server reads back ($#): a notice for
 //    ~10 s "Nol X/Y/Z diubah — Urungkan" (Urungkan = G10 L2 P<n> with the
 //    values from before, sent by the server);
-//  - while an unfinished job is on record (Pemulihan lit), Set Zero asks first;
+//  - (v2.1.1: Set Zero no longer asks while a note exists - Urungkan is enough);
 //  - the Pemulihan panel compares the zero now with the job's;
 //  - Troubleshooting > Riwayat Nol: the last 10, each can be restored (only
 //    with homing on and homed in this session - the server checks it too).
 // Nothing here writes G55..G59; the history on the disk is the backup.
 
 var WCS_UNDO_MS = 10000;
-var wcsGuardPass = false;
 
 function wcsNum(v) {
   var s = String(Number(Number(v).toFixed(3)));
@@ -41,32 +40,8 @@ function wcsChangedNotice(e) {
   setTimeout(function() { box.remove(); }, WCS_UNDO_MS);
 }
 
-// sendGcode (websocket.js): a Set Zero while an unfinished job is on record
-// asks first. Returns true when it took the line (sent later, or never).
-function recoveryZeroGuard(gcode) {
-  if (wcsGuardPass || !/G10\s*P0\s*L20/i.test(String(gcode))) return false;
-  var n = typeof recoveryNote !== 'undefined' ? recoveryNote : null;
-  if (!n || typeof RECOVERY_AUTO_OFFER_STATES === 'undefined' || RECOVERY_AUTO_OFFER_STATES.indexOf(n.state) === -1) return false;
-  Metro.dialog.create({
-    title: '<span class="fas fa-exclamation-triangle fg-orange"></span> ' + t('ui:zero.guardTitle'),
-    content: '<p>' + t('ui:zero.guardAsk') + '</p>',
-    clsDialog: 'dark recovery-dialog',
-    removeOnClose: true,
-    actions: [{
-      caption: t('ui:zero.guardYes'),
-      cls: 'js-dialog-close alert',
-      onclick: function() {
-        wcsGuardPass = true;
-        try {
-          sendGcode(gcode);
-        } finally {
-          wcsGuardPass = false;
-        }
-      }
-    }, { caption: t('ui:recovery.cancel'), cls: 'js-dialog-close' }]
-  });
-  return true;
-}
+// v2.1.1 (5): no confirmation before a Set Zero while a note exists - the
+// Urungkan notice above is the safety net; the user may ignore the note.
 
 // The Pemulihan panel: the zero now vs the zero the job ran with.
 // -> { state: 'unknown' | 'same' | 'changed', html }

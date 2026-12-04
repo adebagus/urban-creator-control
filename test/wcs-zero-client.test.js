@@ -1,5 +1,6 @@
-// Pemulihan 2c (Dec 2026), the page side: Urungkan after a zero change, Set
-// Zero asks while an unfinished job is on record, Troubleshooting > Riwayat Nol.
+// Pemulihan 2c (Dec 2026), the page side: Urungkan after a zero change,
+// Troubleshooting > Riwayat Nol. v2.1.1 (5): Set Zero no longer asks while a
+// note exists - the user is free to ignore the note; Urungkan is the net.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,7 +42,6 @@ function env(note) {
   };
   vm.createContext(ctx);
   vm.runInContext(read('app/js/wcs-zero.js'), ctx);
-  ctx.sendGcode = (g) => { if (ctx.recoveryZeroGuard(g)) return; e.sent.push(g); };
   e.ctx = ctx;
   return e;
 }
@@ -62,22 +62,16 @@ test('after a Set Zero: "Nol X (G54) diubah" with Urungkan for 10 s -> wcsUndo w
   assert.equal(u.body[0].kids.length, 0);
 });
 
-test('Set Zero while an unfinished job is on record asks first ("Ada job terputus ... Yakin?"); other lines and no note go straight', () => {
+test('v2.1.1 (5): Set Zero goes straight to the controller while a note exists - no "Ada job terputus" question; the Urungkan notice is the safety net', () => {
   const e = env({ state: 'interrupted', resumeLine: 10 });
-  e.ctx.sendGcode('G10 P0 L20 X0');
-  assert.deepEqual(e.sent, []);
-  assert.equal(e.dialogs[0].content, '<p>Ada job terputus. Mengubah nol akan membuat lanjutan job meleset. Yakin?</p>');
-  e.dialogs[0].actions[0].onclick();
-  assert.deepEqual(e.sent, ['G10 P0 L20 X0']);
-  e.ctx.sendGcode('G0 X10');
-  assert.deepEqual(e.sent, ['G10 P0 L20 X0', 'G0 X10'], 'not a Set Zero: no question');
-  const stopped = env({ state: 'stopped', resumeLine: 10 });
-  stopped.ctx.sendGcode('G10 P0 L20 Z0');
-  assert.deepEqual(stopped.sent, ['G10 P0 L20 Z0'], 'a job stopped on purpose is not "terputus"');
-  const none = env(null);
-  none.ctx.sendGcode('G21\nG10 P0 L20 Y5');
-  assert.deepEqual(none.sent, ['G21\nG10 P0 L20 Y5']);
-  assert.match(read('app/js/websocket.js'), /function sendGcode\(gcode\) \{\s*if \(gcode\) \{\s*\/\/[^\n]*\n\s*if \(typeof recoveryZeroGuard === 'function' && recoveryZeroGuard\(gcode\)\) return;/);
+  assert.equal(typeof e.ctx.recoveryZeroGuard, 'undefined', 'the guard is gone');
+  const ws = read('app/js/websocket.js');
+  assert.match(ws, /function sendGcode\(gcode\) \{\s*if \(gcode\) \{\s*socket\.emit\('runCommand', gcode\);/);
+  assert.doesNotMatch(ws + read('app/js/wcs-zero.js'), /recoveryZeroGuard|wcsGuardPass/);
+  for (const l of ['id', 'en']) assert.equal(JSON.parse(read('app/i18n/ui.' + l + '.json')).zero.guardAsk, undefined, l);
+  // the Urungkan notice is unchanged
+  e.ctx.wcsChangedNotice({ id: 9, wcs: 'G54', source: 'setzero', axes: ['X'], before: { x: 1, y: 0, z: 0 }, after: { x: 2, y: 0, z: 0 } });
+  assert.equal(e.body[0].kids[0].textv, 'Urungkan');
 });
 
 test('Troubleshooting > Riwayat Nol: the list (when, source, values, before), Pulihkan only when allowed', () => {
@@ -96,9 +90,8 @@ test('Troubleshooting > Riwayat Nol: the list (when, source, values, before), Pu
   assert.ok(html.indexOf('src="js/wcs-zero.js"') < html.indexOf('src="wizards/resume/resume.js"'));
   for (const l of ['id', 'en']) {
     const z = JSON.parse(read('app/i18n/ui.' + l + '.json')).zero;
-    for (const k of ['caption', 'changed', 'restored', 'undo', 'guardTitle', 'guardAsk', 'guardYes', 'same', 'changedFromJob', 'noRestoreNoHoming', 'homeToRestore', 'restoreFromNote', 'historyTitle', 'restoreRule']) assert.ok(z[k], l + ' ' + k);
+    for (const k of ['caption', 'changed', 'restored', 'undo', 'same', 'changedFromJob', 'noRestoreNoHoming', 'homeToRestore', 'restoreFromNote', 'historyTitle', 'restoreRule']) assert.ok(z[k], l + ' ' + k);
   }
-  assert.equal(UI.zero.guardAsk, 'Ada job terputus. Mengubah nol akan membuat lanjutan job meleset. Yakin?');
 });
 
 test('looks: notice and checks readable in light and dark (AA 4.5:1)', () => {

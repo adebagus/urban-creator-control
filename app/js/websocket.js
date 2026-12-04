@@ -318,7 +318,6 @@ function initSocket() {
   });
 
   socket.on("jobComplete", function(data) {
-    if (typeof recoveryPrepDone === 'function') recoveryPrepDone(data); // Pemulihan 2e: the pause before the cut
     if (typeof recoveryFeedStop === 'function' && data && data.jobStartTime) recoveryFeedStop(true); // Pemulihan 2f: the cut ended
     if (typeof recoveryPreviewClear === 'function' && data && data.jobStartTime) recoveryPreviewClear(); // Pemulihan 2g
 
@@ -418,7 +417,6 @@ function initSocket() {
   // one is the only path that records an incomplete job, and the server cannot
   // produce it except at the moment a job actually dies.
   socket.on("jobStopped", function(data) {
-    if (typeof recoveryPrepStopped === 'function') recoveryPrepStopped(); // Pemulihan 2e
     if (typeof recoveryFeedStop === 'function') recoveryFeedStop(true); // Pemulihan 2f
     if (typeof recoveryPreviewClear === 'function') recoveryPreviewClear(); // Pemulihan 2g
     // Must describe a real, timed run - anything else is noise, not history.
@@ -508,7 +506,6 @@ function initSocket() {
   // Pemulihan 2c: the zero changed - Urungkan for ~10 s
   socket.on('wcsChanged', function(e) {
     if (typeof wcsChangedNotice === 'function') wcsChangedNotice(e);
-    if (typeof recoveryZeroChanged === 'function') recoveryZeroChanged(e); // bench penutup Des 2026 (5): the manual way
   });
 
   // usulan UI 2: the Pemulihan button follows the note (sent on connect and whenever it changes)
@@ -1041,7 +1038,6 @@ function initSocket() {
 
 
     laststatus = status;
-    if (typeof recoveryWatchStatus === 'function') recoveryWatchStatus(status); // Pemulihan 2b: homing done
     waitingForStatus = false;
 
     // P8: current-tool overlay on the 3D View (only shown while ATC is
@@ -1347,8 +1343,6 @@ function populatePortsMenu() {
 
 function sendGcode(gcode) {
   if (gcode) {
-    // Pemulihan 2c: a Set Zero while an unfinished job is on record asks first
-    if (typeof recoveryZeroGuard === 'function' && recoveryZeroGuard(gcode)) return;
     socket.emit('runCommand', gcode);
   }
 }

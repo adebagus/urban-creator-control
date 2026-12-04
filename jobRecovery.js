@@ -299,15 +299,17 @@ function createJobRecovery(opts) {
     active.lastWriteAt = now();
   }
 
+  // v2.1.1: lineOffset may be negative (Start from Line near the top of a file
+  // sends its entry lines in the same job): those lines map to line 1
   function computeResumeLine(a, q) {
-    return queueIndexToSourceLine(a.marks, q) + a.lineOffset;
+    return Math.max(1, queueIndexToSourceLine(a.marks, q) + a.lineOffset);
   }
 
   // The last source line the controller has acknowledged ("ok"): the line of
   // the queue entry before the first unacknowledged one; 0 = none yet.
   function computeAckedLine(a, q) {
     if (!(q > a.marks[0].q)) return 0;
-    return queueIndexToSourceLine(a.marks, q - 1) + a.lineOffset;
+    return Math.max(0, queueIndexToSourceLine(a.marks, q - 1) + a.lineOffset);
   }
 
   function readJson(getPath) {
@@ -468,7 +470,7 @@ function createJobRecovery(opts) {
     active = null;
     adoptLeftover(); // a crashed job's file must not be overwritten by this one
     if (!info || !Array.isArray(info.marks) || info.marks.length === 0) return false;
-    const lineOffset = isNonNegInt(info.lineOffset) ? info.lineOffset : 0;
+    const lineOffset = Number.isInteger(info.lineOffset) && Math.abs(info.lineOffset) < 1e9 ? info.lineOffset : 0;
     const lineCount = isNonNegInt(info.lineCount) ? info.lineCount : 0;
     unlink(liveCopyPath); // adoptLeftover took a crashed job's copy already
     const copy = writeCopy(info.copyText);
@@ -489,7 +491,7 @@ function createJobRecovery(opts) {
       copyText: copy.copy === 'saved' ? info.copyText : null, // the text is in memory anyway (runJob's data)
       marks: info.marks,
       lineOffset: lineOffset,
-      totalLines: lineOffset + lineCount,
+      totalLines: Math.max(0, lineOffset + lineCount),
       plannerBlocks: isNonNegInt(getPlannerBlocks()) ? getPlannerBlocks() : 0,
       startedAt: now(),
       state: 'running',

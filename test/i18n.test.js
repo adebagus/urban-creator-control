@@ -200,9 +200,9 @@ test('the agreed glossary: CNC terms stay English, the agreed Indonesian wording
   assert.equal(g('tabs.macros'), 'Macro');
   // "Set Zero" is not translated ("setzero" labels untouched); Abort stays
   const html = read('app/index.html');
-  // (exceptions: the user's own wordings in Pemulihan, Dec 2026 - the skip button
-  // and, bench penutup (5), the manual way "Set nol manual (jog ke titik lama)")
-  assert.ok(!/Set nol|set nol/i.test(JSON.stringify(UI_ID).replace('Saya sudah set nol sendiri', '').replace('Set nol manual (jog ke titik lama)', '') + html));
+  // (exception: the user's own wording for the Pemulihan note, v2.1.1:
+  // "Sebelum melanjutkan: homing atau set nol ulang bila posisi berubah.")
+  assert.ok(!/Set nol|set nol/i.test(JSON.stringify(UI_ID).split('homing atau set nol ulang bila posisi berubah').join('') + html));
   assert.match(html, />setzero</);
   assert.match(html, /<span class="caption">Abort<\/span>/);
 });

@@ -342,75 +342,17 @@ body.theme_dark .recovery-dialog .recovery-copied {
   background-color: #c2410c;
 }
 
-/* ---- Pemulihan 2b: the steps back ---- */
-.recovery-dialog .recovery-steps {
+/* ---- v2.1.1: the Pemulihan tab is info only - one neutral note, no steps ---- */
+.recovery-dialog .recovery-before {
   margin-top: 10px;
-  padding: 8px 10px;
+  padding: 6px 10px;
   border: 1px solid var(--uc-border);
   border-left: 4px solid #fa6800;
   border-radius: var(--uc-radius);
 }
 
-.recovery-dialog .recovery-steps-h {
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-
-.recovery-dialog .recovery-why {
-  font-size: 12px;
-  margin: 0 0 6px;
-}
-
-.recovery-dialog .recovery-step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 30px;
-}
-
-.recovery-dialog .recovery-step-n {
-  flex: 0 0 22px;
-  height: 22px;
-  line-height: 22px;
-  text-align: center;
-  border-radius: 50%;
-  font-weight: 700;
-  color: #ffffff;
-  background-color: #5f6670;
-}
-
-.recovery-dialog .recovery-step.done .recovery-step-n {
-  background-color: #166534;
-}
-
-.recovery-dialog .recovery-step-l {
-  flex: 1 1 auto;
-}
-
-/* bench penutup Des 2026 (5): without homing - a choice of ways back to the zero */
-.recovery-dialog .recovery-ways {
-  margin: 2px 0 6px 30px;
-}
-
-.recovery-dialog .recovery-way {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 2px 0;
-}
-
-.recovery-dialog .recovery-way-l {
-  flex: 1 1 180px;
-}
-
-.recovery-dialog .recovery-way.done .recovery-way-l {
-  font-weight: 700;
-}
-
-.recovery-dialog .recovery-go-later {
-  opacity: 0.75;
+.recovery-dialog .recovery-notice-hint {
+  margin-top: 6px;
 }
 
 /* ---- Pemulihan 2c: the work zero ---- */

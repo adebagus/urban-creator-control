@@ -24,15 +24,14 @@ function fn(name) {
   return RESUME.slice(a, RESUME.indexOf('\n}\n', a) + 2);
 }
 const FNS = ['recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine', 'recoveryOfferKey', 'recoveryMarkOffered', 'showRecoveryOffer',
-  'recoveryNoteUsable', 'recoveryNoteSet', 'recoveryShownBefore', 'recoveryRememberShown', 'recoveryCauseText', 'recoveryWhen', 'recoveryPosText',
-  'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryCopyFallback',
+  'recoveryNoteUsable', 'recoveryNoteSet', 'recoveryShownBefore', 'recoveryRememberShown', 'recoveryCauseText', 'recoveryWhen',
+  'recoveryStoppedLine', 'recoveryModalsText', 'recoveryFacts', 'recoveryInfoText', 'showRecoveryPanel', 'recoveryLoadStopped', 'recoveryCopyInfo', 'recoveryCopyFallback',
   'recoveryAskDelete', 'recoveryEditorHasProgram', 'recoveryProgramText', 'recoveryStartAt',
-  'recoveryHomingOn', 'recoveryHomedNow', 'recoveryFlowFor', 'recoverySteps', 'recoveryReady', 'recoveryStepsHtml', 'recoveryDoStep', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryGo', 'recoveryZeroHtml', 'recoveryAskSelfZero',
+  'recoveryHomingOn', 'recoveryHomedNow', 'recoveryZeroHtml',
   'recoveryKFor', 'recoveryKInfo', 'recoveryRewindReason', 'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryCodeOf',
-  'recoverySourceText', 'recoveryEditorIsNote', 'recoveryFileModals', 'recoveryModalState', // bench Des 2026 (1, 2)
-  'recoveryZeroWays', 'recoveryZeroChanged']; // bench penutup Des 2026 (5)
+  'recoverySourceText', 'recoveryEditorIsNote', 'recoveryFileModals', 'recoveryModalState']; // bench Des 2026 (1, 2)
 const WZ = read('app/js/wcs-zero.js');
-const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var recoveryFlow', 'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM'];
+const VARS = ['var RECOVERY_DEFAULT_REWIND', 'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys', 'var recoveryNote', 'var recoveryPanelOpen', 'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM'];
 
 function tFor(lang) {
   return (key, vars) => {
@@ -101,22 +100,27 @@ test('the button: dim without a note; orange + dot for an unfinished job; a job 
   assert.equal(e.classes['#recoveryTabBtn']['recovery-has'], false, 'an unusable note is no note');
 });
 
-test('the panel: file, when, why, "terhenti di baris N dari M", "disarankan mulai baris K", the work position, Homing / Set Zero first', () => {
+test('the panel (v2.1.1: INFO only): source, when, why, "terhenti di baris N dari M", "disarankan mulai baris K" + reason, coordinate system, modal at N; one neutral note', () => {
   const e = env();
   e.ctx.recoveryNoteSet(NOTE());
   e.ctx.showRecoveryPanel();
   const d = e.last();
   assert.match(d.title, /Pemulihan job terputus/);
   const c = d.content;
-  for (const s of ['tutup-kotak.nc', 'Koneksi ke controller terputus (USB / port)', '1502 dari 4200', '<td class="recovery-k">1492</td>', 'X 120.500   Y 33.250   Z -3.000', 'Set ulang nol X, Y dan Z', 'D:\\cnc\\tutup-kotak.nc']) {
+  for (const s of ['tutup-kotak.nc', 'Koneksi ke controller terputus (USB / port)', '1502 dari 4200', '<td class="recovery-k">1492</td>', 'D:\\cnc\\tutup-kotak.nc',
+    '<div class="recovery-before">Sebelum melanjutkan: homing atau set nol ulang bila posisi berubah.</div>']) {
     assert.ok(c.includes(s), s + ' in ' + c);
   }
   assert.ok(/2026/.test(c), 'the time it stopped');
-  assert.deepEqual(Array.from(d.actions, (a) => a.caption.replace(/<[^>]+>\s*/g, '')), ['Lanjut: Mulai dari Baris 1492', 'Salin info', 'Hapus catatan', 'Tutup']);
-  // unknown position / no total / every cause has a text in both languages
+  const heads = [...c.matchAll(/<th>([^<]+)<\/th>/g)].map((m) => m[1]);
+  assert.deepEqual(heads, ['Sumber', 'Waktu terputus', 'Penyebab', 'Terhenti di baris', 'Disarankan mulai baris', 'Alasan', 'Sistem koordinat', 'Modal di baris 1502']);
+  // no required steps, no gate, no probe / homing buttons
+  assert.doesNotMatch(c, /recovery-steps|recovery-step-btn|recovery-self-zero|Saya sudah set nol sendiri|Langkah melanjutkan|data-step=/);
+  assert.deepEqual(Array.from(d.actions, (a) => a.caption.replace(/<[^>]+>\s*/g, '')), ['Muat G-code yang terhenti', 'Salin info', 'Hapus catatan', 'Tutup']);
+  assert.doesNotMatch(d.actions[0].cls, /recovery-go-later|warning/, 'no gate on it');
+  // no total / every cause has a text in both languages
   e.ctx.recoveryPanelOpen = false; vm.runInContext('recoveryPanelOpen = false', e.ctx);
   e.ctx.showRecoveryPanel(NOTE({ workPos: null, totalLines: 0, ackedLine: 0 }));
-  assert.ok(e.last().content.includes('tidak diketahui'));
   assert.ok(e.last().content.includes('<td>1503</td>'));
   for (const l of ['id', 'en']) for (const k of ['crash', 'disconnect', 'alarm', 'reset', 'error', 'quit', 'stopped', 'unknown']) assert.ok(UI[l].recovery.cause[k], l + ' ' + k);
 });
@@ -136,12 +140,15 @@ test('closing keeps the note: nothing is sent; the button opens the same panel w
   assert.equal(e.dialogs.length, 2);
 });
 
-test('the app-start notice is the same panel, once per note (also across restarts); never for a job stopped on purpose', () => {
+test('the app-start notice is the same facts with only "Tutup", once per note (also across restarts); never for a job stopped on purpose', () => {
   const e = env();
   e.ctx.showRecoveryOffer(NOTE());
   e.flush();
   assert.equal(e.dialogs.length, 1);
   assert.match(e.last().title, /Pemulihan job terputus/);
+  // v2.1.1 (5): at app start just the info and "Tutup" - the tab keeps the note
+  assert.deepEqual(Array.from(e.last().actions, (a) => a.caption), ['Tutup']);
+  assert.match(e.last().content, /tutup-kotak\.nc[\s\S]*1502 dari 4200[\s\S]*Catatan ini tetap ada di tombol Pemulihan/);
   e.last().onClose();
   assert.deepEqual(e.emitted, [], 'closing the notice keeps the note');
   // the app restarts (a fresh page, same localStorage): not shown again for the same note
@@ -160,7 +167,7 @@ test('the app-start notice is the same panel, once per note (also across restart
   assert.equal(s.dialogs.length, 0);
 });
 
-test('"Buka file & Mulai dari Baris K": the loaded file -> Start from Line (K filled in); otherwise the server opens the note\'s file first', () => {
+test('"Muat G-code yang terhenti": the loaded file -> Start from Line (K filled in, nothing runs); otherwise the server loads the note\'s program first (the original if unchanged, else the copy)', () => {
   const same = env({ loaded: 'tutup-kotak.nc', homing: true, homed: true });
   same.ctx.showRecoveryPanel(NOTE());
   same.last().actions[0].onclick();
@@ -179,7 +186,7 @@ test('"Buka file & Mulai dari Baris K": the loaded file -> Start from Line (K fi
   assert.deepEqual(gone.started, []);
   assert.match(gone.last().content, /File tidak ditemukan lagi di disk[\s\S]*Mulai dari Baris 1492[\s\S]*tutup-kotak\.nc/);
   // nothing in the panel sends G-code or starts a job by itself
-  for (const n of ['showRecoveryPanel', 'recoveryOpenAndStart', 'recoveryCopyInfo', 'recoveryAskDelete']) assert.doesNotMatch(fn(n), /sendGcode|runJob|XMLHttpRequest|runJobFile/, n);
+  for (const n of ['showRecoveryPanel', 'recoveryLoadStopped', 'recoveryCopyInfo', 'recoveryAskDelete']) assert.doesNotMatch(fn(n), /sendGcode|runJob|XMLHttpRequest|runJobFile/, n);
 });
 
 test('"Salin info": the facts as text on the clipboard; the panel stays open', () => {
@@ -187,7 +194,7 @@ test('"Salin info": the facts as text on the clipboard; the panel stays open', (
   e.ctx.showRecoveryPanel(NOTE());
   assert.equal(e.last().actions[1].cls, '', 'not js-dialog-close');
   e.last().actions[1].onclick();
-  assert.match(e.clip, /^Pemulihan job terputus\nSumber: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1492\nAlasan: Perkiraan 10 baris sebelum baris 1502 - buka file-nya untuk menghitung dari panjang jalur\.\nPosisi kerja terakhir: X 120\.500 {3}Y 33\.250 {3}Z -3\.000\nSistem koordinat: G54\nModal di baris 1502: G21 G90 G17 F800 S12000 M3 M8 T1\nD:\\cnc\\tutup-kotak\.nc\nHoming \/ Set Zero dulu/);
+  assert.match(e.clip, /^Pemulihan job terputus\nSumber: tutup-kotak\.nc\nWaktu terputus: .+\nPenyebab: Koneksi ke controller terputus \(USB \/ port\)\nTerhenti di baris: 1502 dari 4200\nDisarankan mulai baris: 1492\nAlasan: Perkiraan 10 baris sebelum baris 1502 - buka file-nya untuk menghitung dari panjang jalur\.\nSistem koordinat: G54\nModal di baris 1502: G21 G90 G17 F800 S12000 M3 M8 T1\nD:\\cnc\\tutup-kotak\.nc\nSebelum melanjutkan: homing atau set nol ulang bila posisi berubah\./);
   assert.equal(e.text['#recoveryCopied'], 'Info tersalin.');
 });
 
@@ -209,7 +216,8 @@ test('English', () => {
   const e = env({ lang: 'en' });
   e.ctx.showRecoveryPanel(NOTE({ cause: 'crash' }));
   assert.match(e.last().content, /App \/ PC went down \(power cut \/ crash\)[\s\S]*1502 of 4200/);
-  assert.match(e.last().actions[0].caption, /Continue: Start from Line 1492/);
+  assert.match(e.last().actions[0].caption, /Load the stopped G-code/);
+  assert.match(e.last().content, /Before continuing: home or set the zero again if the position changed\./);
 });
 
 test('wiring: the tab bar button, the socket event, the server pushes the note on connect and on every change', () => {
@@ -272,68 +280,30 @@ test('2a: the panel shows the coordinate system and the last modal state', () =>
 // ---- Pemulihan 2b: the steps depend on $22 ----
 const stepIds = (e) => [...e.last().content.matchAll(/data-step="(\w+)"/g)].map((m) => m[1]);
 
-test('2b: homing on ($22=1): 1 Homing -> 2 (optional) Probe Z -> 3 Lanjut; Lanjut waits for homing', () => {
-  const e = env({ homing: true, homed: false });
-  e.ctx.recoveryNoteSet(NOTE()); // as the server sends it
-  e.ctx.showRecoveryPanel(NOTE());
-  assert.deepEqual(stepIds(e), ['home', 'probeZ']);
-  assert.match(e.last().content, /Langkah melanjutkan \(mesin dengan homing\)/);
-  assert.match(e.last().content, /Probe Z \(bila bit diganti \/ dilepas\) <small>\(opsional\)<\/small>/);
-  assert.doesNotMatch(e.last().content, /Tanpa homing, posisi nol hilang/);
-  assert.match(e.last().actions[0].cls, /recovery-go-later/, 'not ready yet');
-  // Homing: the dialog goes, $H, and the panel comes back when homing answered ok
-  const btn = e.dialogs[0].__el.opts.__on;
-  assert.equal(btn.filter, '.recovery-step-btn');
-  e.ctx.$ = ((orig) => (x) => (x && x.getAttribute ? { attr: () => x.getAttribute() } : orig(x)))(e.ctx.$);
-  btn.f.call({ getAttribute: () => 'home' });
-  assert.ok(e.started.includes('home'));
-  e.ctx.recoveryWatchStatus({ machine: { modals: { homedOk: true } }, comms: { connectionStatus: 2 } });
-  e.ctx.laststatus.machine.modals.homedOk = true;
-  vm.runInContext('recoveryPanelOpen = false', e.ctx);
-  e.flush();
-  const again = e.last();
-  assert.match(again.content, /<div class="recovery-step done"><span class="recovery-step-n">✓<\/span> <span class="recovery-step-l">Homing/);
-  assert.match(again.actions[0].cls, /warning/, 'Lanjut ready after homing (Probe Z is optional)');
-});
 
-test('2b: homing off ($22=0): 1 set X, Y and Z again (a choice of ways) -> 2 Lanjut, with the reason', () => {
-  const e = env({ homing: false });
-  e.ctx.showRecoveryPanel(NOTE());
-  assert.deepEqual(stepIds(e), ['probeXYZ', 'probeCenter', 'probeZ', 'manualXY', 'probeZ']);
-  assert.match(e.last().content, /Tanpa homing, X, Y dan Z kehilangan acuan setelah mati listrik — set ulang ketiganya di titik nol yang sama seperti awal job\./);
-  assert.match(e.last().content, /Lanjut: Mulai dari Baris 1492/);
-  // the XYZ probe done (the Probe panel tells us) -> tick, the panel back, Lanjut ready
-  e.ctx.recoveryNoteSet(NOTE());
-  e.ctx.$ = ((orig) => (x) => (x && x.getAttribute ? { attr: () => x.getAttribute() } : orig(x)))(e.ctx.$);
-  e.last().__el.opts.__on.f.call({ getAttribute: () => 'probeXYZ' });
-  assert.deepEqual(e.started.pop(), ['probePanelOpen', 'xyz']);
-  e.ctx.recoveryProbeDone('z'); // a Z probe is not the XYZ one
-  e.ctx.recoveryProbeDone('xyz');
-  vm.runInContext('recoveryPanelOpen = false', e.ctx);
-  e.flush();
-  assert.match(e.last().content, /recovery-step done[\s\S]*Set ulang nol X, Y dan Z[\s\S]*<div class="recovery-way done" data-way="corner"><span class="recovery-way-l">✓ Nol di pojok benda kerja/);
-  assert.match(e.last().actions[0].cls, /warning/);
-});
 
-test('2b: Lanjut before the required step: asks "Saya sudah set nol sendiri" first; only that goes on', () => {
-  const e = env({ homing: false, loaded: 'tutup-kotak.nc' });
-  e.ctx.showRecoveryPanel(NOTE());
-  e.last().actions[0].onclick();
-  const ask = e.last();
-  assert.match(ask.title, /Langkah belum selesai/);
-  assert.equal(ask.actions[0].caption, 'Saya sudah set nol sendiri');
-  assert.deepEqual(e.started, []);
-  ask.actions[0].onclick();
-  assert.deepEqual(e.started, [['showStartFromLine', 1502, 'recovery']]);
-  for (const l of ['id', 'en']) for (const k of ['flowHoming', 'flowNoHoming', 'noHomingWhy', 'stepHome', 'doHome', 'stepProbeZ', 'doProbeZ', 'stepProbeXYZ', 'doProbeXYZ', 'optional', 'stepGo', 'goStart', 'skipTitle', 'skipAsk', 'skipYes']) assert.ok(UI[l].recovery[k], l + ' ' + k);
-});
 
-test('2b: wiring - homedOk only from a full $H answered ok, gone at a reset / disconnect; the Probe panel and the status feed the steps', () => {
+test('v2.1.1 (1): no steps, no gate - homing / probe / "Saya sudah set nol sendiri" are gone from the panel and the code; homedOk stays (the G54 check uses it)', () => {
+  for (const homing of [true, false]) {
+    const e = env({ homing, homed: false });
+    e.ctx.showRecoveryPanel(NOTE());
+    const d = e.last();
+    assert.doesNotMatch(d.content, /data-step=|recovery-step|Probe XYZ|Homing<\/button>|set nol sendiri/);
+    assert.match(d.content, /Sebelum melanjutkan: homing atau set nol ulang bila posisi berubah\./);
+    // "Muat" is not gated: it loads at once
+    d.actions[0].onclick();
+    assert.ok(e.emitted.includes('openRecoveryFile'), 'loads straight away (homing=' + homing + ')');
+    assert.ok(!e.started.includes('home') && !e.started.some((x) => Array.isArray(x) && x[0] === 'probePanelOpen'), 'nothing started');
+  }
+  for (const gone of ['recoverySteps', 'recoveryStepsHtml', 'recoveryReady', 'recoveryGo', 'recoveryDoStep', 'recoveryAskSelfZero', 'recoveryProbeDone', 'recoveryWatchStatus', 'recoveryZeroChanged', 'recoveryZeroWays', 'recoveryFlow']) {
+    assert.ok(!RESUME.includes(gone), gone + ' is gone');
+  }
+  const ws = read('app/js/websocket.js');
+  assert.doesNotMatch(ws + read('app/js/probe-panel.js'), /recoveryWatchStatus|recoveryProbeDone|recoveryZeroChanged/);
   const idx = read('index.js');
   assert.match(idx, /command = sentBuffer\.shift\(\);\s*sentBufferInternal\.shift\(\);\s*noteAnswerAfterAlarm\(\);\s*if \(typeof command === 'string' && \/\^\\\$H\$\/i\.test\(command\.trim\(\)\)\) status\.machine\.modals\.homedOk = true;/);
-  assert.equal((idx.match(/status\.machine\.modals\.homedOk = false;/g) || []).length, 3);
-  assert.match(read('app/js/probe-panel.js'), /if \(typeof recoveryProbeDone === 'function'\) recoveryProbeDone\(plan\.tab\);/);
-  assert.match(read('app/js/websocket.js'), /laststatus = status;\s*if \(typeof recoveryWatchStatus === 'function'\) recoveryWatchStatus\(status\);/);
+  for (const l of ['id', 'en']) for (const k of ['loadStopped', 'beforeResume', 'noticeHint']) assert.ok(UI[l].recovery[k], l + ' ' + k);
+  for (const l of ['id', 'en']) for (const k of ['stepHome', 'skipYes', 'selfZeroAsk', 'wayCorner', 'pauseTitle', 'goStart']) assert.equal(UI[l].recovery[k], undefined, l + ' ' + k + ' removed');
 });
 
 // ---- Pemulihan 2c: the zero now vs the zero the job ran with ----
@@ -407,91 +377,6 @@ test('8: short lines -> K goes back several lines, with the reason; a long stopp
 });
 
 // bench Des 2026 (9): without homing, "Saya sudah set nol sendiri" (asked) also opens Lanjut
-test('9: homing off - "Saya sudah set nol sendiri" next to the XYZ step; asked first; then the step is ticked and Lanjut is ready', () => {
-  const e = env({ homing: false });
-  e.ctx.recoveryNoteSet(NOTE());
-  e.ctx.showRecoveryPanel(NOTE());
-  assert.match(e.last().content, /<button type="button" class="button small recovery-self-zero">Saya sudah set nol sendiri<\/button>/);
-  assert.match(e.last().actions[0].cls, /recovery-go-later/);
-  e.ctx.$ = ((orig) => (x) => (x && x.getAttribute ? { attr: () => x.getAttribute() } : orig(x)))(e.ctx.$);
-  // the panel binds two click handlers: the last one bound is the step button; find the self-zero one by its filter
-  const binds = [];
-  const realOn = e.dialogs[0].__el.opts;
-  assert.ok(realOn);
-  e.ctx.recoveryAskSelfZero(NOTE());
-  const ask = e.last();
-  assert.match(ask.title, /Nol kerja sudah di-set sendiri\?/);
-  assert.match(ask.content, /lanjutan job akan meleset/);
-  ask.actions[1].onclick && ask.actions[1].onclick(); // Batal: nothing
-  vm.runInContext('recoveryPanelOpen = false', e.ctx);
-  e.ctx.showRecoveryPanel(NOTE());
-  assert.match(e.last().actions[0].cls, /recovery-go-later/, 'still not ready after Batal');
-  ask.actions[0].onclick(); // Ya
-  vm.runInContext('recoveryPanelOpen = false', e.ctx);
-  e.flush();
-  const p = e.last();
-  assert.match(p.content, /recovery-step done[\s\S]*Set ulang nol X, Y dan Z — pilih cara sesuai letak nol awal job: <small>\(nol di-set sendiri\)<\/small>/);
-  assert.doesNotMatch(p.content, /recovery-self-zero/);
-  assert.match(p.actions[0].cls, /warning/, 'Lanjut ready');
-  assert.match(fn('showRecoveryPanel'), /\$\(dlg\)\.on\('click', '\.recovery-self-zero', function\(\) \{[\s\S]*?recoveryAskSelfZero\(n\);/);
-  for (const l of ['id', 'en']) for (const k of ['selfZeroTitle', 'selfZeroAsk', 'selfZeroDone']) assert.ok(UI[l].recovery[k], l + ' ' + k);
-  // homing machines do not get it (their way is Homing)
-  const h = env({ homing: true });
-  h.ctx.showRecoveryPanel(NOTE());
-  assert.doesNotMatch(h.last().content, /recovery-self-zero/);
-});
 
 // bench penutup Des 2026 (5): without homing the step must not read as "Probe XYZ
 // is required": the way back depends on where the job's zero was
-test('5: homing off - three ways (XYZ Pojok / Probe Tengah + Probe Z / Set nol manual + Probe Z) + "Saya sudah set nol sendiri"; each way ticks the step only when complete', () => {
-  const e = env({ homing: false });
-  e.ctx.recoveryNoteSet(NOTE());
-  e.ctx.showRecoveryPanel(NOTE());
-  const c = e.last().content;
-  assert.doesNotMatch(c, /Probe ulang XYZ di pojok yang sama/, 'not one required probe');
-  assert.match(c, /data-way="corner"><span class="recovery-way-l">Nol di pojok benda kerja<\/span><button [^>]*data-step="probeXYZ">Probe XYZ Pojok<\/button>/);
-  assert.match(c, /data-way="center"><span class="recovery-way-l">Nol di tengah \(lubang \/ boss\)<\/span><button [^>]*data-step="probeCenter">Probe Tengah<\/button><button [^>]*data-step="probeZ">Probe Z<\/button>/);
-  assert.match(c, /data-way="manual"><span class="recovery-way-l">Nol di titik lain<\/span><button [^>]*data-step="manualXY">Set nol manual \(jog ke titik lama\)<\/button><button [^>]*data-step="probeZ">Probe Z<\/button>/);
-  assert.match(c, /<button type="button" class="button small recovery-self-zero">Saya sudah set nol sendiri<\/button>/);
-  const ready = () => {
-    vm.runInContext('recoveryPanelOpen = false', e.ctx);
-    e.ctx.showRecoveryPanel(NOTE());
-    return /warning/.test(e.last().actions[0].cls);
-  };
-  // Probe Tengah alone is not enough (Z is lost too) - then Probe Z
-  e.ctx.$ = ((orig) => (x) => (x && x.getAttribute ? { attr: () => x.getAttribute() } : orig(x)))(e.ctx.$);
-  e.last().__el.opts.__on.f.call({ getAttribute: () => 'probeCenter' });
-  assert.deepEqual(e.started.pop(), ['probePanelOpen', 'center']);
-  e.ctx.recoveryProbeDone('center');
-  assert.equal(ready(), false, 'centre without Z');
-  assert.match(e.last().content, /data-step="probeCenter">✓ Probe Tengah/);
-  e.ctx.recoveryProbeDone('z');
-  assert.equal(ready(), true, 'centre + Z');
-  assert.match(e.last().content, /recovery-way done" data-way="center"/);
-  // the manual way: Set Zero X and Y (the server's wcsChanged) + Probe Z
-  const m = env({ homing: false });
-  m.ctx.recoveryNoteSet(NOTE());
-  m.ctx.showRecoveryPanel(NOTE());
-  m.ctx.$ = ((orig) => (x) => (x && x.getAttribute ? { attr: () => x.getAttribute() } : orig(x)))(m.ctx.$);
-  m.last().__el.opts.__on.f.call({ getAttribute: () => 'manualXY' });
-  assert.deepEqual(m.started, [], 'no probe opened: the user jogs');
-  m.ctx.recoveryZeroChanged({ source: 'probe', axes: ['X', 'Y'] }); // a probe is not the manual way
-  m.ctx.recoveryZeroChanged({ source: 'setzero', axes: ['X'] });
-  const n0 = m.dialogs.length;
-  m.flush();
-  assert.equal(m.dialogs.length, n0, 'X alone: the panel waits');
-  m.ctx.recoveryZeroChanged({ source: 'setzero', axes: ['Y'] });
-  vm.runInContext('recoveryPanelOpen = false', m.ctx);
-  m.flush();
-  assert.ok(m.dialogs.length > n0, 'X and Y set: the panel comes back');
-  assert.match(m.last().content, /data-step="manualXY">✓ Set nol manual/);
-  assert.doesNotMatch(m.last().actions[0].cls, /warning/, 'Z still to do');
-  m.ctx.recoveryZeroChanged({ source: 'setzero', axes: ['Z'] }); // Z set by hand also counts
-  vm.runInContext('recoveryPanelOpen = false', m.ctx);
-  m.ctx.showRecoveryPanel(NOTE());
-  assert.match(m.last().actions[0].cls, /warning/, 'manual X/Y + Z: Lanjut ready');
-  // wiring
-  assert.match(read('app/js/websocket.js'), /if \(typeof recoveryZeroChanged === 'function'\) recoveryZeroChanged\(e\);/);
-  for (const l of ['id', 'en']) for (const k of ['stepZeroAll', 'wayCorner', 'doWayCorner', 'wayCenter', 'doProbeCenter', 'doProbeZShort', 'wayManual', 'doManualXY', 'manualXYHint']) assert.ok(UI[l].recovery[k], l + ' ' + k);
-  assert.equal(UI.id.recovery.noHomingWhy, 'Tanpa homing, X, Y dan Z kehilangan acuan setelah mati listrik — set ulang ketiganya di titik nol yang sama seperti awal job.');
-});

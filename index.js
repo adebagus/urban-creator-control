@@ -988,7 +988,7 @@ app.post('/runjob', (req, res) => {
     // "Start From Line": the client sends the opening lines of the file plus the
     // lines from the chosen one on, and says how far its line numbers are from the
     // original file's, so the recorded resume line stays in ORIGINAL file lines.
-    var recoveryLineOffset = (req.body && typeof req.body.lineOffset === 'string' && /^\d{1,9}$/.test(req.body.lineOffset)) ? parseInt(req.body.lineOffset, 10) : 0;
+    var recoveryLineOffset = (req.body && typeof req.body.lineOffset === 'string' && /^-?\d{1,9}$/.test(req.body.lineOffset)) ? parseInt(req.body.lineOffset, 10) : 0; // v2.1.1: negative near the top of a file (one job with its entry lines)
     var jobFile = req.files && req.files.file && req.files.file[0];
     var fullFile = req.files && req.files.full && req.files.full[0];
     if (!jobFile) return res.send('No file');

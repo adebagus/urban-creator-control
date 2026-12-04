@@ -54,24 +54,23 @@ ARC_PROGRAM.push('G0Z5.000', 'M5', 'G0Z20.000', 'G0X0.000Y0.000', 'M2');
 
 const FUNCS = [
   'recoveryEscapeHtml', 'recoveryRewindLines', 'recoverySuggestedLine', 'recoveryOfferInfoHtml', 'showRecoveryNoFile', 'recoveryEditorHasProgram', 'recoveryEditorLine', 'recoverCrashedJob',
-  'recoveryShowLine', 'recoveryProgramText', 'recoveryRecordMatchesFile', 'recoveryStartAt', 'recoverJob',
+  'recoveryShowLine', 'recoveryProgramText', 'recoveryStartAt', 'recoverJob',
   'showRecoveryOffer', 'recoveryOfferKey', 'recoveryMarkOffered', 'shouldAutoOfferRecovery', 'offerRecoveryOnReconnect', 'dismissRecoveryBanner', 'showRecoveryBanner',
   'recoveryCodeOf', 'recoveryFileFacts', 'recoveryHeaderLength', 'recoveryModalState', 'recoveryEntryPlan', 'recoveryRunPayload', 'recoveryPlanStart', 'recoveryConnectionStatus',
   'recoveryStartDialogHtml', 'recoveryStartMessagesHtml', 'showStartFromLine', 'recoveryInitStartForm', 'recoveryStartRun',
   'recoveryShow3DView', 'recoverySendJob', 'startFromHere',
   'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryRewindReason', 'recoveryStoppedLine', // Pemulihan 2d
-  'recoverySpinupLines', 'recoveryPrepDone', 'recoveryPrepStopped', 'recoveryGoCut', 'recoveryCancelSafe', 'recoveryHeaderWithoutSpindle', // Pemulihan 2e
+  'recoverySpinupLines', 'recoveryHeaderWithoutSpindle', // Pemulihan 2e
   'recoveryFeedSet', 'recoveryFeedStart', 'recoveryFeedOnLine', 'recoveryFeedUserTouched', 'recoveryFeedStop', // Pemulihan 2f
   'recoverySourceText', 'recoveryEditorIsNote', 'recoveryFileModals', // bench Des 2026 (1, 2)
-  'recoveryFacts', 'recoveryWhen', 'recoveryCauseText', 'recoveryPosText', 'recoveryModalsText', 'recoveryKFor', 'recoveryKInfo', // the dialog's facts
+  'recoveryFacts', 'recoveryWhen', 'recoveryCauseText', 'recoveryModalsText', 'recoveryKFor', 'recoveryKInfo', // the dialog's facts
 ];
 const VARS = [
   'var RECOVERY_DEFAULT_REWIND',
   'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys',
   'var RECOVERY_DEFAULT_SAFE_Z', 'var RECOVERY_MAX_SAFE_Z', 'var RECOVERY_COPY_MAX_CHARS', 'var recoveryStartLocked', 'var RECOVERY_NOTICE_HINT', 'var RECOVERY_MODAL_HINT',
   'var RECOVERY_UNSAFE_HEADER_RE', 'var RECOVERY_PREMOVE_RE',
-  'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM', // Pemulihan 2d
-  'var recoveryPrep', // Pemulihan 2e
+  'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM', // Pemulihan 2d // Pemulihan 2e
   'var RECOVERY_FEED_CHOICES', 'var RECOVERY_FEED_DEFAULT', 'var RECOVERY_FEED_AFTER_LINES', 'var RECOVERY_FEED_STEP', 'var recoveryFeed ', 'var recoveryFeedOwn', // Pemulihan 2f
 ];
 
@@ -121,6 +120,7 @@ function makeEnv(opts = {}) {
         },
         html(v) { if (v === undefined) return env.htmlOf[sel]; env.htmlOf[sel] = v; return this; },
         attr() { return this; },
+        addClass() { return this; }, removeClass() { return this; }, // the feed / rewind buttons
         closest() { return { hasClass: () => sel === '#gcodeviewertab' && env.viewerActive }; },
         // like the real inputs: what the user typed, else the value the dialog put there
         val() { return env.vals[sel] !== undefined ? env.vals[sel] : (sel === '#recoveryStartLine' || sel === '#recoverySafeZ') ? env.prefillOf(sel) : undefined; },
@@ -178,20 +178,8 @@ function makeEnv(opts = {}) {
     return true;
   };
   env.tick = () => env.intervals[env.intervals.length - 1]();
-  // Pemulihan 2e: the prep job ends (the server's jobComplete for a short job), the pause dialog answers
-  env.prepDone = () => ctx.recoveryPrepDone({ completed: true, failed: false, jobStartTime: false });
-  env.pauseGo = () => env.dlg().actions[0].onclick();
-  env.pauseCancel = () => env.dlg().actions[1].onclick();
-  env.prep = () => env.prepJobs[env.prepJobs.length - 1];
-  // the whole start: click, the prep job ends, "Lanjutkan" - then env.job() is the cut
-  env.startAll = () => {
-    if (!env.clickStart()) return false;
-    if (env.prepJobs.length) {
-      env.prepDone();
-      env.pauseGo();
-    }
-    return true;
-  };
+  // v2.1.1: one click sends ONE job (no prep job, no pause); prepJobs stays empty
+  env.startAll = () => env.clickStart();
   // the job the final button sent (there is exactly one, or none)
   env.job = () => env.posted[env.posted.length - 1];
   // the user edits the program

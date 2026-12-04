@@ -141,10 +141,10 @@ test('EDITOR job, app killed mid-job: the note keeps a copy of the G-code; opene
   assert.ok(k < note.ackedLine && k > 30, 'K ' + k + ' from the path, inside the program');
   // continue at K: the cut job is a slice, the copy stays the whole program, the source stays "editor"
   const p = page2.ctx.recoveryRunPayload(up.gcode, k, 10, { inch: false }, 'G21 G90 G0 Z10');
-  sim.ctx.runJob({ isJob: true, data: p.goText, lineOffset: p.lineOffset, fileName: '', source: 'editor', fullText: up.gcode });
+  sim.ctx.runJob({ isJob: true, data: p.text, lineOffset: p.lineOffset, fileName: '', source: 'editor', fullText: up.gcode });
   sim.ctx.status.comms.connectionStatus = 3;
   assert.equal(fs.readFileSync(path.join(dir, JR.LIVE_COPY_FILENAME), 'utf8'), TEXT, 'the whole program, not the slice');
-  answerLines(sim, jr, 12);
+  answerLines(sim, jr, 40); // past the entry lines (one job since v2.1.1: they map to K or before)
   const live = JSON.parse(fs.readFileSync(path.join(dir, JR.RECOVERY_FILENAME), 'utf8'));
   assert.ok(live.resumeLine >= k && live.resumeLine <= PROG.length, 'resume line ' + live.resumeLine + ' is a line of the program');
   assert.equal(live.source, 'editor');
@@ -179,7 +179,7 @@ test('API (LightBurn) job, app killed: source LightBurn, opened again from the c
   const k = page2.ctx.recoveryKInfo(note).k;
   const p = page2.ctx.recoveryRunPayload(text, k, 10, { inch: false }, 'G21 G90 G0 Z10');
   // our page sends it as "editor" (no name) - the program is the note's: it keeps LightBurn
-  sim.ctx.runJob({ isJob: true, data: p.goText, lineOffset: p.lineOffset, fileName: '', source: 'editor', fullText: text });
+  sim.ctx.runJob({ isJob: true, data: p.text, lineOffset: p.lineOffset, fileName: '', source: 'editor', fullText: text });
   answerLines(sim, jr, 5);
   const live = JSON.parse(fs.readFileSync(path.join(dir, JR.RECOVERY_FILENAME), 'utf8'));
   assert.equal(live.source, 'api');
