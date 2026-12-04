@@ -19,7 +19,12 @@ jobs:
       HAS_WIN_SIGNING: ${{ secrets.SM_API_KEY != '' && secrets.SM_CLIENT_CERT_FILE_B64 != '' && secrets.SM_CODE_SIGNING_CERT_SHA1_HASH != '' }}
       HAS_MAC_NOTARIZE: ${{ secrets.api_key != '' && secrets.api_key_id != '' }}
 
+    # 2.1.0: Windows is the target that must build; macOS / Linux are built too
+    # but are untested by us (README) - their failure does not fail the run, and
+    # one OS failing no longer cancels the others
+    continue-on-error: ${{ !startsWith(matrix.os, 'windows') }}
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, windows-latest, ubuntu-latest]
 
@@ -77,6 +82,13 @@ jobs:
         run: |
           smctl windows certsync
         shell: cmd
+
+      # 2.1.0: the .deb needs a maintainer; package.json has no author email.
+      # Set in this CI checkout only (package.json is part of app.asar - the
+      # Windows installer must not change because of a Linux package field).
+      - name: Deb maintainer (Linux)
+        if: startsWith(matrix.os, 'ubuntu')
+        run: npm pkg set build.linux.maintainer="Urban Creator"
 
       - name: Install setuptools (macos)
         if: startsWith(matrix.os, 'macos')

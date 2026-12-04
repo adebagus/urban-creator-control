@@ -48,3 +48,18 @@ test('build.yml: signing only with its secrets; manual run = build only; a tag =
   // package.json publishes nothing itself
   assert.equal(require('../package.json').build.publish, null);
 });
+
+// found in the manual run before the 2.1.0 tag: the Linux .deb failed ("Please
+// specify author 'email'") and fail-fast cancelled Windows and macOS with it
+test('build.yml: one OS cannot cancel the others; Windows must build, macOS / Linux may fail; the deb maintainer is set in CI only', () => {
+  const yaml = require('js-yaml');
+  const wf = yaml.load(fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'build.yml'), 'utf8'));
+  const rel = wf.jobs.release;
+  assert.equal(rel.strategy['fail-fast'], false);
+  assert.equal(rel['continue-on-error'], "${{ !startsWith(matrix.os, 'windows') }}");
+  const deb = rel.steps.find((s) => s.name === 'Deb maintainer (Linux)');
+  assert.match(deb.if, /startsWith\(matrix\.os, 'ubuntu'\)/);
+  assert.match(deb.run, /^npm pkg set build\.linux\.maintainer=/);
+  assert.ok(rel.steps.indexOf(deb) < rel.steps.findIndex((s) => s.name === 'Electron Builder Action'));
+  assert.equal(require('../package.json').build.linux.maintainer, undefined, 'package.json itself unchanged');
+});
