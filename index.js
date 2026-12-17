@@ -2569,7 +2569,18 @@ io.on("connection", function(socket) {
   });
 
   socket.on('stop', function(data) {
+    if (data && data.jog) jogHoldEnd(); // audit 2.1.2 (2): a released hold-jog
     stop(data);
+  });
+
+  // Audit 2.1.2 (2): hold-to-jog deadman - the page beats while a jog button
+  // is held; the jog is cancelled when the beats stop or this page goes away.
+  socket.on('jogHold', function() {
+    jogHoldBeat(socket.id);
+  });
+
+  socket.on('disconnect', function() {
+    jogHoldLost(socket.id);
   });
 
   socket.on('clearAlarm', function(data) { // Clear Alarm
@@ -4602,6 +4613,60 @@ function rtLog(ch, source) {
 }
 
 // The "source" a client names for a stop (a label for the log, never trusted further)
+// Audit 2.1.2 (2): hold-to-jog deadman. A Continuous jog is "$J=... 1000 mm"
+// on press and a jog cancel on release. If the release never arrives (phone
+// WiFi drops, screen locks, the browser cancels the touch) the machine kept
+// going to the soft limit or 1000 mm: socket.io only notices a dead link after
+// ~20 s. While a button is held the page sends "jogHold" about every 200 ms;
+// when the beats stop for JOG_DEADMAN_MS, or the holding page disconnects,
+// the jog is cancelled (0x85, the same as a release). During a job nothing is
+// sent - a jog cancel there is a full stop.
+var JOG_DEADMAN_MS = 800;
+var jogDeadman = { holder: null, timer: null };
+
+function jogHoldBeat(holder) {
+  if (jogDeadman.timer) clearTimeout(jogDeadman.timer);
+  jogDeadman.holder = holder;
+  jogDeadman.timer = setTimeout(function() {
+    jogDeadmanFire('jog berhenti otomatis (tidak ada sinyal tahan)');
+  }, JOG_DEADMAN_MS);
+}
+
+function jogHoldEnd() {
+  if (jogDeadman.timer) clearTimeout(jogDeadman.timer);
+  jogDeadman.timer = null;
+  jogDeadman.holder = null;
+}
+
+function jogHoldLost(holder) {
+  if (jogDeadman.timer && jogDeadman.holder === holder) {
+    jogDeadmanFire('jog berhenti otomatis (koneksi terputus)');
+  }
+}
+
+function jogDeadmanFire(source) {
+  jogHoldEnd();
+  var jobRunning = status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4 ||
+    jobRecovery.isTracking() || (!!jobStartTime && gcodeQueue.length > 0);
+  if (status.comms.connectionStatus < 1) {
+    debug_log('Jog deadman: ' + source + ' - not connected');
+    return;
+  }
+  if (jobRunning) {
+    // A jog inside a job (tool change hold): 0x85 alone - the controller
+    // honours it only while jogging, and the job's queue must stay as it is.
+    if (/^Jog/.test(String(status.comms.runStatus || ''))) {
+      addQRealtime(String.fromCharCode(0x85), source);
+      io.sockets.emit('toastError', serverText.text('jog.deadman'));
+    } else {
+      debug_log('Jog deadman: ' + source + ' - job running, not jogging: nothing sent');
+    }
+    return;
+  }
+  stop({ stop: false, jog: true, abort: false, source: source });
+  io.sockets.emit('toastError', serverText.text('jog.deadman'));
+}
+
 function stopSource(data, fallback) {
   var src = data && typeof data.source === 'string' ? data.source.replace(/[^\w\s.,:()/+\-■]/g, '').slice(0, 60).trim() : '';
   return src || fallback;

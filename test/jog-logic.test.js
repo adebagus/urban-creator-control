@@ -8,7 +8,8 @@ const assert = require('node:assert/strict');
 const { loadAppScript } = require('./helpers/sandbox');
 
 function freshJog(extraGlobals) {
-  return loadAppScript('app/js/jog.js', extraGlobals);
+  // audit 2.1.2 (2): a held jog beats with setInterval
+  return loadAppScript('app/js/jog.js', Object.assign({ setInterval: () => 1, clearInterval() {} }, extraGlobals));
 }
 
 // --- jogDistanceButtonIdFor() -----------------------------------------------

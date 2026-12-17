@@ -201,6 +201,7 @@ function inMode() {
 // A jog cancel: 0x85 only (never a reset - field bug 4 Dec). "source" names
 // it in serial.log: "[RT 0x85] sumber=jog lepas".
 function cancelJog(source) {
+  jogHoldStop();
   socket.emit('stop', {
     stop: false,
     jog: true,
@@ -211,7 +212,53 @@ function cancelJog(source) {
 }
 
 
+// Audit 2.1.2 (2): hold-to-jog deadman. While a Continuous jog button is
+// held this page tells the server "still holding" every 200 ms; if those
+// beats stop (WiFi gone, page frozen or closed) the server cancels the jog
+// itself. Started just BEFORE the jog command, so a jog never runs unwatched.
+var jogHoldTimer = null;
+
+function jogHoldStart() {
+  jogHoldStop();
+  socket.emit('jogHold');
+  jogHoldTimer = setInterval(function() {
+    if (continuousJogRunning) {
+      socket.emit('jogHold');
+    } else {
+      jogHoldStop();
+    }
+  }, 200);
+}
+
+function jogHoldStop() {
+  if (jogHoldTimer) {
+    clearInterval(jogHoldTimer);
+    jogHoldTimer = null;
+  }
+}
+
+// The finger left the screen in a way that sends no touchend (the browser
+// cancelled the touch, the page was hidden or lost focus): release the jog.
+function releaseHeldJog(source) {
+  if (allowContinuousJog && continuousJogRunning) {
+    cancelJog(source);
+  }
+}
+
 $(document).ready(function() {
+
+  $(document).on('touchcancel', '.xM, .xP, .yM, .yP, .zM, .zP, .aM, .aP, .xMyM, .xMyP, .xPyM, .xPyP', function() {
+    releaseHeldJog('jog lepas (sentuhan dibatalkan)');
+  });
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'hidden') releaseHeldJog('jog lepas (layar/halaman tersembunyi)');
+  });
+  window.addEventListener('pagehide', function() {
+    releaseHeldJog('jog lepas (halaman ditutup)');
+  });
+  $(window).on('blur', function() {
+    releaseHeldJog('jog lepas (jendela tidak aktif)');
+  });
 
   // P7: restore last-used mode (Incremental at its last distance, or
   // Continuous) - if nothing was ever saved, leave the static HTML default
@@ -494,6 +541,7 @@ $(document).ready(function() {
         }
 
         if (distance >= 1) {
+          jogHoldStart();
           socket.emit('runCommand', "$J=G91 G21 " + direction + distance + " F" + jogRateX + "\n");
           continuousJogRunning = true;
           waitingForStatus = true;
@@ -541,6 +589,7 @@ $(document).ready(function() {
           }
         }
         if (distance >= 1) {
+          jogHoldStart();
           socket.emit('runCommand', "$J=G91 G21 " + direction + distance + " F" + jogRateX + "\n");
           continuousJogRunning = true;
           waitingForStatus = true;
@@ -590,6 +639,7 @@ $(document).ready(function() {
         }
 
         if (distance >= 1) {
+          jogHoldStart();
           socket.emit('runCommand', "$J=G91 G21 " + direction + distance + " F" + jogRateY + "\n");
           continuousJogRunning = true;
           waitingForStatus = true;
@@ -638,6 +688,7 @@ $(document).ready(function() {
         }
 
         if (distance >= 1) {
+          jogHoldStart();
           socket.emit('runCommand', "$J=G91 G21 " + direction + distance + " F" + jogRateY + "\n");
           continuousJogRunning = true;
           waitingForStatus = true;
@@ -686,6 +737,7 @@ $(document).ready(function() {
         }
 
         if (distance >= 1) {
+          jogHoldStart();
           socket.emit('runCommand', "$J=G91 G21 " + direction + distance + " F" + jogRateZ + "\n");
           continuousJogRunning = true;
           waitingForStatus = true;
@@ -734,6 +786,7 @@ $(document).ready(function() {
         }
 
         if (distance >= 1) {
+          jogHoldStart();
           socket.emit('runCommand', "$J=G91 G21 " + direction + distance + " F" + jogRateZ + "\n");
           continuousJogRunning = true;
           waitingForStatus = true;
@@ -795,6 +848,7 @@ $(document).ready(function() {
         }
 
         if (distance >= 1) {
+          jogHoldStart();
           socket.emit('runCommand', "$J=G91 G21 " + direction + distance + " F" + jogRateA + "\n");
           continuousJogRunning = true;
           waitingForStatus = true;
@@ -847,6 +901,7 @@ $(document).ready(function() {
         }
 
         if (distance >= 1) {
+          jogHoldStart();
           socket.emit('runCommand', "$J=G91 G21 " + direction + distance + " F" + jogRateA + "\n");
           continuousJogRunning = true;
           waitingForStatus = true;
@@ -971,6 +1026,7 @@ function bindDiagonalJog(selector, xSign, ySign) {
           toastJogWillHit((xSign > 0 ? "X+" : "X-") + "/" + (ySign > 0 ? "Y+" : "Y-"));
         } else {
           var feed = Math.min(jogRateX, jogRateY);
+          jogHoldStart();
           socket.emit('jogXY', {
             x: (xSign * xDist).toFixed(3),
             y: (ySign * yDist).toFixed(3),

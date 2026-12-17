@@ -77,5 +77,8 @@
     "error": "Network scan error: {err}",
     "doneAdded": "Network scan completed. Found {n} devices. Their addresses were added to the port list.",
     "done": "Network scan completed. Found {n} devices"
+  },
+  "jog": {
+    "deadman": "Jog stopped automatically: the jog button signal was lost (WiFi/phone disconnected or screen locked). Press again to continue."
   }
 }

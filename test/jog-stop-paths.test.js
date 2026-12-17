@@ -187,7 +187,7 @@ test('client: Esc is a jog cancel (escOnly), never abort; Stop Jog / release nam
     assert.match(kb.slice(at, at + 400), /if \(!event\.originalEvent\.repeat\)/, k);
   }
   const jog = read('app/js/jog.js');
-  assert.match(jog, /function cancelJog\(source\) \{\s*socket\.emit\('stop', \{\s*stop: false,\s*jog: true,\s*abort: false,\s*source: source \|\| 'jog lepas'\s*\}\)/);
+  assert.match(jog, /function cancelJog\(source\) \{\s*jogHoldStop\(\);\s*socket\.emit\('stop', \{\s*stop: false,\s*jog: true,\s*abort: false,\s*source: source \|\| 'jog lepas'\s*\}\)/);
   assert.match(jog, /\$\('#stopJog'\)\.on\('click', function\(ev\) \{\s*cancelJog\('tombol Stop Jog'\);/);
   // nothing in jog.js / keyboard.js sends a reset or an abort
   for (const src of [jog, kb]) {

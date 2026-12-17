@@ -75,6 +75,7 @@ const FUNCTIONS = [
   'rtLog', 'stopSource', // field bug 4 Dec: realtime bytes logged with their source
   'lineRoomLimit', 'jobLineForController', 'firstTooLongLine', 'lineNeverFits', // audit 2.1.2 (1)
   'jobInProgress', // audit 2.1.2 (4)
+  'jogHoldBeat', 'jogHoldEnd', 'jogHoldLost', 'jogDeadmanFire', // audit 2.1.2 (2)
   'wcsSourceOf', 'wcsNoteLine', 'wcsMaybeQuery', 'gotWcsLine', 'wcsCheckPending', 'wcsNoteJobStart', 'wcsRestoreAllowed', 'wcsSendG10', // Pemulihan 2c
 ];
 const SOCKET_HANDLERS = ['runCommand', 'resetMachine', 'clearAlarm', 'jog', 'jogXY', 'jogTo', 'closePort'];
@@ -87,6 +88,7 @@ const VARS = [
   /var wcsPending = [^\n]*\n/, /var wcsWanted = [^\n]*\n/, /var wcsQueryAt = [^\n]*\n/, /var wcsNextSource = [^\n]*\n/, // Pemulihan 2c
   /var nativeDialogsOpen = [^\n]*\n/, // bench 2.1.0: the watchdog pauses while a native dialog is up
   /var jobFinishing = [^\n]*\n/, // bench 2.1.0: every job line sent, the controller not Idle yet
+  /var JOG_DEADMAN_MS = [^\n]*\n/, /var jogDeadman = [^\n]*\n/, // audit 2.1.2 (2)
 ].map(grabVar).join('');
 
 function isRealtimeByte(s) {

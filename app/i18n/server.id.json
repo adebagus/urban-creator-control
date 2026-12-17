@@ -77,5 +77,8 @@
     "error": "Pindai jaringan gagal: {err}",
     "doneAdded": "Pindai jaringan selesai. Ditemukan {n} perangkat. Alamatnya ditambahkan ke daftar port.",
     "done": "Pindai jaringan selesai. Ditemukan {n} perangkat"
+  },
+  "jog": {
+    "deadman": "Jog dihentikan otomatis: sinyal tombol jog hilang (WiFi/HP terputus atau layar terkunci). Tekan lagi untuk melanjutkan."
   }
 }
