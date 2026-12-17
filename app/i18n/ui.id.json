@@ -300,7 +300,8 @@
   "jogWidget": {
     "title": "Widget Jog",
     "intro_html": "HP atau tablet bisa dipakai sebagai remote jog. Buka browser di HP (satu jaringan dengan komputer ini) lalu buka alamat<br>",
-    "qr": " atau pindai kode QR di bawah"
+    "qr": " atau pindai kode QR di bawah",
+    "pin": "PIN untuk HP:"
   },
   "common": {
     "close": "Tutup",
@@ -316,7 +317,10 @@
     "blocked": "TERTAHAN",
     "ready": "Siap",
     "disconnected": "Terputus",
-    "none": "tidak ada"
+    "none": "tidak ada",
+    "pinPrompt": "Masukkan PIN dari Widget Jog di UC CONTROL (komputer):",
+    "pinWrong": "PIN salah atau sudah berubah. Masukkan PIN dari Widget Jog di UC CONTROL (komputer):",
+    "pinNeeded": "Perlu PIN dari Widget Jog"
   },
   "power": {
     "disabled": "NONAKTIF",

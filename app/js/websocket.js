@@ -128,6 +128,40 @@ function printLog(string) {
   }
 };
 
+// Audit 2.1.2 (3): the LAN PIN. The Jog Widget's QR code opens /jog?pin=NNNNNN;
+// the page keeps it, so later visits (and reconnects) send it by themselves.
+var lanPinShown = ''; // on this PC: the PIN to show in the Jog Widget
+var lanPinAsking = false;
+
+function lanPinForPage() {
+  try {
+    var m = /[?&]pin=(\d{4,8})(?:&|$)/.exec(window.location.search || '');
+    if (m) localStorage.setItem('ucLanPin', m[1]);
+    return localStorage.getItem('ucLanPin') || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function askLanPin() {
+  if (lanPinAsking) return;
+  lanPinAsking = true;
+  var hadPin = !!lanPinForPage();
+  var pin = window.prompt(t(hadPin ? 'ui:comms.pinWrong' : 'ui:comms.pinPrompt'));
+  lanPinAsking = false;
+  pin = String(pin || '').replace(/\D/g, '');
+  if (pin) {
+    try {
+      localStorage.setItem('ucLanPin', pin);
+    } catch (e) {}
+    setTimeout(function() {
+      socket.connect();
+    }, 500);
+  } else {
+    $("#websocketstatus").html(t('ui:comms.pinNeeded'));
+  }
+}
+
 function initSocket() {
   // P9: drop the legacy client-side recovery value. Nothing reads it any more,
   // and a leftover would only be stale data - the server owns this now.
@@ -137,8 +171,20 @@ function initSocket() {
 
   socket = io.connect(server, {
     'timeout': 60000,
-    'connect timeout': 60000
+    'connect timeout': 60000,
+    // Audit 2.1.2 (3): a phone/tablet on the network needs the LAN PIN (from
+    // the Jog Widget's QR code, or typed once); asked again on every reconnect
+    auth: function(cb) {
+      cb({ pin: lanPinForPage() });
+    }
   }); // socket.io init
+  socket.on('connect_error', function(err) {
+    if (err && err.message === 'pin') askLanPin();
+  });
+  // this PC's own window is told the PIN, for the Jog Widget
+  socket.on('lanPin', function(pin) {
+    lanPinShown = String(pin || '');
+  });
   var icon = ''
   var source = "websocket"
   var string = t('ui:log.wsStarted')

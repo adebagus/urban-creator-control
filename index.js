@@ -218,8 +218,22 @@ var io = new ioServer({
   }
 });
 
+// Audit 2.1.2 (3): a device on the network (not this PC) needs the LAN PIN
+// to open a socket - the PIN shown in the Jog Widget and carried by its QR
+// code. This PC's own windows (localhost) need nothing. Checked here and not
+// with the Origin header: the phone's own page is same-origin and sends none.
+io.use(function lanPinGate(socket, next) {
+  var peer = (socket.handshake && socket.handshake.address) || 'unknown';
+  var given = (socket.handshake && socket.handshake.auth && socket.handshake.auth.pin) ||
+    (socket.handshake && socket.handshake.query && socket.handshake.query.pin) || '';
+  if (lanAccessAllowed(peer, given)) return next();
+  serialLog('warn', 'LAN: koneksi dari ' + peer + ' ditolak (' + (given ? 'PIN salah' : 'tanpa PIN') + ')');
+  next(new Error('pin'));
+});
+
 var fs = require('fs');
 var path = require("path");
+var crypto = require('crypto');
 const join = require('path').join;
 const {
   mkdirp
@@ -266,6 +280,18 @@ app.use(function setCommonHeaders(req, res, next) {
 // though CORS doesn't require it, so actively reject those here for routes
 // that change machine/file state - this is what actually stops another
 // website from silently running gcode on the connected machine.
+// Audit 2.1.2 (3): running a job over HTTP from another device needs the PIN
+// too (header X-UC-PIN or ?pin=). /upload only opens a file in the editor -
+// it never starts the machine - so LightBurn on another PC keeps working.
+app.use(function lanPinForRunJob(req, res, next) {
+  if (req.method !== 'POST' || req.path !== '/runjob') return next();
+  var peer = (req.socket && req.socket.remoteAddress) || 'unknown';
+  var given = req.headers['x-uc-pin'] || (req.query && req.query.pin) || '';
+  if (lanAccessAllowed(peer, given)) return next();
+  serialLog('warn', 'LAN: POST /runjob dari ' + peer + ' ditolak (' + (given ? 'PIN salah' : 'tanpa PIN') + ')');
+  return res.status(403).send('Forbidden: LAN PIN required (see the Jog Widget in Urban Creator CONTROL)');
+});
+
 var stateChangingMethods = ['POST', 'PUT', 'PATCH', 'DELETE'];
 app.use(function rejectCrossOriginStateChanges(req, res, next) {
   var origin = req.headers.origin;
@@ -1136,6 +1162,11 @@ function emitSysinfo() {
 io.on("connection", function(socket) {
 
   debug_log("New IO Connection ");
+
+  // Audit 2.1.2 (3): only this PC's own windows are told the LAN PIN
+  if (isLoopbackPeer(socket.handshake && socket.handshake.address)) {
+    socket.emit('lanPin', getLanPin());
+  }
 
   emitSysinfo();
 
@@ -4520,6 +4551,66 @@ function rtLog(ch, source) {
 }
 
 // The "source" a client names for a stop (a label for the log, never trusted further)
+// Audit 2.1.2 (3): the LAN PIN. A random 6-digit PIN, kept in userData so a
+// phone that has it keeps working after a restart. Only this PC's own pages
+// are told it (see io.on connection); the QR code in the Jog Widget carries it.
+var lanPin = null;
+var lanPinFailures = {}; // peer -> { count, until }: 5 wrong PINs = 60 s locked out
+var LAN_PIN_MAX_TRIES = 5;
+var LAN_PIN_LOCK_MS = 60000;
+
+function isLoopbackPeer(addr) {
+  addr = String(addr || '');
+  return addr === '::1' || /^(::ffff:)?127\./.test(addr);
+}
+
+function lanPinFile() {
+  try {
+    return path.join(electronApp.getPath('userData'), 'lan-pin.json');
+  } catch (e) {
+    return null;
+  }
+}
+
+function getLanPin() {
+  if (lanPin) return lanPin;
+  var file = lanPinFile();
+  try {
+    var saved = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+    if (saved && /^\d{6}$/.test(saved.pin)) return (lanPin = saved.pin);
+  } catch (e) {}
+  lanPin = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  try {
+    if (file) fs.writeFileSync(file, JSON.stringify({ pin: lanPin }));
+  } catch (e) {}
+  return lanPin;
+}
+
+function lanPinMatches(given) {
+  var want = Buffer.from(getLanPin());
+  var got = Buffer.from(String(given || '').trim());
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
+
+function lanAccessAllowed(peer, given) {
+  if (isLoopbackPeer(peer)) return true;
+  var now = Date.now();
+  var f = lanPinFailures[peer];
+  if (f && f.until > now) return false;
+  if (lanPinMatches(given)) {
+    delete lanPinFailures[peer];
+    return true;
+  }
+  if (!given) return false; // no PIN at all (a first visit): not a wrong try
+  f = (f && f.until === 0) ? f : { count: 0, until: 0 };
+  f.count++;
+  if (f.count >= LAN_PIN_MAX_TRIES) {
+    f = { count: 0, until: now + LAN_PIN_LOCK_MS };
+  }
+  lanPinFailures[peer] = f;
+  return false;
+}
+
 // Audit 2.1.2 (2): hold-to-jog deadman. A Continuous jog is "$J=... 1000 mm"
 // on press and a jog cancel on release. If the release never arrives (phone
 // WiFi drops, screen locks, the browser cancels the touch) the machine kept

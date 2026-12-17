@@ -300,7 +300,8 @@
   "jogWidget": {
     "title": "Jog Widget",
     "intro_html": "You can use your mobile device as a handheld jog interface. Open a web browser on your mobile device (on the same network as this computer) and go to<br>",
-    "qr": " or scan the QR code below"
+    "qr": " or scan the QR code below",
+    "pin": "PIN for the phone:"
   },
   "common": {
     "close": "Close",
@@ -316,7 +317,10 @@
     "blocked": "BLOCKED",
     "ready": "Ready",
     "disconnected": "Disconnected",
-    "none": "none"
+    "none": "none",
+    "pinPrompt": "Enter the PIN shown in the Jog Widget of UC CONTROL (computer):",
+    "pinWrong": "Wrong or changed PIN. Enter the PIN shown in the Jog Widget of UC CONTROL (computer):",
+    "pinNeeded": "PIN from the Jog Widget needed"
   },
   "power": {
     "disabled": "DISABLED",
