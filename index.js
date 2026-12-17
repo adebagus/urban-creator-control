@@ -5146,6 +5146,9 @@ function unpause() {
         debug_log('Sent: ~');
         break;
     }
+    // audit 2.1.2 (12): with no job paused or running (idle) the ~ above is
+    // all - it releases a hold set by hand; the status stays idle
+    if (status.comms.connectionStatus < 3) return;
     status.comms.toolChangeHold = false; // C14: cycle start ends a grblHAL tool change - the job goes on
     status.comms.paused = false;
     status.comms.blocked = false;
