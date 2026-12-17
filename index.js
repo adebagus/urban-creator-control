@@ -2140,30 +2140,18 @@ io.on("connection", function(socket) {
   });
 
 
-  socket.on('setqueuePointer', function(data) {
-    debug_log('Setting queuePointer to ' + data)
-    queuePointer = data
-  });
+
+  // Audit 2.1.2 (9): the development-only socket events (setqueuePointer,
+  // forceQueue, serialInject, dump, jogTo, setZero, gotoZero) are gone - no
+  // page used them, and any device on the network could call them.
 
   socket.on('runJob', function(object) {
     // debug_log(data)
     runJob(object);
   });
 
-  socket.on('forceQueue', function(data) {
-    send1Q();
-  });
 
-  socket.on('serialInject', function(data) {
-    // Inject a live command into Serial stream in real-time (dev tool) even while a job is running, etc (straight Port.write from machineSend)
-    machineSend(data, true);
-  });
 
-  socket.on("dump", function(data) {
-    console.log(queuePointer);
-    console.log(gcodeQueue);
-    console.log(sentBuffer);
-  })
 
   socket.on('runCommand', function(data) {
     debug_log('Run Command (' + String(data).replace('\n', '|') + ')');
@@ -2280,89 +2268,8 @@ io.on("connection", function(socket) {
     }
   });
 
-  socket.on('jogTo', function(data) { // data = {x:xVal, y:yVal, z:zVal, mode:0(absulute)|1(relative), feed:fVal}
-    debug_log('JogTo ' + JSON.stringify(data));
-    if (status.comms.connectionStatus > 0) {
-      if (data.x !== undefined || data.y !== undefined || data.z !== undefined) {
-        var xVal = (data.x !== undefined ? 'X' + parseFloat(data.x) : '');
-        var yVal = (data.y !== undefined ? 'Y' + parseFloat(data.y) : '');
-        var zVal = (data.z !== undefined ? 'Z' + parseFloat(data.z) : '');
-        var mode = ((data.mode == 0) ? 0 : 1);
-        var feed = (data.feed !== undefined ? 'F' + parseInt(data.feed) : '');
-        debug_log('Adding jog commands to queue. blocked=' + status.comms.blocked + ', paused=' + status.comms.paused + ', Q=' + gcodeQueue.length);
-        switch (status.machine.firmware.type) {
-          case 'grbl':
-            addQToEnd('$J=G91G21' + mode + xVal + yVal + zVal + feed);
-            break;
-          default:
-            debug_log('ERROR: Unknown firmware!');
-            break;
-        }
-      } else {
-        debug_log('error Invalid params!');
-      }
-    } else {
-      debug_log('ERROR: Machine connection not open!');
-    }
-  });
 
-  socket.on('setZero', function(data) {
-    debug_log('setZero(' + data + ')');
-    if (status.comms.connectionStatus > 0) {
-      switch (data) {
-        case 'x':
-          addQToEnd('G10 L20 P0 X0');
-          break;
-        case 'y':
-          addQToEnd('G10 L20 P0 Y0');
-          break;
-        case 'z':
-          addQToEnd('G10 L20 P0 Z0');
-          break;
-        case 'a':
-          addQToEnd('G10 L20 P0 A0');
-          break;
-        case 'all':
-          addQToEnd('G10 L20 P0 X0 Y0 Z0');
-          break;
-        case 'xyza':
-          addQToEnd('G10 L20 P0 X0 Y0 Z0 A0');
-          break;
-      }
-      send1Q();
-    } else {
-      debug_log('ERROR: Machine connection not open!');
-    }
-  });
 
-  socket.on('gotoZero', function(data) {
-    debug_log('gotoZero(' + data + ')');
-    if (status.comms.connectionStatus > 0) {
-      switch (data) {
-        case 'x':
-          addQToEnd('G0 X0');
-          break;
-        case 'y':
-          addQToEnd('G0 Y0');
-          break;
-        case 'z':
-          addQToEnd('G0 Z0');
-          break;
-        case 'a':
-          addQToEnd('G0 A0');
-          break;
-        case 'all':
-          addQToEnd('G0 X0 Y0 Z0');
-          break;
-        case 'xyza':
-          addQToEnd('G0 X0 Y0 Z0 A0');
-          break;
-      }
-      send1Q();
-    } else {
-      debug_log('ERROR: Machine connection not open!');
-    }
-  });
 
   socket.on('setPosition', function(data) {
     debug_log('setPosition(' + JSON.stringify(data) + ')');

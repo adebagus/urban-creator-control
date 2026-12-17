@@ -78,7 +78,7 @@ const FUNCTIONS = [
   'jogHoldBeat', 'jogHoldEnd', 'jogHoldLost', 'jogDeadmanFire', // audit 2.1.2 (2)
   'wcsSourceOf', 'wcsNoteLine', 'wcsMaybeQuery', 'gotWcsLine', 'wcsCheckPending', 'wcsNoteJobStart', 'wcsRestoreAllowed', 'wcsSendG10', // Pemulihan 2c
 ];
-const SOCKET_HANDLERS = ['runCommand', 'resetMachine', 'clearAlarm', 'jog', 'jogXY', 'jogTo', 'closePort'];
+const SOCKET_HANDLERS = ['runCommand', 'resetMachine', 'clearAlarm', 'jog', 'jogXY', 'closePort']; // jogTo removed in 2.1.2 (audit 9)
 const VARS = [
   /var modalCommands = \[[^\]]*\]\n/, /var modalCommandsRegExp = [^\n]*\n/,
   /var GRBL_RX_BUFFER_SIZE = [^\n]*\n/, /var GRBLHAL_RX_BUFFER_SIZE = [^\n]*\n/,
