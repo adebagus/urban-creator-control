@@ -9,7 +9,27 @@ on:
   workflow_dispatch:
 
 jobs:
+  # audit 2.1.2 (15): the tests run first - no installers without them.
+  # --ignore-scripts: the tests need no Electron binary and no native build.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install packages (no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Run the tests
+        run: npm test
+
   release:
+    needs: test
     runs-on: ${{ matrix.os }}
     # 2.1.0: signing / notarization only when their secrets exist. Without them
     # (the repo has none yet) the build runs UNSIGNED instead of failing in the
@@ -152,7 +172,8 @@ jobs:
   # attached: the bench-verified local build goes there instead (by hand).
   draft:
     needs: release
-    if: always() && startsWith(github.ref, 'refs/tags/v')
+    # audit 2.1.2 (15): no draft when the tests failed (the build never ran)
+    if: always() && needs.release.result != 'skipped' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
