@@ -61,6 +61,7 @@ const FUNCS = [
   'recoveryShow3DView', 'recoverySendJob', 'startFromHere',
   'recoveryIsLaser', 'recoveryDefaultRewindMm', 'recoveryPathLengths', 'recoveryRewindByDistance', 'recoveryRewindReason', 'recoveryStoppedLine', // Pemulihan 2d
   'recoverySpinupLines', 'recoveryHeaderWithoutSpindle', // Pemulihan 2e
+  'recoveryHomedNow', 'recoveryMachineRaiseOk', // audit 2.1.2 (5)
   'recoveryFeedSet', 'recoveryFeedStart', 'recoveryFeedOnLine', 'recoveryFeedUserTouched', 'recoveryFeedStop', // Pemulihan 2f
   'recoverySourceText', 'recoveryEditorIsNote', 'recoveryFileModals', // bench Des 2026 (1, 2)
   'recoveryLineInfoText', 'recoveryKFromLines', 'recoveryKKey', 'recoveryNeedsCopy', 'recoveryNumText', // v2.1.1
@@ -70,7 +71,7 @@ const VARS = [
   'var RECOVERY_DEFAULT_REWIND', 'var recoveryKCache', // v2.1.1
   'var recoveryOfferOpen', 'var RECOVERY_AUTO_OFFER_STATES', 'var recoveryOfferedKeys',
   'var RECOVERY_DEFAULT_SAFE_Z', 'var RECOVERY_MAX_SAFE_Z', 'var RECOVERY_COPY_MAX_CHARS', 'var recoveryStartLocked', 'var RECOVERY_NOTICE_HINT', 'var RECOVERY_MODAL_HINT',
-  'var RECOVERY_UNSAFE_HEADER_RE', 'var RECOVERY_PREMOVE_RE',
+  'var RECOVERY_UNSAFE_HEADER_RE', 'var RECOVERY_PREMOVE_RE', 'var RECOVERY_MACHINE_RAISE',
   'var RECOVERY_REWIND_MM', 'var RECOVERY_REWIND_DEFAULT_MM', // Pemulihan 2d // Pemulihan 2e
   'var RECOVERY_FEED_CHOICES', 'var RECOVERY_FEED_DEFAULT', 'var RECOVERY_FEED_AFTER_LINES', 'var RECOVERY_FEED_STEP', 'var recoveryFeed ', 'var recoveryFeedOwn', // Pemulihan 2f
 ];

@@ -470,7 +470,8 @@ test('entry: an inch file - the safe height is converted, and rounded to 4 decim
 test('2e: the whole modal state before K comes back - units, G90, coordinate system, plane, tool, coolant', () => {
   const l = ['G20', 'G55 G18', 'T3 M6', 'M8', 'G21 G17', 'M7', 'M3 S9000', 'G1 X1 Y1 Z-1 F100', 'G1 X2'];
   const e = entryOf(l, 9);
-  assert.deepEqual(Array.from(e.prep), ['G21 G90 G55 G17', 'T3', 'G0 Z15', 'G0 X1 Y1', 'M3 S9000', 'G4 P2', 'M7', 'M8']);
+  // audit 2.1.2 (5): the M6 before K comes back as "M6 T3", with Z up (not a lone T3)
+  assert.deepEqual(Array.from(e.prep), ['G21 G90 G55 G17', 'G0 Z15', 'M6 T3', 'G0 X1 Y1', 'M3 S9000', 'G4 P2', 'M7', 'M8']);
   assert.deepEqual(Array.from(e.go), ['G1 Z-1 F100', 'F100']);
   const off = entryOf(['G21', 'M8', 'M9', 'G1 X1 F100', 'G1 X2'], 5);
   assert.ok(!Array.from(off.lines).some((x) => /^M[78]/.test(x)), 'M9 turned the coolant off before K');

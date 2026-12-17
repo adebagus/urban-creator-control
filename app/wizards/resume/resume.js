@@ -794,18 +794,19 @@ function recoveryHeaderLength(lines) {
 // What the program had set up by the time it reaches startLine: the last position,
 // feed rates, motion mode and spindle command in the lines BEFORE it (absolute
 // mode - incremental G91 files are refused). Lines that use machine coordinates
-// or change offsets (G53, G28, G30, G92, G10) say nothing about the work position
+// or change offsets (G53, G28, G30, G92, G10, G43.1) say nothing about the work position
 // and are skipped for it.
 function recoveryModalState(lines, startLine) {
   var st = { x: null, y: null, a: null, z: null, f: null, minF: null, mode: null, spindleM: null, spindleS: null, dwell: null,
-    units: null, wcs: null, plane: null, tool: null, mist: false, flood: false }; // Pemulihan 2e: the modal state too
+    units: null, wcs: null, plane: null, tool: null, mist: false, flood: false, // Pemulihan 2e: the modal state too
+    toolChangeAt: -1, tlo: null, tloAt: -1 }; // audit 2.1.2 (5): the last M6 and tool length offset
   var end = Math.min(startLine - 1, lines.length);
   var spindleAt = -1;
   var m;
   for (var i = 0; i < end; i++) {
     var code = recoveryCodeOf(lines[i]);
     if (!code.trim()) continue;
-    if (!/G(?:53|28|30|92|10)(?!\d)/.test(code)) {
+    if (!/G(?:53|28|30|92|10|43)(?!\d)/.test(code)) { // G43.1 Z.. is an offset, not a position
       var re;
       re = /X\s*(-?\d*\.?\d+)/g;
       while ((m = re.exec(code)) !== null) st.x = m[1];
@@ -840,6 +841,13 @@ function recoveryModalState(lines, startLine) {
     while ((m = pre.exec(code)) !== null) st.plane = 'G1' + m[1];
     var tre = /T\s*(\d+)/g;
     while ((m = tre.exec(code)) !== null) st.tool = 'T' + parseInt(m[1], 10);
+    // audit 2.1.2 (5): the last tool change and tool length offset (G43.1 Z.. / G49)
+    if (/M0*6(?![\d.])/.test(code)) st.toolChangeAt = i;
+    var lre = /G43\.1\s*Z\s*(-?\d*\.?\d+)|G49(?![\d.])/g;
+    while ((m = lre.exec(code)) !== null) {
+      st.tlo = m[1] !== undefined ? 'G43.1 Z' + m[1] : 'G49';
+      st.tloAt = i;
+    }
     var cre = /M0*([789])(?!\d)/g;
     while ((m = cre.exec(code)) !== null) {
       if (m[1] === '7') st.mist = true;
@@ -881,19 +889,35 @@ function recoveryEntryPlan(lines, startLine, safeMm, facts) {
   var st = recoveryModalState(lines, startLine);
   var prep = [];
   var out = prep; // the lines before the plunge (prep), then the go part
-  var summary = { modal: '', spindle: '', spinup: '', coolant: '', safeZ: '', xy: '', plunge: '', feed: '', mode: '' };
+  var summary = { modal: '', toolChange: '', tlo: '', spindle: '', spinup: '', coolant: '', safeZ: '', xy: '', plunge: '', feed: '', mode: '' };
   var error = '';
+  var toolChange = st.toolChangeAt >= 0;
 
-  // the modal state the file had at K (only what the file says)
+  // the modal state the file had at K (only what the file says); with a tool
+  // change before K the tool comes back with its M6 below, not as a lone T
   var modal = [st.units, 'G90', st.wcs, st.plane].filter(function(w) { return !!w; }).join(' ');
-  summary.modal = modal + (st.tool ? ' ' + st.tool : '');
+  summary.modal = modal + (st.tool && !toolChange ? ' ' + st.tool : '');
   prep.push(modal);
-  if (st.tool) prep.push(st.tool);
+  if (st.tool && !toolChange) prep.push(st.tool);
 
   // Z up FIRST - even if the user moved Z after the dialog raised it
   var safe = facts && facts.inch ? Math.round(safeMm / 25.4 * 10000) / 10000 : safeMm;
   summary.safeZ = 'G0 Z' + safe;
   prep.push(summary.safeZ);
+
+  // audit 2.1.2 (5): the last tool change before K (with Z up, before the move
+  // over the start point) and the last tool length offset, in the file's order
+  var tooling = [];
+  if (toolChange) {
+    summary.toolChange = 'M6' + (st.tool ? ' ' + st.tool : '');
+    tooling.push({ at: st.toolChangeAt, text: summary.toolChange });
+  }
+  if (st.tlo) {
+    summary.tlo = st.tlo;
+    tooling.push({ at: st.tloAt, text: st.tlo });
+  }
+  tooling.sort(function(a, b) { return a.at - b.at; });
+  tooling.forEach(function(x) { prep.push(x.text); });
 
   // then over the start point, still up high
   var xy = [];
@@ -1025,6 +1049,18 @@ function recoveryHeaderWithoutSpindle(header) {
 }
 
 var RECOVERY_PREMOVE_RE = /^G21 G90 G0 Z-?\d+(\.\d+)?$/;
+// audit 2.1.2 (5): once the machine is homed the first raise is in MACHINE
+// coordinates, 1 mm under the Z home switch - whatever work coordinate system
+// is active (the file's own G54-G59 is only set by the lines after it)
+var RECOVERY_MACHINE_RAISE = 'G21 G90 G53 G0 Z-1';
+
+// The machine raise needs a homed machine whose Z homes UPWARD ($23 bit 2 off):
+// only then is machine Z-1 just under the top. Unknown settings: not used.
+function recoveryMachineRaiseOk() {
+  if (!recoveryHomedNow()) return false;
+  var d = typeof grblParams !== 'undefined' && grblParams ? parseInt(grblParams.$23, 10) : NaN;
+  return isFinite(d) && (d & 4) === 0;
+}
 
 // Validate the dialog and work out the Z raise. connectionStatus: 1-2 = connected and idle.
 function recoveryPlanStart(facts, totalLines, startRaw, safeRaw, connectionStatus, lines) {
@@ -1057,6 +1093,8 @@ function recoveryPlanStart(facts, totalLines, startRaw, safeRaw, connectionStatu
       preMove = '';
     }
   }
+  var machineRaise = !!preMove && recoveryMachineRaiseOk();
+  if (machineRaise) preMove = RECOVERY_MACHINE_RAISE;
   // what the Run will send before the start line - and whether the start line can be resumed at all
   var entry = null;
   if (lines && start >= 1 && start <= totalLines && preMove) {
@@ -1070,6 +1108,7 @@ function recoveryPlanStart(facts, totalLines, startRaw, safeRaw, connectionStatu
     safe: safe,
     targetZ: targetZ,
     preMove: preMove,
+    machineRaise: machineRaise,
     entry: entry
   };
 }
@@ -1130,6 +1169,13 @@ function recoveryStartMessagesHtml(plan) {
       // one dense line, always visible: the whole entry sequence, then the start line
       var e = plan.entry.summary;
       var steps = [recoveryEscapeHtml(e.modal), recoveryEscapeHtml(e.safeZ.replace('G0 ', ''))];
+      if (plan.machineRaise) steps.unshift('Z atas (koordinat mesin)');
+      // audit 2.1.2 (5): the tool change and its offset, in the order they are sent
+      var tooling = [];
+      if (e.toolChange) tooling.push({ w: e.toolChange, at: plan.entry.prep.indexOf(e.toolChange) });
+      if (e.tlo) tooling.push({ w: e.tlo, at: plan.entry.prep.indexOf(e.tlo) });
+      tooling.sort(function(a, b) { return a.at - b.at; });
+      tooling.forEach(function(x) { steps.push(recoveryEscapeHtml(x.w)); });
       if (e.xy) steps.push(recoveryEscapeHtml(e.xy.replace('G0 ', '')));
       if (e.spindle) steps.push(recoveryEscapeHtml(e.spindle));
       if (e.spinup) steps.push(recoveryEscapeHtml(e.spinup));
@@ -1138,7 +1184,7 @@ function recoveryStartMessagesHtml(plan) {
       if (e.feed) steps.push(recoveryEscapeHtml(e.feed));
       html += '<div class="text-small">Urutan (mm): <b>' + steps.join('</b> &rarr; <b>') + '</b> &rarr; baris <b>' + plan.start + '</b></div>';
     } else {
-      html += '<div class="text-small">Z akan naik ke <b>Z' + plan.targetZ + '</b> (mm, koordinat kerja), lalu pekerjaan berjalan dari baris <b>' + plan.start + '</b>.</div>';
+      html += '<div class="text-small">Z akan naik ke <b>' + (plan.machineRaise ? 'atas (koordinat mesin)' : 'Z' + plan.targetZ + '</b> (mm, koordinat kerja)<b>') + '</b>, lalu pekerjaan berjalan dari baris <b>' + plan.start + '</b>.</div>';
     }
   }
   return html;
