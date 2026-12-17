@@ -1149,12 +1149,6 @@ app.post('/upload', function(req, res) {
   });
 });
 
-app.on('certificate-error', function(event, webContents, url, error,
-  certificate, callback) {
-  event.preventDefault();
-  callback(true);
-});
-
 // Native file dialogs. Since Electron 43 a dialog without a defaultPath opens in the Downloads folder
 // instead of where it was last used. So each kind of dialog ("gcode": Open GCODE; the Interface USB
 // drive dialog is gone since C8) starts in the folder the user picked last time - remembered across restarts in
@@ -1358,7 +1352,7 @@ io.on("connection", function(socket) {
     })
   })
 
-  socket.on("openbuilds", function(data) {
+  socket.on("openWebsite", function(data) { // audit 2.1.2 (17): was "openbuilds"
     const {
       shell
     } = require('electron')
@@ -4562,7 +4556,9 @@ function finishJobAtIdle(state) {
 }
 
 var modalCommands = ['G54', 'G55', 'G56', 'G57', 'G58', 'G59', 'G17', 'G18', 'G19', 'G90', 'G91', 'G91.1', 'G93', 'G94', 'G20', 'G21', 'G40', 'G43.1', 'G49', 'M0', 'M1', 'M2', 'M30', 'M3', 'M4', 'M5', 'M7', 'M8', 'M9']
-var modalCommandsRegExp = new RegExp(modalCommands.join("|"));
+// audit 2.1.2 (17): whole words only ("M4" is not M41, "G17" is not G170),
+// dots are dots, and zero-padded forms count ("M03" is M3, "M09" is M9)
+var modalCommandsRegExp = new RegExp('(?<![A-Z])(?:' + modalCommands.map(function(c) { return c.charAt(0) + '0*' + c.slice(1).replace('.', '\\.'); }).join('|') + ')(?![\\d.])');
 
 function addQToEnd(gcode) {
   // debug_log('added ' + gcode)
