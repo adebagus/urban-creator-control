@@ -536,6 +536,38 @@ var uploadedgcode = ""; // var to store uploaded gcode
 mkdirp(uploadsDir).then(made =>
   debug_log('Created Uploads Temp Directory'))
 
+// audit 2.1.2 (13): the job files /runjob stores (multer: "file-<date>" and
+// "full-<date>") were never removed. At app start the ones older than 7 days
+// go - only those names, only plain files, only in the app's own folder.
+var UPLOAD_KEEP_MS = 7 * 24 * 3600 * 1000;
+function cleanOldUploads(dir, now) {
+  var removed = 0;
+  var names = [];
+  try {
+    names = fs.readdirSync(dir);
+  } catch (e) {
+    return 0;
+  }
+  names.forEach(function(name) {
+    if (!/^(file|full)-/.test(name)) return;
+    try {
+      var p = path.join(dir, name);
+      var st = fs.statSync(p);
+      if (st.isFile() && now - st.mtimeMs > UPLOAD_KEEP_MS) {
+        fs.unlinkSync(p);
+        removed++;
+      }
+    } catch (e) {}
+  });
+  if (removed) debug_log('Removed ' + removed + ' old job upload(s) from ' + dir);
+  return removed;
+}
+if (isElectron()) {
+  setTimeout(function() {
+    cleanOldUploads(uploadsDir, Date.now());
+  }, 30000); // after start-up, off the busy first seconds
+}
+
 // Check USB Selective Suspend Settings
 function checkPowerSettings() {
   if (process.platform == 'win32') {
@@ -1091,13 +1123,22 @@ app.post('/upload', function(req, res) {
     // Emitted when the request was aborted by the user. Right now this can be due to a 'timeout' or 'close' event on the socket. After this event is emitted, an error event will follow. In the future there will be a separate 'timeout' event (needs a change in the node core).
   });
 
-  form.on('end', function() {
-    //Emitted when the entire request has been received, and all contained files have finished flushing to disk. This is a great place for you to send your response.
-    res.end();
-
+  // audit 2.1.2 (13): ONE answer - the page once the file is in, or an error
+  // (it used to send the page at once AND res.end() again at the end)
+  var answered = false;
+  form.on('error', function(err) {
+    if (answered) return;
+    answered = true;
+    debug_log('Upload failed: ' + (err && err.message ? err.message : err));
+    res.status(400).send('Upload failed');
   });
 
-  res.sendFile(__dirname + '/app/upload.html');
+  form.on('end', function() {
+    //Emitted when the entire request has been received, and all contained files have finished flushing to disk. This is a great place for you to send your response.
+    if (answered) return;
+    answered = true;
+    res.sendFile(__dirname + '/app/upload.html');
+  });
 });
 
 app.on('certificate-error', function(event, webContents, url, error,
