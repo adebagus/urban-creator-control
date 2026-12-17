@@ -946,7 +946,7 @@ test('gone: the editor is never switched to and never focused by this feature', 
 
 test('server: /runjob accepts a validated lineOffset (v2.1.1: also negative) and passes it to runJob', () => {
   assert.match(INDEX_JS, /var recoveryLineOffset = \(req\.body && typeof req\.body\.lineOffset === 'string' && \/\^-\?\\d\{1,9\}\$\/\.test\(req\.body\.lineOffset\)\) \? parseInt\(req\.body\.lineOffset, 10\) : 0;/);
-  assert.match(INDEX_JS, /fileName: recoveryFileName,\s*lineOffset: recoveryLineOffset,\s*source: jobSource\.source,\s*sourceLabel: jobSource\.label,\s*\}\s*runJob\(object\)/);
+  assert.match(INDEX_JS, /fileName: recoveryFileName,\s*lineOffset: recoveryLineOffset,\s*source: jobSource\.source,\s*sourceLabel: jobSource\.label,\s*\}\s*(?:\/\/[^\n]*\s*)?if \(runJob\(object\) === false\)/);
 });
 
 function recordedLines(start) {

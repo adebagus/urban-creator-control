@@ -55,7 +55,7 @@ function harness() {
     getPlannerBlocks: () => 35,
   });
   vm.createContext(ctx);
-  vm.runInContext(MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'addQRealtime', 'rtLog', 'stopSource', 'send1Q', 'BufferSpace', 'lineRoomLimit', 'jobLineForController', 'firstTooLongLine', 'lineNeverFits', 'machineSend', 'runJob', 'announceJobStopped', 'resetSenderState', 'dropUnsentLines', 'stop'].map(grabFunction).join('\n'), ctx);
+  vm.runInContext(MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'addQRealtime', 'rtLog', 'stopSource', 'send1Q', 'BufferSpace', 'lineRoomLimit', 'jobLineForController', 'firstTooLongLine', 'lineNeverFits', 'jobInProgress', 'machineSend', 'runJob', 'announceJobStopped', 'resetSenderState', 'dropUnsentLines', 'stop'].map(grabFunction).join('\n'), ctx);
   const h = {
     ctx, written, emitted,
     // "ok" for the oldest line in flight

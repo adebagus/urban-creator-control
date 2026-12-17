@@ -1015,9 +1015,12 @@ app.post('/runjob', (req, res) => {
         source: jobSource.source,
         sourceLabel: jobSource.label,
       }
-      runJob(object)
+      // audit 2.1.2 (4): say so when the job was refused (another one runs)
+      if (runJob(object) === false) {
+        return res.status(409).send('Not started: ' + (jobInProgress() ? 'a job is already running' : 'refused, see the log in Urban Creator CONTROL'));
+      }
+      res.send(`Running ` + jobFile.path);
     });
-    res.send(`Running ` + jobFile.path);
 
   });
 });
@@ -2908,6 +2911,19 @@ function runJob(object) {
   //   data: "",
   // }
 
+  // Audit 2.1.2 (4): one job at a time. A second Run (clicked twice, a
+  // LightBurn send, the API) used to be appended to the running job's queue -
+  // two files streamed as one - and overwrote its recovery record.
+  // An untracked run (isJob:false: probe steps, macros that send their next
+  // step on the [PRB:] report, before the last "ok") may still be chained onto
+  // another untracked run, as before - never onto a real job.
+  if (jobInProgress() && (object.isJob || jobStartTime)) {
+    var busyWhy = serverText.text('reject.jobRunning');
+    rejectCommand(object.fileName || 'job', busyWhy);
+    io.sockets.emit('toastError', busyWhy);
+    return false;
+  }
+
   // Refused jobs leave nothing behind - checked before jobStartTime is stamped.
   var firstLine = String(object.data || '').split('\n').map(function(l) {
     return l.replace("%", "").split(';')[0].trim();
@@ -2917,7 +2933,7 @@ function runJob(object) {
   var jobRefusal = firstLine !== undefined ? commandRejection(firstLine) : null;
   if (jobRefusal) {
     rejectCommand(object.fileName || firstLine, jobRefusal);
-    return;
+    return false;
   }
   // Audit 2.1.2 (1): a line the controller's RX buffer can never take is
   // refused here, before anything is sent - not found mid-job, where send1Q()
@@ -2927,7 +2943,7 @@ function runJob(object) {
     var tooLongWhy = serverText.text('reject.lineTooLong', { line: tooLong.line + (object.lineOffset > 0 ? object.lineOffset : 0), len: tooLong.len, max: lineRoomLimit() });
     rejectCommand(object.fileName || tooLong.text.slice(0, 40), tooLongWhy);
     io.sockets.emit('toastError', tooLongWhy);
-    return;
+    return false;
   }
 
   jobStartTime = false;
@@ -3010,7 +3026,15 @@ function runJob(object) {
     }
   } else {
     debug_log('ERROR: Machine connection not open!');
+    return false;
   }
+  return true;
+}
+
+// Audit 2.1.2 (4): a job is streaming (3), paused (4), or every line is sent
+// and the controller has not reported Idle yet (jobFinishing).
+function jobInProgress() {
+  return status.comms.connectionStatus == 3 || status.comms.connectionStatus == 4 || !!jobFinishing;
 }
 
 // Tell the clients that a job which had started streaming was cut short (Stop

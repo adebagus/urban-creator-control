@@ -41,7 +41,7 @@ function harness() {
       comms: { connectionStatus: 2, blocked: false, paused: false, runStatus: 'Idle', queue: 0, alarm: '', interfaces: { type: 'usb' } },
       machine: { modals: {}, firmware: { type: 'grbl', platform: 'grbl', rxBufferSize: 254, blockBufferSize: '35', version: '', date: '', buffer: '' }, tool: { nexttool: {} } },
     },
-    fluidncConfig: '', jobStartTime: false, uploadedgcode: '', jobCompletedMsg: '', laserTestOn: false,
+    fluidncConfig: '', jobStartTime: false, jobFinishing: false, uploadedgcode: '', jobCompletedMsg: '', laserTestOn: false,
     jogWindow: null, debug_log() {}, recentPathFor() { return ''; }, wcsNoteLine() {}, wcsMaybeQuery() {}, wcsNoteJobStart() {}, serialLog() {}, setInterval() { return 1; }, clearInterval() {}, setTimeout() { return 1; },
     port: { isOpen: true, write(s) { sent.push(s.replace(/\n$/, '')); } },
     io: { sockets: { emit(ev, d) { if (ev === 'queueCount') counts.push([ctx.gcodeQueue[ctx.queuePointer - 1], d.slice()]); } } },
@@ -52,7 +52,7 @@ function harness() {
     getPlannerBlocks: () => 35,
   });
   vm.createContext(ctx);
-  vm.runInContext(MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'send1Q', 'BufferSpace', 'lineRoomLimit', 'jobLineForController', 'firstTooLongLine', 'lineNeverFits', 'machineSend', 'runJob'].map(grabFunction).join('\n'), ctx);
+  vm.runInContext(MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'send1Q', 'BufferSpace', 'lineRoomLimit', 'jobLineForController', 'firstTooLongLine', 'lineNeverFits', 'jobInProgress', 'machineSend', 'runJob'].map(grabFunction).join('\n'), ctx);
   return {
     ctx, sent, counts,
     // run a whole job to the end, answering "ok" for every line

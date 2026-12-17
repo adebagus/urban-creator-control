@@ -74,6 +74,7 @@ const FUNCTIONS = [
   'finishJobAtIdle', 'probeLineInFlight', // bench 2.1.0
   'rtLog', 'stopSource', // field bug 4 Dec: realtime bytes logged with their source
   'lineRoomLimit', 'jobLineForController', 'firstTooLongLine', 'lineNeverFits', // audit 2.1.2 (1)
+  'jobInProgress', // audit 2.1.2 (4)
   'wcsSourceOf', 'wcsNoteLine', 'wcsMaybeQuery', 'gotWcsLine', 'wcsCheckPending', 'wcsNoteJobStart', 'wcsRestoreAllowed', 'wcsSendG10', // Pemulihan 2c
 ];
 const SOCKET_HANDLERS = ['runCommand', 'resetMachine', 'clearAlarm', 'jog', 'jogXY', 'jogTo', 'closePort'];
