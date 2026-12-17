@@ -2919,6 +2919,16 @@ function runJob(object) {
     rejectCommand(object.fileName || firstLine, jobRefusal);
     return;
   }
+  // Audit 2.1.2 (1): a line the controller's RX buffer can never take is
+  // refused here, before anything is sent - not found mid-job, where send1Q()
+  // used to wait for room forever with the job "Running".
+  var tooLong = firstTooLongLine(String(object.data || ''));
+  if (tooLong) {
+    var tooLongWhy = serverText.text('reject.lineTooLong', { line: tooLong.line + (object.lineOffset > 0 ? object.lineOffset : 0), len: tooLong.len, max: lineRoomLimit() });
+    rejectCommand(object.fileName || tooLong.text.slice(0, 40), tooLongWhy);
+    io.sockets.emit('toastError', tooLongWhy);
+    return;
+  }
 
   jobStartTime = false;
   jobFinishing = null; // a new job replaces whatever was still finishing
@@ -2952,7 +2962,7 @@ function runJob(object) {
       for (var i = 0; i < data.length; i++) {
 
         var line = data[i].replace("%", "").split(';'); // Remove everything after ; = comment
-        var tosend = line[0].trim();
+        var tosend = jobLineForController(line[0]); // audit 2.1.2 (1): ( ) comments out
         if (tosend.length > 0) {
           // P9: remember which SOURCE line this queue entry came from. Blank
           // and comment-only lines are dropped above and addQToEnd() injects
@@ -3275,7 +3285,7 @@ function sendOperatorLineNow(line) {
     onPortLost('port tidak terbuka lagi');
     return false;
   }
-  if (line.length >= BufferSpace('grbl')) {
+  if (line.length + 1 > BufferSpace('grbl')) {
     rejectCommand(line, serverText.text('reject.bufferFull'));
     return false;
   }
@@ -4324,7 +4334,7 @@ function BufferSpace(firmware) {
   var total = 0;
   var len = sentBuffer.length;
   for (var i = 0; i < len; i++) {
-    total += sentBuffer[i].length;
+    total += sentBuffer[i].length + 1; // audit 2.1.2 (1): its newline takes a byte too
   }
   if (firmware == "grbl") {
     if (status.machine.firmware.rxBufferSize > 0) {
@@ -4340,6 +4350,58 @@ function BufferSpace(firmware) {
   }
 }
 
+
+// Audit 2.1.2 (1): the longest line (without its newline) the controller's RX
+// buffer can ever take - the same room send1Q() counts with, empty.
+function lineRoomLimit() {
+  var rx;
+  if (status.machine.firmware.rxBufferSize > 0) {
+    rx = status.machine.firmware.rxBufferSize - 1;
+  } else if (status.machine.firmware.platform == "grblHAL") {
+    rx = GRBLHAL_RX_BUFFER_SIZE;
+  } else {
+    rx = GRBL_RX_BUFFER_SIZE;
+  }
+  return rx - 1; // one byte for the newline
+}
+
+// A job line as the controller gets it: ( ) comments out - the controller
+// ignores them, but they filled its buffer, and a long CAM comment could stall
+// the job - except grblHAL's (MSG,..) (PRINT,..) (DEBUG,..), which it shows;
+// runs of spaces as one. A line still too long loses its spaces as well (the
+// controller ignores them too) - not a $ line, where they can be data.
+function jobLineForController(text) {
+  var s = String(text).replace(/\((?!\s*(?:MSG|PRINT|DEBUG)\s*,)[^)]*\)/gi, ' ').replace(/\s+/g, ' ').trim();
+  if (s.length > lineRoomLimit() && s.charAt(0) !== '$') {
+    s = s.replace(/\s+/g, '');
+  }
+  return s;
+}
+
+// The first line of a job that cannot fit even once cleaned: { line (1-based
+// in the text), len, text }, or null.
+function firstTooLongLine(text) {
+  var max = lineRoomLimit();
+  var lines = String(text).split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    var s = jobLineForController(lines[i].replace("%", "").split(';')[0]);
+    if (s.length > max) return { line: i + 1, len: s.length, text: s };
+  }
+  return null;
+}
+
+// A queued line that can never be sent (typed in the console, or the buffer
+// size learned after the job was checked): the job ends here with a message -
+// never "Running" forever.
+function lineNeverFits(line) {
+  var why = serverText.text('reject.lineTooLongNow', { len: line.length, max: lineRoomLimit() });
+  var wasJob = status.comms.connectionStatus == 3;
+  if (wasJob) jobRecovery.finish('stopped', 'error');
+  rejectCommand(line.slice(0, 40), why);
+  io.sockets.emit('toastError', why);
+  reportDroppedLines(dropUnsentLines('error').slice(1), serverText.text('why.error'));
+  if (wasJob && sentBuffer.length === 0) status.comms.connectionStatus = 2;
+}
 
 function send1Q() {
   // console.time('send1Q');
@@ -4357,8 +4419,13 @@ function send1Q() {
           }
           spaceLeft = BufferSpace('grbl');
 
-          // Do we have enough space in the buffer?
-          if (gcodeQueue[queuePointer].length < spaceLeft) {
+          if (gcodeQueue[queuePointer].length > lineRoomLimit()) {
+            // audit 2.1.2 (1): it will never fit, however long we wait
+            lineNeverFits(gcodeQueue[queuePointer]);
+            return;
+          }
+          // Do we have enough space in the buffer? (the line + its newline)
+          if (gcodeQueue[queuePointer].length + 1 <= spaceLeft) {
             gcode = gcodeQueue[queuePointer];
             queuePointer++;
             sentBuffer.push(gcode);

@@ -246,7 +246,8 @@ function halJob(platform, data) {
 test('M6 on grblHAL: nothing of the job follows the M6 until the operator continues (Lanjutkan Job = ~)', () => {
   const sim = halJob();
   const lines = sentLines(sim);
-  assert.ok(lines.includes('M6 T2 (change to 3 mm)'), lines.join('|'));
+  // audit 2.1.2 (1): ( ) comments are no longer sent with job lines
+  assert.ok(lines.includes('M6 T2'), lines.join('|'));
   assert.ok(!lines.includes('G1 X2'), 'held after the M6: ' + lines.join('|'));
   assert.ok(sim.ctx.status.comms.toolChangeHold);
   sim.rx(STATUS('Tool'));

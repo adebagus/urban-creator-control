@@ -52,7 +52,7 @@ function harness() {
     getPlannerBlocks: () => 35,
   });
   vm.createContext(ctx);
-  vm.runInContext(MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'send1Q', 'BufferSpace', 'machineSend', 'runJob'].map(grabFunction).join('\n'), ctx);
+  vm.runInContext(MODAL_VARS + ['commandRejection', 'rejectCommand', 'queueOperatorLine', 'portIsOpen', 'reportDroppedLines', 'onPortWriteDone', 'onPortLost', 'resetWhy', 'operatorLines', 'reportUnansweredLines', 'realtimeLabel', 'unsentOperatorLineCount', 'noteIfQueuedBehind', 'addQToEnd', 'send1Q', 'BufferSpace', 'lineRoomLimit', 'jobLineForController', 'firstTooLongLine', 'lineNeverFits', 'machineSend', 'runJob'].map(grabFunction).join('\n'), ctx);
   return {
     ctx, sent, counts,
     // run a whole job to the end, answering "ok" for every line
