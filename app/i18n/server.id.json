@@ -82,6 +82,7 @@
     "deadman": "Jog dihentikan otomatis: sinyal tombol jog hilang (WiFi/HP terputus atau layar terkunci). Tekan lagi untuk melanjutkan."
   },
   "job": {
-    "errorSpindleOff": "Job berhenti karena error - spindle/laser dan coolant dimatikan (M5, M9) setelah gerakan yang sudah terkirim selesai."
+    "errorSpindleOff": "Job berhenti karena error - spindle/laser dan coolant dimatikan (M5, M9) setelah gerakan yang sudah terkirim selesai.",
+    "internalErrorPaused": "Terjadi error di dalam UC CONTROL, job dijeda (pause) demi keamanan. Periksa mesin, lalu klik Resume untuk melanjutkan atau Stop untuk menghentikan."
   }
 }

@@ -27,6 +27,14 @@ process.on('uncaughtException', function(err) {
     }
     serialLog('error', 'uncaughtException: ' + (err && err.stack ? err.stack : err) + ' | serial port state: ' + portInfo);
   } catch (e) {}
+  // audit 2.1.2 (11): a running job is paused (feed hold, like the Pause
+  // button - Resume goes on) and every window is told why; nothing else changes
+  try {
+    if (typeof status !== 'undefined' && status && status.comms && status.comms.connectionStatus == 3) {
+      pause();
+      io.sockets.emit('toastError', serverText.text('job.internalErrorPaused'));
+    }
+  } catch (e) {}
 })
 
 function showErrorDialog(err, attempts) {

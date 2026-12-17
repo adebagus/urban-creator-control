@@ -82,6 +82,7 @@
     "deadman": "Jog stopped automatically: the jog button signal was lost (WiFi/phone disconnected or screen locked). Press again to continue."
   },
   "job": {
-    "errorSpindleOff": "The job stopped on an error - spindle/laser and coolant are switched off (M5, M9) once the moves already sent are done."
+    "errorSpindleOff": "The job stopped on an error - spindle/laser and coolant are switched off (M5, M9) once the moves already sent are done.",
+    "internalErrorPaused": "UC CONTROL hit an internal error, so the job was paused for safety. Check the machine, then click Resume to go on or Stop to end it."
   }
 }
