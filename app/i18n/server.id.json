@@ -80,5 +80,8 @@
   },
   "jog": {
     "deadman": "Jog dihentikan otomatis: sinyal tombol jog hilang (WiFi/HP terputus atau layar terkunci). Tekan lagi untuk melanjutkan."
+  },
+  "job": {
+    "errorSpindleOff": "Job berhenti karena error - spindle/laser dan coolant dimatikan (M5, M9) setelah gerakan yang sudah terkirim selesai."
   }
 }

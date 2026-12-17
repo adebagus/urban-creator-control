@@ -1938,12 +1938,28 @@ io.on("connection", function(socket) {
             // the machine before the operator's own command. Recovery snapshot
             // first, while the rejected line still heads sentBuffer, so the
             // record points at it.
+            // audit 2.1.2 (6): a job that ends with an error must not leave the
+            // spindle/laser and coolant on - judged before the job is dropped
+            var errorEndsJob = status.comms.connectionStatus == 3 && !!jobStartTime;
             jobRecovery.finish('stopped', 'error');
             reportDroppedLines(dropUnsentLines('error'), serverText.text('why.error'));
             sentBuffer.shift();
             sentBufferInternal.shift();
             noteAnswerAfterAlarm();
             status.comms.connectionStatus = 5;
+            if (errorEndsJob) {
+              // M5 waits for the moves already planned, so the spindle stops
+              // when the motion has. Never after a feed hold: M5 would wait
+              // for a planner that is on hold.
+              addQToEnd('M5');
+              addQToEnd('M9');
+              io.sockets.emit('data', {
+                'command': '',
+                ...serverText.msg('job.errorSpindleOff'),
+                'type': 'info'
+              });
+              send1Q();
+            }
           } else if (data === ' ') {
             // nothing
           } else {
